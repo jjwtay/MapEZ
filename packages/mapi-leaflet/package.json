@@ -1,0 +1,33 @@
+{
+  "name": "@mapez/mapi-leaflet",
+  "version": "0.1.0",
+  "description": "@mapez/mapi implementation backed by a Leaflet map.",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@mapez/mapi": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "leaflet": "^1.9.4"
+  },
+  "peerDependencies": {
+    "leaflet": "^1.9.0"
+  }
+}

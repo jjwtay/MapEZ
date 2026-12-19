@@ -1,0 +1,27 @@
+{
+  "name": "@mapez/mapi-proj4",
+  "version": "0.1.0",
+  "description": "@mapez/mapi implementation backed by proj4js.",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@mapez/mapi": "^0.1.0",
+    "proj4": "^2.23.0"
+  }
+}

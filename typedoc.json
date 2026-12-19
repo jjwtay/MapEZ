@@ -1,0 +1,32 @@
+{
+  "$schema": "https://typedoc-plugin-markdown.org/schema.json",
+  "entryPoints": [
+    "packages/mapi/src/index.ts",
+    "packages/mapi-proj4/src/index.ts",
+    "packages/mapi-leaflet/src/index.ts",
+    "packages/mapi-cesium/src/index.ts",
+    "packages/mapi-cesium-worker/src/index.ts"
+  ],
+  "tsconfig": "tsconfig.json",
+  "plugin": ["typedoc-plugin-markdown", "typedoc-vitepress-theme"],
+  "out": "docs/api",
+  "docsRoot": "docs",
+  "readme": "none",
+  "excludeExternals": true,
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "validation": {
+    "notExported": true,
+    "invalidLink": true,
+    "notDocumented": true
+  },
+  "treatWarningsAsErrors": true,
+  "treatValidationWarningsAsErrors": true,
+  "packagesRequiringDocumentation": [
+    "@mapez/mapi",
+    "@mapez/mapi-proj4",
+    "@mapez/mapi-leaflet",
+    "@mapez/mapi-cesium",
+    "@mapez/mapi-cesium-worker"
+  ]
+}

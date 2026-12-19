@@ -1,0 +1,22 @@
+---
+layout: home
+
+hero:
+  name: MapEZ
+  tagline: One interface for projecting latitude, longitude and altitude to pixels, whichever map you use.
+  actions:
+    - theme: brand
+      text: Get started
+      link: /guide/getting-started
+    - theme: alt
+      text: API reference
+      link: /api/
+
+features:
+  - title: One interface
+    details: Write overlay and marker code once against Mapi from @mapez/mapi.
+  - title: Leaflet, CesiumJS or proj4js
+    details: LeafletMapi, CesiumMapi and Proj4Mapi plug in the map you already use.
+  - title: Web workers
+    details: CesiumWorkerMapi reproduces a Cesium camera off the main thread.
+---

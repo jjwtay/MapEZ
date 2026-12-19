@@ -1,0 +1,32 @@
+{
+  "name": "@mapez/mapi-cesium",
+  "version": "0.1.0",
+  "description": "@mapez/mapi implementation backed by a CesiumJS scene.",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@mapez/mapi": "^0.1.0"
+  },
+  "devDependencies": {
+    "cesium": "^1.148.1"
+  },
+  "peerDependencies": {
+    "cesium": "^1.121.0"
+  }
+}
