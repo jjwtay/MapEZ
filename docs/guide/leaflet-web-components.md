@@ -1,0 +1,70 @@
+# Leaflet web components
+
+`@mapez/leaflet-wc` lets you build a [Leaflet 2](https://leafletjs.com/) map in HTML. This guide builds a small map, then changes it from JavaScript. The [package page](/packages/leaflet-wc) lists every element and option.
+
+## Set up
+
+```sh
+npm install @mapez/leaflet-wc leaflet@^2.0.0-beta.6
+```
+
+```ts
+import "leaflet/dist/leaflet.css";
+import "@mapez/leaflet-wc/define";
+```
+
+## Build a map
+
+A `<leaflet-map>` holds panes, and panes hold layers. Panes stack in child order, so later panes draw over earlier ones:
+
+```html
+<leaflet-map id="map" center="51.505, -0.09" zoom="13" style="height: 400px">
+  <leaflet-pane name="base">
+    <leaflet-tile-layer
+      url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      attribution="&copy; OpenStreetMap contributors"
+    ></leaflet-tile-layer>
+  </leaflet-pane>
+
+  <leaflet-pane name="shapes">
+    <leaflet-polygon
+      latlngs="[[51.509, -0.08], [51.503, -0.06], [51.51, -0.047]]"
+      color="#3388ff"
+    ></leaflet-polygon>
+    <leaflet-marker id="pin" latlng="51.5, -0.09"></leaflet-marker>
+  </leaflet-pane>
+</leaflet-map>
+```
+
+## Change it
+
+Set attributes or properties; the map follows:
+
+```ts
+const map = document.querySelector("#map");
+const pin = document.querySelector("#pin");
+
+map.zoom = 15; // zooms the existing map
+pin.setAttribute("latlng", "51.51, -0.1"); // moves the marker
+document.querySelector('leaflet-pane[name="shapes"]').remove(); // removes the pane and its layers
+```
+
+Options Leaflet can change on a live object, such as a marker's position or a tile layer's opacity, update it in place. Others, such as a map's `crs`, replace the Leaflet object; a replaced map keeps its view, panes and layers.
+
+To reorder panes, move their elements:
+
+```ts
+const mapElement = document.querySelector("#map");
+mapElement.append(mapElement.querySelector('leaflet-pane[name="base"]')); // base now draws on top
+```
+
+## Use Leaflet's API
+
+Each element's `leaflet` property is its Leaflet object. An element creates a new object whenever it has to replace one, and dispatches `leaflet-ready` each time, so set up the current object and listen for later ones:
+
+```ts
+const setUp = (marker) => marker.bindPopup("Hello from Leaflet");
+
+if (pin.leaflet) setUp(pin.leaflet);
+pin.addEventListener("leaflet-ready", (event) => setUp(event.detail));
+```

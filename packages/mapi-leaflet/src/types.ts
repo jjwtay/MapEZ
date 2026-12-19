@@ -1,9 +1,9 @@
 import type { ContainerPoint, LatLngAlt } from "@mapez/mapi";
 
 /**
- * The part of a Leaflet `Map` that {@link LeafletMapi} uses. Any
- * `L.Map` satisfies it, so `@mapez/mapi-leaflet` does not depend on
- * Leaflet's type definitions.
+ * The part of a Leaflet 2 `Map` that {@link LeafletMapi} uses. Any Leaflet
+ * `Map` satisfies it, so `@mapez/mapi-leaflet` needs nothing else from
+ * Leaflet at runtime.
  */
 export interface LeafletMapLike {
   /**

@@ -1,0 +1,71 @@
+import type { GridLayer, GridLayerOptions } from "leaflet";
+import { defineOptions } from "../internal/options.js";
+import {
+  parseBoolean,
+  parseLatLngBounds,
+  parseNumber,
+  parseNumberOrPoint,
+  parseString,
+} from "../internal/parsers.js";
+import { LayerElement } from "./layer-element.js";
+
+/**
+ * The base class of tiled layer elements, mirroring Leaflet's `GridLayer`.
+ *
+ * `opacity` and `z-index` update the existing layer (`setOpacity`,
+ * `setZIndex`); other options replace it.
+ *
+ * @typeParam T - The Leaflet grid layer the element manages.
+ */
+export abstract class GridLayerElement<T extends GridLayer = GridLayer> extends LayerElement<T> {
+  /** Attribute `tile-size`: a number, or `"width, height"`. */
+  declare tileSize: GridLayerOptions["tileSize"];
+  /** Attribute `opacity`. */
+  declare opacity: GridLayerOptions["opacity"];
+  /** Attribute `update-when-idle`. */
+  declare updateWhenIdle: GridLayerOptions["updateWhenIdle"];
+  /** Attribute `update-when-zooming`. */
+  declare updateWhenZooming: GridLayerOptions["updateWhenZooming"];
+  /** Attribute `update-interval`. */
+  declare updateInterval: GridLayerOptions["updateInterval"];
+  /** Attribute `z-index`. */
+  declare zIndex: GridLayerOptions["zIndex"];
+  /** Attribute `bounds`: `"south, west, north, east"`. */
+  declare bounds: GridLayerOptions["bounds"];
+  /** Attribute `min-zoom`. */
+  declare minZoom: GridLayerOptions["minZoom"];
+  /** Attribute `max-zoom`. */
+  declare maxZoom: GridLayerOptions["maxZoom"];
+  /** Attribute `max-native-zoom`. */
+  declare maxNativeZoom: GridLayerOptions["maxNativeZoom"];
+  /** Attribute `min-native-zoom`. */
+  declare minNativeZoom: GridLayerOptions["minNativeZoom"];
+  /** Attribute `no-wrap`. */
+  declare noWrap: GridLayerOptions["noWrap"];
+  /**
+   * Attribute `leaflet-class-name`: Leaflet's `className` option, renamed
+   * because `className` is an `Element` property.
+   */
+  declare leafletClassName: GridLayerOptions["className"];
+  /** Attribute `keep-buffer`. */
+  declare keepBuffer: GridLayerOptions["keepBuffer"];
+
+  static {
+    defineOptions<GridLayerElement, GridLayer>(this, {
+      tileSize: { parse: parseNumberOrPoint },
+      opacity: { parse: parseNumber, update: (layer, opacity) => layer.setOpacity(opacity) },
+      updateWhenIdle: { parse: parseBoolean },
+      updateWhenZooming: { parse: parseBoolean },
+      updateInterval: { parse: parseNumber },
+      zIndex: { parse: parseNumber, update: (layer, zIndex) => layer.setZIndex(zIndex) },
+      bounds: { parse: parseLatLngBounds },
+      minZoom: { parse: parseNumber },
+      maxZoom: { parse: parseNumber },
+      maxNativeZoom: { parse: parseNumber },
+      minNativeZoom: { parse: parseNumber },
+      noWrap: { parse: parseBoolean },
+      leafletClassName: { parse: parseString, option: "className" },
+      keepBuffer: { parse: parseNumber },
+    });
+  }
+}

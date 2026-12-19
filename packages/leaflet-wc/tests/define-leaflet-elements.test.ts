@@ -1,0 +1,50 @@
+// @vitest-environment jsdom
+import { beforeAll, describe, expect, it } from "vitest";
+import * as api from "../src/index.js";
+
+const TAGS = {
+  "leaflet-map": api.MapElement,
+  "leaflet-pane": api.PaneElement,
+  "leaflet-tile-layer": api.TileLayerElement,
+  "leaflet-wms-tile-layer": api.WMSTileLayerElement,
+  "leaflet-image-overlay": api.ImageOverlayElement,
+  "leaflet-video-overlay": api.VideoOverlayElement,
+  "leaflet-svg-overlay": api.SVGOverlayElement,
+  "leaflet-marker": api.MarkerElement,
+  "leaflet-polyline": api.PolylineElement,
+  "leaflet-polygon": api.PolygonElement,
+  "leaflet-rectangle": api.RectangleElement,
+  "leaflet-circle-marker": api.CircleMarkerElement,
+  "leaflet-circle": api.CircleElement,
+};
+
+describe("defineLeafletElements", () => {
+  beforeAll(() => {
+    api.defineLeafletElements();
+  });
+
+  it("registers every concrete element under its tag name", () => {
+    for (const [tag, element] of Object.entries(TAGS)) {
+      expect({ tag, defined: customElements.get(tag) }).toStrictEqual({ tag, defined: element });
+      expect(element.elementName).toBe(tag);
+    }
+  });
+
+  it("skips tags that are already registered", () => {
+    expect(() => api.defineLeafletElements()).not.toThrow();
+  });
+
+  it("registers in the given registry", () => {
+    const defined = new Map<string, CustomElementConstructor>();
+    const registry: Pick<CustomElementRegistry, "get" | "define"> = {
+      get: (name) => defined.get(name),
+      define: (name, element) => {
+        defined.set(name, element);
+      },
+    };
+
+    api.defineLeafletElements(registry);
+
+    expect(new Set(defined.keys())).toStrictEqual(new Set(Object.keys(TAGS)));
+  });
+});

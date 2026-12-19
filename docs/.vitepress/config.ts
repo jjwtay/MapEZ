@@ -19,6 +19,7 @@ export default defineConfig({
         items: [
           { text: "Getting started", link: "/guide/getting-started" },
           { text: "Projecting in a web worker", link: "/guide/web-workers" },
+          { text: "Leaflet web components", link: "/guide/leaflet-web-components" },
         ],
       },
       {
@@ -29,6 +30,7 @@ export default defineConfig({
           { text: "@mapez/mapi-leaflet", link: "/packages/mapi-leaflet" },
           { text: "@mapez/mapi-cesium", link: "/packages/mapi-cesium" },
           { text: "@mapez/mapi-cesium-worker", link: "/packages/mapi-cesium-worker" },
+          { text: "@mapez/leaflet-wc", link: "/packages/leaflet-wc" },
         ],
       },
       { text: "API", link: "/api/", items: typedocSidebar },

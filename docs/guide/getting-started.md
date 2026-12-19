@@ -9,7 +9,7 @@ Install the interface and the implementation for your map:
 ::: code-group
 
 ```sh [Leaflet]
-npm install @mapez/mapi @mapez/mapi-leaflet leaflet
+npm install @mapez/mapi @mapez/mapi-leaflet leaflet@^2.0.0-beta.6
 ```
 
 ```sh [CesiumJS]
@@ -48,10 +48,10 @@ Every implementation is a class that implements `Mapi`. Its `latLngAltToContaine
 ### Leaflet
 
 ```ts
-import * as L from "leaflet";
+import { Map } from "leaflet";
 import { LeafletMapi } from "@mapez/mapi-leaflet";
 
-const map = L.map("map", { center: [51.5074, -0.1278], zoom: 10 });
+const map = new Map("map", { center: [51.5074, -0.1278], zoom: 10 });
 placeMarker(new LeafletMapi(map), marker);
 ```
 

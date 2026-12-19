@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Mapi } from "@mapez/mapi";
-import * as L from "leaflet";
+import { Map as LeafletMap, version } from "leaflet";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { LeafletMapi, type LeafletMapLike } from "../src/index.js";
 
@@ -13,7 +13,7 @@ describe("LeafletMapi", () => {
   });
 
   it("is constructed from a Leaflet map", () => {
-    expectTypeOf<L.Map>().toExtend<LeafletMapLike>();
+    expectTypeOf<LeafletMap>().toExtend<LeafletMapLike>();
     expectTypeOf<ConstructorParameters<typeof LeafletMapi>>().toEqualTypeOf<[LeafletMapLike]>();
   });
 
@@ -53,8 +53,12 @@ describe("LeafletMapi", () => {
     });
   });
 
-  describe("with a real Leaflet map", () => {
-    let map: L.Map | undefined;
+  describe("with a real Leaflet 2 map", () => {
+    it("runs against Leaflet 2", () => {
+      expect(version).toMatch(/^2\./);
+    });
+
+    let map: LeafletMap | undefined;
 
     afterEach(() => {
       map?.remove();
@@ -64,7 +68,7 @@ describe("LeafletMapi", () => {
     it("matches Leaflet's own projection", () => {
       const container = document.createElement("div");
       document.body.append(container);
-      map = L.map(container, { center: [0, 0], zoom: 0 });
+      map = new LeafletMap(container, { center: [0, 0], zoom: 0 });
       const mapi = new LeafletMapi(map);
 
       for (const latLng of [

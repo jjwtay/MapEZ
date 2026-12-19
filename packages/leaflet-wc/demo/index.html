@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@mapez/leaflet-wc demo</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <aside class="panel">
+      <header>
+        <h1>@mapez/leaflet-wc</h1>
+        <p>
+          Leaflet 2 as web components. Every control below sets an attribute or property on an
+          element in the map; the event log shows whether Leaflet updated in place or rebuilt.
+        </p>
+      </header>
+
+      <section>
+        <h2>Places</h2>
+        <div class="buttons">
+          <button type="button" data-place="london">London (shapes)</button>
+          <button type="button" data-place="europe">Europe at night (image)</button>
+          <button type="button" data-place="patricia">Hurricane Patricia (video)</button>
+        </div>
+        <p class="readout">View: <output id="view"></output></p>
+      </section>
+
+      <section>
+        <h2><code>&lt;leaflet-map&gt;</code></h2>
+        <label><input type="checkbox" id="dragging" checked /> <code>dragging</code></label>
+        <label
+          ><input type="checkbox" id="scroll-wheel-zoom" checked />
+          <code>scroll-wheel-zoom</code></label
+        >
+        <label><input type="checkbox" id="zoom-control" checked /> <code>zoom-control</code></label>
+        <label
+          ><input type="checkbox" id="world-copy-jump" /> <code>world-copy-jump</code> (rebuilds the
+          map)</label
+        >
+      </section>
+
+      <section>
+        <h2><code>&lt;leaflet-pane&gt;</code> order</h2>
+        <p class="hint">Panes stack by child order. Move one to restack it.</p>
+        <ol id="panes"></ol>
+      </section>
+
+      <section>
+        <h2>Base tiles</h2>
+        <label>
+          <code>url</code>
+          <select id="tiles-url">
+            <option value="osm">OpenStreetMap</option>
+            <option value="topo">OpenTopoMap</option>
+          </select>
+        </label>
+        <label>
+          <code>opacity</code>
+          <input type="range" id="tiles-opacity" min="0" max="1" step="0.05" value="1" />
+        </label>
+      </section>
+
+      <section>
+        <h2><code>&lt;leaflet-wms-tile-layer&gt;</code></h2>
+        <label><input type="checkbox" id="wms-visible" checked /> show the WMS pane</label>
+        <label>
+          <code>layers</code>
+          <select id="wms-layers">
+            <option value="BlueMarble_ShadedRelief_Bathymetry">Blue Marble, shaded relief</option>
+            <option value="BlueMarble_NextGeneration">Blue Marble, next generation</option>
+            <option value="VIIRS_CityLights_2012">City lights, 2012</option>
+            <option value="Coastlines_15m">Coastlines</option>
+          </select>
+        </label>
+        <label>
+          <code>opacity</code>
+          <input type="range" id="wms-opacity" min="0" max="1" step="0.05" value="0.4" />
+        </label>
+      </section>
+
+      <section>
+        <h2>Overlays</h2>
+        <label>
+          image <code>opacity</code>
+          <input type="range" id="image-opacity" min="0" max="1" step="0.05" value="0.7" />
+        </label>
+        <label><input type="checkbox" id="video-controls" /> video <code>controls</code></label>
+        <label><input type="checkbox" id="video-loop" checked /> video <code>loop</code></label>
+        <label>
+          svg <code>opacity</code>
+          <input type="range" id="svg-opacity" min="0" max="1" step="0.05" value="0.8" />
+        </label>
+      </section>
+
+      <section>
+        <h2>Shapes</h2>
+        <label>
+          circle <code>radius</code> (m)
+          <input type="range" id="circle-radius" min="100" max="2000" step="50" value="500" />
+        </label>
+        <label>
+          polygon <code>fill-color</code>
+          <input type="color" id="polygon-fill" value="#e8590c" />
+        </label>
+        <label>
+          polyline <code>weight</code>
+          <input type="range" id="polyline-weight" min="1" max="12" step="1" value="4" />
+        </label>
+        <label
+          ><input type="checkbox" id="polyline-dashed" /> polyline <code>dash-array</code></label
+        >
+        <label>
+          circle marker <code>radius</code> (px)
+          <input type="range" id="circle-marker-radius" min="4" max="30" step="1" value="10" />
+        </label>
+        <label>
+          <input type="checkbox" id="marker-draggable" checked /> marker
+          <code>leaflet-draggable</code>
+        </label>
+        <p class="readout">Marker <code>latlng</code>: <output id="marker-position"></output></p>
+      </section>
+
+      <section>
+        <h2>Event log</h2>
+        <ol id="log" class="log"></ol>
+      </section>
+    </aside>
+
+    <leaflet-map id="map" center="51.505, -0.09" zoom="13">
+      <leaflet-pane name="base">
+        <leaflet-tile-layer
+          id="tiles"
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          max-zoom="19"
+          attribution="&copy; OpenStreetMap contributors"
+        ></leaflet-tile-layer>
+      </leaflet-pane>
+
+      <leaflet-pane name="wms">
+        <leaflet-wms-tile-layer
+          id="wms"
+          url="https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi"
+          layers="BlueMarble_ShadedRelief_Bathymetry"
+          format="image/png"
+          transparent
+          opacity="0.4"
+          attribution="Imagery: NASA GIBS"
+        ></leaflet-wms-tile-layer>
+      </leaflet-pane>
+
+      <leaflet-pane name="overlays">
+        <leaflet-image-overlay
+          id="image"
+          url="https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?service=WMS&amp;request=GetMap&amp;version=1.1.1&amp;layers=VIIRS_CityLights_2012&amp;styles=&amp;format=image/jpeg&amp;srs=EPSG:3857&amp;bbox=222639,4300621,3339585,7558416&amp;width=1000&amp;height=1045"
+          bounds="36, 2, 56, 30"
+          opacity="0.7"
+          alt="Europe at night, from NASA's VIIRS city lights"
+          interactive
+          attribution="Imagery: NASA GIBS"
+        ></leaflet-image-overlay>
+
+        <leaflet-video-overlay id="video" bounds="13, -130, 32, -100" autoplay muted loop>
+          <video>
+            <source
+              src="https://labs.mapbox.com/bites/00188/patricia_nasa.webm"
+              type="video/webm"
+            />
+          </video>
+        </leaflet-video-overlay>
+
+        <leaflet-svg-overlay id="svg" bounds="51.49, -0.15, 51.52, -0.1" opacity="0.8">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="90" fill="none" stroke="#7048e8" stroke-width="8" />
+            <text x="100" y="112" text-anchor="middle" font-size="36" fill="#7048e8">SVG</text>
+          </svg>
+        </leaflet-svg-overlay>
+      </leaflet-pane>
+
+      <leaflet-pane name="shapes">
+        <leaflet-polygon
+          id="polygon"
+          latlngs="[[51.509, -0.08], [51.503, -0.06], [51.51, -0.047]]"
+          color="#e8590c"
+          fill-color="#e8590c"
+          fill-opacity="0.4"
+        ></leaflet-polygon>
+        <leaflet-rectangle
+          bounds="51.49, -0.06, 51.497, -0.04"
+          color="#2f9e44"
+          weight="2"
+        ></leaflet-rectangle>
+        <leaflet-polyline
+          id="polyline"
+          latlngs="[[51.515, -0.13], [51.505, -0.11], [51.512, -0.09], [51.5, -0.07]]"
+          color="#1971c2"
+          weight="4"
+        ></leaflet-polyline>
+        <leaflet-circle
+          id="circle"
+          latlng="51.508, -0.11"
+          radius="500"
+          color="#c2255c"
+          fill-color="#f06595"
+          fill-opacity="0.3"
+        ></leaflet-circle>
+        <leaflet-circle-marker
+          id="circle-marker"
+          latlng="51.5, -0.12"
+          radius="10"
+          color="#f08c00"
+          fill-opacity="0.8"
+        ></leaflet-circle-marker>
+      </leaflet-pane>
+
+      <leaflet-pane name="markers">
+        <leaflet-marker
+          id="marker"
+          latlng="51.5, -0.09"
+          leaflet-title="Drag me"
+          leaflet-draggable
+        ></leaflet-marker>
+      </leaflet-pane>
+    </leaflet-map>
+  </body>
+</html>

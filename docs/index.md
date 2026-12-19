@@ -19,4 +19,6 @@ features:
     details: LeafletMapi, CesiumMapi and Proj4Mapi plug in the map you already use.
   - title: Web workers
     details: CesiumWorkerMapi reproduces a Cesium camera off the main thread.
+  - title: Leaflet in HTML
+    details: "@mapez/leaflet-wc: reactive web components for Leaflet 2 maps, panes and layers."
 ---

@@ -24,10 +24,9 @@
     "@mapez/mapi": "^0.1.0"
   },
   "devDependencies": {
-    "@types/leaflet": "^1.9.23",
-    "leaflet": "^1.9.4"
+    "leaflet": "2.0.0-beta.6"
   },
   "peerDependencies": {
-    "leaflet": "^1.9.0"
+    "leaflet": "^2.0.0-beta.6"
   }
 }

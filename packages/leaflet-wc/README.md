@@ -1,0 +1,153 @@
+# @mapez/leaflet-wc
+
+Web components for [Leaflet 2](https://leafletjs.com/): build maps in HTML with `<leaflet-map>`, `<leaflet-pane>` and one element per layer type. Every Leaflet option is an attribute and a property, and changing one updates the map.
+
+```html
+<leaflet-map center="51.505, -0.09" zoom="13" style="height: 400px">
+  <leaflet-pane name="base">
+    <leaflet-tile-layer
+      url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      max-zoom="19"
+      attribution="&copy; OpenStreetMap contributors"
+    ></leaflet-tile-layer>
+  </leaflet-pane>
+  <leaflet-pane name="shapes">
+    <leaflet-circle latlng="51.508, -0.11" radius="500" color="red"></leaflet-circle>
+    <leaflet-marker latlng="51.5, -0.09" leaflet-title="Hello"></leaflet-marker>
+  </leaflet-pane>
+</leaflet-map>
+```
+
+## Install
+
+```sh
+npm install @mapez/leaflet-wc leaflet@^2.0.0-beta.6
+```
+
+`leaflet` 2 (2.0.0-beta.6 or later) is a peer dependency. Leaflet 1 is not supported.
+
+Register the elements, and load Leaflet's stylesheet:
+
+```ts
+import "leaflet/dist/leaflet.css";
+import "@mapez/leaflet-wc/define"; // registers every element
+
+// or, to choose when:
+import { defineLeafletElements } from "@mapez/leaflet-wc";
+defineLeafletElements();
+```
+
+## Elements
+
+Each element class follows Leaflet's class hierarchy:
+
+| Element                    | Class                 | Leaflet class  | Extends               | Needs                        |
+| -------------------------- | --------------------- | -------------- | --------------------- | ---------------------------- |
+| `<leaflet-map>`            | `MapElement`          | `Map`          | `LeafletElement`      | a size                       |
+| `<leaflet-pane>`           | `PaneElement`         | a map pane     | `HTMLElement`         |                              |
+| `<leaflet-tile-layer>`     | `TileLayerElement`    | `TileLayer`    | `GridLayerElement`    | `url`                        |
+| `<leaflet-wms-tile-layer>` | `WMSTileLayerElement` | `WMSTileLayer` | `TileLayerElement`    | `url`                        |
+| `<leaflet-image-overlay>`  | `ImageOverlayElement` | `ImageOverlay` | `LayerElement`        | `url`, `bounds`              |
+| `<leaflet-video-overlay>`  | `VideoOverlayElement` | `VideoOverlay` | `ImageOverlayElement` | `url` or `<video>`, `bounds` |
+| `<leaflet-svg-overlay>`    | `SVGOverlayElement`   | `SVGOverlay`   | `ImageOverlayElement` | a child `<svg>`, `bounds`    |
+| `<leaflet-marker>`         | `MarkerElement`       | `Marker`       | `LayerElement`        | `latlng`                     |
+| `<leaflet-polyline>`       | `PolylineElement`     | `Polyline`     | `PathElement`         | `latlngs`                    |
+| `<leaflet-polygon>`        | `PolygonElement`      | `Polygon`      | `PolylineElement`     | `latlngs`                    |
+| `<leaflet-rectangle>`      | `RectangleElement`    | `Rectangle`    | `PolygonElement`      | `bounds`                     |
+| `<leaflet-circle-marker>`  | `CircleMarkerElement` | `CircleMarker` | `PathElement`         | `latlng`                     |
+| `<leaflet-circle>`         | `CircleElement`       | `Circle`       | `CircleMarkerElement` | `latlng`                     |
+
+`LeafletElement`, `LayerElement`, `GridLayerElement` and `PathElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer` and `Path`. An element without what it needs adds nothing until it gets it.
+
+## Maps and panes
+
+`<leaflet-map>` renders the map in a container that fills it, so give it a size. Its children are panes and layers.
+
+`<leaflet-pane>` creates a Leaflet pane (`map.createPane`), and the layers inside it go in that pane. Panes stack by child order: the first gets z-index 400, the next 401, and so on, above Leaflet's tile pane (200) and below its marker, tooltip and popup panes (600 and up). Adding, moving or removing panes restacks them. A pane without a `name` gets a generated one; naming one of Leaflet's panes, such as `overlayPane`, uses it rather than creating one.
+
+Layers can also go directly in the map, where their own `pane` option applies.
+
+## Options: attributes and properties
+
+Every Leaflet option is an attribute in kebab-case and a property in camelCase, typed from Leaflet's own types:
+
+```js
+tiles.setAttribute("max-zoom", "18");
+tiles.maxZoom = 18;
+```
+
+Attribute values are text:
+
+| Kind    | Example                                                         |
+| ------- | --------------------------------------------------------------- |
+| number  | `zoom="13"`                                                     |
+| boolean | `no-wrap`, `no-wrap="true"`, `dragging="false"`                 |
+| latlng  | `latlng="51.5, -0.09"` or `"[51.5, -0.09]"`                     |
+| bounds  | `bounds="south, west, north, east"` or `"[[s, w], [n, e]]"`     |
+| latlngs | `latlngs="[[51.5, -0.1], [51.6, -0.2]]"` (JSON)                 |
+| point   | `auto-pan-padding="20, 30"`                                     |
+| CRS     | `crs="EPSG4326"` (`EPSG3857`, `EPSG4326`, `EPSG3395`, `Simple`) |
+
+Invalid values are ignored with a console warning. Options whose values are objects, such as a marker's `icon` or a path's `renderer`, are properties only.
+
+Five Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` and `leafletDraggable` (marker), `leafletClassName` (tile and image layers), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name` and `leaflet-aria-key-shortcuts`.
+
+## Reactivity
+
+Changing an option updates the Leaflet object in place when Leaflet has a way to:
+
+| Element              | Updated in place                                                                                                                                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| map                  | `center`, `zoom` (no animation), `min-zoom`, `max-zoom`, `max-bounds`, interaction handlers (`dragging`, `scroll-wheel-zoom`, …), `zoom-control`, `attribution-control`, and options Leaflet reads on use (`zoom-snap`, `zoom-delta`, `inertia`, …) |
+| grid and tile layers | `url`, `opacity`, `z-index`                                                                                                                                                                                                                         |
+| WMS tile layer       | WMS parameters (`layers`, `styles`, `format`, `transparent`, `version`, …) and `params`                                                                                                                                                             |
+| image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
+| video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
+| marker               | `latlng`, `opacity`, `z-index-offset`, `rotation`, `icon`, `leaflet-draggable`                                                                                                                                                                      |
+| paths                | style options (`color`, `weight`, `fill-color`, `dash-array`, …), plus `latlngs`, `bounds`, `latlng`, `radius`                                                                                                                                      |
+
+Any other change replaces the Leaflet object, once per task however many options changed. A replaced map keeps its view, panes and layers. Removing an attribute, or setting a property to `undefined`, restores Leaflet's default.
+
+The map's `center` and `zoom` and a marker's `latlng` read the Leaflet object's current state, so they stay right as the user pans, zooms and drags. When the element replaces the object, or is removed and added back, the new object starts from that state.
+
+## Leaflet objects and events
+
+Each element's `leaflet` property is its Leaflet object (`L.Map`, `L.TileLayer`, …) while it is in a map, or `undefined`. A pane's is its pane element.
+
+Whenever an element creates a Leaflet object, including when it replaces one, it dispatches a `leaflet-ready` event whose `detail` is the new object. An element already in the document has fired it, so set up the current object too:
+
+```js
+const setUp = (layer) => layer.on("click", () => console.log("clicked"));
+
+if (marker.leaflet) setUp(marker.leaflet);
+marker.addEventListener("leaflet-ready", (event) => setUp(event.detail));
+```
+
+## Video and SVG overlays
+
+`<leaflet-svg-overlay>` shows its child `<svg>`. `<leaflet-video-overlay>` takes a `url`, or a child `<video>` with `<source>` children for several formats:
+
+```html
+<leaflet-video-overlay bounds="13, -130, 32, -100" autoplay muted loop>
+  <video>
+    <source src="storm.webm" type="video/webm" />
+    <source src="storm.mp4" type="video/mp4" />
+  </video>
+</leaflet-video-overlay>
+```
+
+The video options the element has (`autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`) apply to a child `<video>`; those it doesn't have leave the video's own attributes. Browsers only autoplay muted video. Removing the overlay puts the child back.
+
+## Demo
+
+The `demo/` folder holds a page that uses almost every element: base tiles, a NASA GIBS WMS layer, image, video and SVG overlays, a marker, and each vector shape, in five panes. Its side panel changes their options, reorders the panes, and logs each Leaflet object the elements create, so you can see which changes update in place and which replace an object. Run it from this package's folder:
+
+```sh
+npm run demo
+```
+
+or from the repository root with `npm run demo -w @mapez/leaflet-wc`. `npm run demo:build` builds it into `demo/dist`. It loads tiles and imagery from OpenStreetMap, OpenTopoMap, NASA GIBS and Mapbox, so it needs a network connection.
+
+## Not yet covered
+
+Popups, tooltips, controls, layer groups and GeoJSON have no elements yet; use the `leaflet` property to reach Leaflet's API for them.

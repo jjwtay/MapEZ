@@ -8,9 +8,11 @@ Write overlay, marker and label code once against the `Mapi` interface from `@ma
 | ---------------------------------------------------------- | ------------------ | ------------------------------------------------------------- |
 | [`@mapez/mapi`](packages/mapi)                             | `Mapi` (interface) | You write code that should work with any map                  |
 | [`@mapez/mapi-proj4`](packages/mapi-proj4)                 | `Proj4Mapi`        | You know the viewport's bounds and size, with no map library  |
-| [`@mapez/mapi-leaflet`](packages/mapi-leaflet)             | `LeafletMapi`      | You have a Leaflet map                                        |
+| [`@mapez/mapi-leaflet`](packages/mapi-leaflet)             | `LeafletMapi`      | You have a Leaflet 2 map                                      |
 | [`@mapez/mapi-cesium`](packages/mapi-cesium)               | `CesiumMapi`       | You have a CesiumJS viewer on the main thread                 |
 | [`@mapez/mapi-cesium-worker`](packages/mapi-cesium-worker) | `CesiumWorkerMapi` | You want to project for a CesiumJS camera inside a web worker |
+
+MapEZ also includes [`@mapez/leaflet-wc`](packages/leaflet-wc): web components for Leaflet 2, so you can build a map in HTML with `<leaflet-map>`, `<leaflet-pane>` and layer elements such as `<leaflet-tile-layer>`, all reacting to attribute and property changes.
 
 ```ts
 import type { Mapi } from "@mapez/mapi";
@@ -38,4 +40,5 @@ npx oxfmt --check   # formatting
 npm run typecheck
 npm run build
 npm run docs:dev    # preview the documentation site
+npm run demo -w @mapez/leaflet-wc   # run the leaflet-wc demo page
 ```

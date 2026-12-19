@@ -10,10 +10,10 @@ import type { LeafletMapLike } from "../types.js";
  *
  * @example
  * ```ts
- * import * as L from "leaflet";
+ * import { Map } from "leaflet";
  * import { LeafletMapi } from "@mapez/mapi-leaflet";
  *
- * const map = L.map("map", { center: [51.5074, -0.1278], zoom: 10 });
+ * const map = new Map("map", { center: [51.5074, -0.1278], zoom: 10 });
  * const mapi = new LeafletMapi(map);
  *
  * mapi.latLngAltToContainerPoint({ lat: 51.5074, lng: -0.1278 });

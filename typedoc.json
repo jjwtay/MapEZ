@@ -5,7 +5,9 @@
     "packages/mapi-proj4/src/index.ts",
     "packages/mapi-leaflet/src/index.ts",
     "packages/mapi-cesium/src/index.ts",
-    "packages/mapi-cesium-worker/src/index.ts"
+    "packages/mapi-cesium-worker/src/index.ts",
+    "packages/leaflet-wc/src/index.ts",
+    "packages/leaflet-wc/src/define.ts"
   ],
   "tsconfig": "tsconfig.json",
   "plugin": ["typedoc-plugin-markdown", "typedoc-vitepress-theme"],
@@ -27,6 +29,7 @@
     "@mapez/mapi-proj4",
     "@mapez/mapi-leaflet",
     "@mapez/mapi-cesium",
-    "@mapez/mapi-cesium-worker"
+    "@mapez/mapi-cesium-worker",
+    "@mapez/leaflet-wc"
   ]
 }

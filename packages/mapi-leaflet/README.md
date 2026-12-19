@@ -1,22 +1,22 @@
 # @mapez/mapi-leaflet
 
-A `Mapi` implementation backed by a [Leaflet](https://leafletjs.com/) map.
+A `Mapi` implementation backed by a [Leaflet 2](https://leafletjs.com/) map.
 
 ## Install
 
 ```sh
-npm install @mapez/mapi-leaflet leaflet
+npm install @mapez/mapi-leaflet leaflet@^2.0.0-beta.6
 ```
 
-`leaflet` (1.9 or later) is a peer dependency.
+`leaflet` 2 (2.0.0-beta.6 or later) is a peer dependency. Leaflet 1 is not supported.
 
 ## Usage
 
 ```ts
-import * as L from "leaflet";
+import { Map } from "leaflet";
 import { LeafletMapi } from "@mapez/mapi-leaflet";
 
-const map = L.map("map", { center: [51.5074, -0.1278], zoom: 10 });
+const map = new Map("map", { center: [51.5074, -0.1278], zoom: 10 });
 const mapi = new LeafletMapi(map);
 
 mapi.latLngAltToContainerPoint({ lat: 51.5074, lng: -0.1278 });
