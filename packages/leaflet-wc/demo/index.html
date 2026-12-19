@@ -123,6 +123,34 @@
       </section>
 
       <section>
+        <h2>Popups and tooltips</h2>
+        <label>
+          <input type="checkbox" id="marker-popup-open" checked /> marker popup
+          <code>open</code>
+        </label>
+        <label>
+          <input type="checkbox" id="europe-popup-open" checked /> Europe popup <code>open</code>
+        </label>
+        <label>
+          circle tooltip <code>direction</code>
+          <select id="tooltip-direction">
+            <option value="top">top</option>
+            <option value="bottom">bottom</option>
+            <option value="left">left</option>
+            <option value="right">right</option>
+            <option value="center">center</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" id="tooltip-permanent" checked /> circle tooltip
+          <code>permanent</code>
+        </label>
+        <p class="hint">
+          Click the polygon for its popup, and hover over the orange circle marker for its tooltip.
+        </p>
+      </section>
+
+      <section>
         <h2>Event log</h2>
         <ol id="log" class="log"></ol>
       </section>
@@ -185,7 +213,9 @@
           color="#e8590c"
           fill-color="#e8590c"
           fill-opacity="0.4"
-        ></leaflet-polygon>
+        >
+          <leaflet-popup><b>Polygon</b><br />Three corners east of the City.</leaflet-popup>
+        </leaflet-polygon>
         <leaflet-rectangle
           bounds="51.49, -0.06, 51.497, -0.04"
           color="#2f9e44"
@@ -204,23 +234,31 @@
           color="#c2255c"
           fill-color="#f06595"
           fill-opacity="0.3"
-        ></leaflet-circle>
+        >
+          <leaflet-tooltip id="circle-tooltip" permanent direction="top">
+            Radius: <span id="circle-tooltip-radius">500</span> m
+          </leaflet-tooltip>
+        </leaflet-circle>
         <leaflet-circle-marker
           id="circle-marker"
           latlng="51.5, -0.12"
           radius="10"
           color="#f08c00"
           fill-opacity="0.8"
-        ></leaflet-circle-marker>
+        >
+          <leaflet-tooltip direction="right" offset="10, 0">A hover tooltip</leaflet-tooltip>
+        </leaflet-circle-marker>
       </leaflet-pane>
 
       <leaflet-pane name="markers">
-        <leaflet-marker
-          id="marker"
-          latlng="51.5, -0.09"
-          leaflet-title="Drag me"
-          leaflet-draggable
-        ></leaflet-marker>
+        <leaflet-marker id="marker" latlng="51.5, -0.09" leaflet-title="Drag me" leaflet-draggable>
+          <leaflet-popup id="marker-popup" open max-width="220" auto-close="false">
+            <b>Drag me.</b> I'm at <span id="marker-popup-position"></span>.
+          </leaflet-popup>
+        </leaflet-marker>
+        <leaflet-popup id="europe-popup" latlng="47, 16" open auto-pan="false" auto-close="false">
+          A standalone popup at a fixed <code>latlng</code>.
+        </leaflet-popup>
       </leaflet-pane>
     </leaflet-map>
   </body>

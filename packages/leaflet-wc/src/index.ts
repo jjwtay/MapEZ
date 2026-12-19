@@ -7,6 +7,7 @@
 export { defineLeafletElements } from "./define-leaflet-elements.js";
 export { CircleElement } from "./elements/circle-element.js";
 export { CircleMarkerElement } from "./elements/circle-marker-element.js";
+export { DivOverlayElement } from "./elements/div-overlay-element.js";
 export { GridLayerElement } from "./elements/grid-layer-element.js";
 export { ImageOverlayElement } from "./elements/image-overlay-element.js";
 export { LayerElement } from "./elements/layer-element.js";
@@ -17,8 +18,10 @@ export { PaneElement } from "./elements/pane-element.js";
 export { PathElement, type PathLayer } from "./elements/path-element.js";
 export { PolygonElement } from "./elements/polygon-element.js";
 export { PolylineElement } from "./elements/polyline-element.js";
+export { PopupElement } from "./elements/popup-element.js";
 export { RectangleElement } from "./elements/rectangle-element.js";
 export { SVGOverlayElement } from "./elements/svg-overlay-element.js";
 export { TileLayerElement } from "./elements/tile-layer-element.js";
+export { TooltipElement } from "./elements/tooltip-element.js";
 export { VideoOverlayElement } from "./elements/video-overlay-element.js";
 export { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";

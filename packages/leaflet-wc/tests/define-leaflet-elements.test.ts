@@ -16,6 +16,8 @@ const TAGS = {
   "leaflet-rectangle": api.RectangleElement,
   "leaflet-circle-marker": api.CircleMarkerElement,
   "leaflet-circle": api.CircleElement,
+  "leaflet-popup": api.PopupElement,
+  "leaflet-tooltip": api.TooltipElement,
 };
 
 describe("defineLeafletElements", () => {

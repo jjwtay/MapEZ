@@ -1,7 +1,12 @@
 import type { Layer, LayerOptions } from "leaflet";
 import { defineOptions } from "../internal/options.js";
 import { parseBoolean, parseString } from "../internal/parsers.js";
-import { LAYER_TARGET, isLayerParent, type LayerTarget } from "../internal/protocol.js";
+import {
+  LAYER_TARGET,
+  isLayerParent,
+  syncChildren,
+  type LayerTarget,
+} from "../internal/protocol.js";
 import { LeafletElement } from "./leaflet-element.js";
 
 /**
@@ -95,6 +100,11 @@ export abstract class LayerElement<T extends Layer = Layer> extends LeafletEleme
   protected override isCurrent(): boolean {
     const target = this.#parentTarget();
     return target?.map === this.#target?.map && target?.pane === this.#target?.pane;
+  }
+
+  /** Brings child elements, such as a popup bound to the layer, up to date. */
+  protected override afterSync(): void {
+    syncChildren(this);
   }
 
   #parentTarget(): LayerTarget | undefined {

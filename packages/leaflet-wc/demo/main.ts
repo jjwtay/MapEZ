@@ -10,8 +10,10 @@ import {
   PaneElement,
   PolygonElement,
   PolylineElement,
+  PopupElement,
   SVGOverlayElement,
   TileLayerElement,
+  TooltipElement,
   VideoOverlayElement,
   WMSTileLayerElement,
 } from "../src/index.js";
@@ -67,6 +69,9 @@ const polyline = byId("polyline", PolylineElement);
 const circle = byId("circle", CircleElement);
 const circleMarker = byId("circle-marker", CircleMarkerElement);
 const marker = byId("marker", MarkerElement);
+const markerPopup = byId("marker-popup", PopupElement);
+const europePopup = byId("europe-popup", PopupElement);
+const circleTooltip = byId("circle-tooltip", TooltipElement);
 
 /** Sets an option on an element and logs it, so the log shows what followed. */
 function set<E extends LeafletElement<object>, K extends keyof E & string>(
@@ -242,7 +247,11 @@ range("svg-opacity", (value) => set(svg, "opacity", value));
 
 // Shapes -----------------------------------------------------------------
 
-range("circle-radius", (value) => set(circle, "radius", value));
+const circleTooltipRadius = byId("circle-tooltip-radius", HTMLSpanElement);
+range("circle-radius", (value) => {
+  set(circle, "radius", value);
+  circleTooltipRadius.textContent = String(value);
+});
 const polygonFill = byId("polygon-fill", HTMLInputElement);
 polygonFill.addEventListener("input", () => set(polygon, "fillColor", polygonFill.value));
 range("polyline-weight", (value) => set(polyline, "weight", value));
@@ -251,11 +260,45 @@ range("circle-marker-radius", (value) => set(circleMarker, "radius", value));
 checkbox("marker-draggable", (checked) => set(marker, "leafletDraggable", checked));
 
 const markerPosition = byId("marker-position", HTMLOutputElement);
+const markerPopupPosition = byId("marker-popup-position", HTMLSpanElement);
 const showMarker = (): void => {
   const position = marker.leaflet?.getLatLng();
-  markerPosition.value = position ? `${position.lat.toFixed(4)}, ${position.lng.toFixed(4)}` : "";
+  const text = position ? `${position.lat.toFixed(4)}, ${position.lng.toFixed(4)}` : "";
+  markerPosition.value = text;
+  // The popup's content is this element's own children, so editing them updates the popup.
+  markerPopupPosition.textContent = text;
 };
 onLeaflet(marker, (leafletMarker) => {
   leafletMarker.on("move", showMarker);
   showMarker();
+});
+
+// Popups and tooltips -----------------------------------------------------
+
+/** Keeps a checkbox in step with an overlay's `open` attribute, which Leaflet also changes. */
+function bindOpen(id: string, overlay: PopupElement | TooltipElement): void {
+  const input = byId(id, HTMLInputElement);
+  input.addEventListener("change", () => set(overlay, "open", input.checked));
+  const show = (): void => {
+    input.checked = overlay.hasAttribute("open");
+  };
+  new MutationObserver(() => {
+    show();
+    addLogEntry(`${describe(overlay)} ${overlay.hasAttribute("open") ? "opened" : "closed"}`);
+  }).observe(overlay, { attributes: true, attributeFilter: ["open"] });
+  show();
+}
+
+bindOpen("marker-popup-open", markerPopup);
+bindOpen("europe-popup-open", europePopup);
+checkbox("tooltip-permanent", (checked) => {
+  set(circleTooltip, "permanent", checked);
+  // A replaced tooltip keeps its open state, so close it to show it only on hover.
+  set(circleTooltip, "open", checked);
+});
+const tooltipDirection = byId("tooltip-direction", HTMLSelectElement);
+tooltipDirection.addEventListener("change", () => {
+  // The element checks the value, as it does for any attribute.
+  circleTooltip.setAttribute("direction", tooltipDirection.value);
+  addLogEntry(`${describe(circleTooltip)} direction="${tooltipDirection.value}"`);
 });

@@ -36,6 +36,23 @@ A `<leaflet-map>` holds panes, and panes hold layers. Panes stack in child order
 </leaflet-map>
 ```
 
+## Add popups and tooltips
+
+Put a popup or tooltip inside a layer to bind it; its children are the content. Give the marker one:
+
+```html
+<leaflet-marker id="pin" latlng="51.5, -0.09">
+  <leaflet-popup>Hello from <b>London</b>.</leaflet-popup>
+  <leaflet-tooltip direction="top">Click me</leaflet-tooltip>
+</leaflet-marker>
+```
+
+Clicking the marker opens the popup, and its `open` attribute appears; closing the popup removes it. Set `open` yourself to open the popup from code:
+
+```ts
+document.querySelector("#pin leaflet-popup").open = true;
+```
+
 ## Change it
 
 Set attributes or properties; the map follows:

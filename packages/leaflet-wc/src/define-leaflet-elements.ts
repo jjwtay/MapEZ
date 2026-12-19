@@ -6,9 +6,11 @@ import { MarkerElement } from "./elements/marker-element.js";
 import { PaneElement } from "./elements/pane-element.js";
 import { PolygonElement } from "./elements/polygon-element.js";
 import { PolylineElement } from "./elements/polyline-element.js";
+import { PopupElement } from "./elements/popup-element.js";
 import { RectangleElement } from "./elements/rectangle-element.js";
 import { SVGOverlayElement } from "./elements/svg-overlay-element.js";
 import { TileLayerElement } from "./elements/tile-layer-element.js";
+import { TooltipElement } from "./elements/tooltip-element.js";
 import { VideoOverlayElement } from "./elements/video-overlay-element.js";
 import { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 
@@ -27,6 +29,8 @@ const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: str
   RectangleElement,
   CircleMarkerElement,
   CircleElement,
+  PopupElement,
+  TooltipElement,
 ];
 
 /**

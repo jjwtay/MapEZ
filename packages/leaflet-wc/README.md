@@ -41,23 +41,25 @@ defineLeafletElements();
 
 Each element class follows Leaflet's class hierarchy:
 
-| Element                    | Class                 | Leaflet class  | Extends               | Needs                        |
-| -------------------------- | --------------------- | -------------- | --------------------- | ---------------------------- |
-| `<leaflet-map>`            | `MapElement`          | `Map`          | `LeafletElement`      | a size                       |
-| `<leaflet-pane>`           | `PaneElement`         | a map pane     | `HTMLElement`         |                              |
-| `<leaflet-tile-layer>`     | `TileLayerElement`    | `TileLayer`    | `GridLayerElement`    | `url`                        |
-| `<leaflet-wms-tile-layer>` | `WMSTileLayerElement` | `WMSTileLayer` | `TileLayerElement`    | `url`                        |
-| `<leaflet-image-overlay>`  | `ImageOverlayElement` | `ImageOverlay` | `LayerElement`        | `url`, `bounds`              |
-| `<leaflet-video-overlay>`  | `VideoOverlayElement` | `VideoOverlay` | `ImageOverlayElement` | `url` or `<video>`, `bounds` |
-| `<leaflet-svg-overlay>`    | `SVGOverlayElement`   | `SVGOverlay`   | `ImageOverlayElement` | a child `<svg>`, `bounds`    |
-| `<leaflet-marker>`         | `MarkerElement`       | `Marker`       | `LayerElement`        | `latlng`                     |
-| `<leaflet-polyline>`       | `PolylineElement`     | `Polyline`     | `PathElement`         | `latlngs`                    |
-| `<leaflet-polygon>`        | `PolygonElement`      | `Polygon`      | `PolylineElement`     | `latlngs`                    |
-| `<leaflet-rectangle>`      | `RectangleElement`    | `Rectangle`    | `PolygonElement`      | `bounds`                     |
-| `<leaflet-circle-marker>`  | `CircleMarkerElement` | `CircleMarker` | `PathElement`         | `latlng`                     |
-| `<leaflet-circle>`         | `CircleElement`       | `Circle`       | `CircleMarkerElement` | `latlng`                     |
+| Element                    | Class                 | Leaflet class  | Extends               | Needs                               |
+| -------------------------- | --------------------- | -------------- | --------------------- | ----------------------------------- |
+| `<leaflet-map>`            | `MapElement`          | `Map`          | `LeafletElement`      | a size                              |
+| `<leaflet-pane>`           | `PaneElement`         | a map pane     | `HTMLElement`         |                                     |
+| `<leaflet-tile-layer>`     | `TileLayerElement`    | `TileLayer`    | `GridLayerElement`    | `url`                               |
+| `<leaflet-wms-tile-layer>` | `WMSTileLayerElement` | `WMSTileLayer` | `TileLayerElement`    | `url`                               |
+| `<leaflet-image-overlay>`  | `ImageOverlayElement` | `ImageOverlay` | `LayerElement`        | `url`, `bounds`                     |
+| `<leaflet-video-overlay>`  | `VideoOverlayElement` | `VideoOverlay` | `ImageOverlayElement` | `url` or `<video>`, `bounds`        |
+| `<leaflet-svg-overlay>`    | `SVGOverlayElement`   | `SVGOverlay`   | `ImageOverlayElement` | a child `<svg>`, `bounds`           |
+| `<leaflet-marker>`         | `MarkerElement`       | `Marker`       | `LayerElement`        | `latlng`                            |
+| `<leaflet-polyline>`       | `PolylineElement`     | `Polyline`     | `PathElement`         | `latlngs`                           |
+| `<leaflet-polygon>`        | `PolygonElement`      | `Polygon`      | `PolylineElement`     | `latlngs`                           |
+| `<leaflet-rectangle>`      | `RectangleElement`    | `Rectangle`    | `PolygonElement`      | `bounds`                            |
+| `<leaflet-circle-marker>`  | `CircleMarkerElement` | `CircleMarker` | `PathElement`         | `latlng`                            |
+| `<leaflet-circle>`         | `CircleElement`       | `Circle`       | `CircleMarkerElement` | `latlng`                            |
+| `<leaflet-popup>`          | `PopupElement`        | `Popup`        | `DivOverlayElement`   | a layer element parent, or `latlng` |
+| `<leaflet-tooltip>`        | `TooltipElement`      | `Tooltip`      | `DivOverlayElement`   | a layer element parent, or `latlng` |
 
-`LeafletElement`, `LayerElement`, `GridLayerElement` and `PathElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer` and `Path`. An element without what it needs adds nothing until it gets it.
+`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement` and `DivOverlayElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path` and `DivOverlay`. An element without what it needs adds nothing until it gets it.
 
 ## Maps and panes
 
@@ -104,6 +106,8 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
 | video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
 | marker               | `latlng`, `opacity`, `z-index-offset`, `rotation`, `icon`, `leaflet-draggable`                                                                                                                                                                      |
+| popup                | `latlng`, `open`, `offset`, `max-width`, `min-width`, `max-height`, `auto-pan`, `auto-pan-padding`, `auto-close`                                                                                                                                    |
+| tooltip              | `latlng`, `open`, `offset`, `direction`, `opacity`                                                                                                                                                                                                  |
 | paths                | style options (`color`, `weight`, `fill-color`, `dash-array`, …), plus `latlngs`, `bounds`, `latlng`, `radius`                                                                                                                                      |
 
 Any other change replaces the Leaflet object, once per task however many options changed. A replaced map keeps its view, panes and layers. Removing an attribute, or setting a property to `undefined`, restores Leaflet's default.
@@ -123,6 +127,25 @@ if (marker.leaflet) setUp(marker.leaflet);
 marker.addEventListener("leaflet-ready", (event) => setUp(event.detail));
 ```
 
+## Popups and tooltips
+
+Put a `<leaflet-popup>` or `<leaflet-tooltip>` inside a layer element to bind it to that layer: the popup opens when the layer is clicked, the tooltip while it is hovered (or always, with `permanent`). Put one directly in a map or pane, with a `latlng`, for a standalone overlay. The element's children are its content:
+
+```html
+<leaflet-marker latlng="51.5, -0.09">
+  <leaflet-popup open max-width="200"><b>Hello!</b> I am a popup.</leaflet-popup>
+  <leaflet-tooltip direction="top">Hover text</leaflet-tooltip>
+</leaflet-marker>
+
+<leaflet-popup latlng="51.51, -0.08" open>A standalone popup.</leaflet-popup>
+```
+
+The content stays the element's own nodes, moved into the overlay while it exists, so you can change them like any other DOM and the overlay updates. They move back when the overlay is removed.
+
+The `open` attribute works like `<details open>`: set it, or the `open` property, to open the overlay, and remove it to close the overlay. When Leaflet opens or closes the overlay itself, such as on a click, with the close button, or when another popup auto-closes it, the element sets or removes `open` to match, so you can watch the attribute. An overlay keeps its `open` state when its layer or map is replaced, including when a change such as `permanent` replaces the overlay itself.
+
+Popups close others when they open, as in Leaflet; set `auto-close="false"` to keep several open.
+
 ## Video and SVG overlays
 
 `<leaflet-svg-overlay>` shows its child `<svg>`. `<leaflet-video-overlay>` takes a `url`, or a child `<video>` with `<source>` children for several formats:
@@ -140,7 +163,7 @@ The video options the element has (`autoplay`, `controls`, `loop`, `muted`, `pla
 
 ## Demo
 
-The `demo/` folder holds a page that uses almost every element: base tiles, a NASA GIBS WMS layer, image, video and SVG overlays, a marker, and each vector shape, in five panes. Its side panel changes their options, reorders the panes, and logs each Leaflet object the elements create, so you can see which changes update in place and which replace an object. Run it from this package's folder:
+The `demo/` folder holds a page that uses almost every element: base tiles, a NASA GIBS WMS layer, image, video and SVG overlays, a marker, each vector shape, and popups and tooltips, in five panes. Its side panel changes their options, reorders the panes, and logs each Leaflet object the elements create, so you can see which changes update in place and which replace an object. Run it from this package's folder:
 
 ```sh
 npm run demo
@@ -150,4 +173,4 @@ or from the repository root with `npm run demo -w @mapez/leaflet-wc`. `npm run d
 
 ## Not yet covered
 
-Popups, tooltips, controls, layer groups and GeoJSON have no elements yet; use the `leaflet` property to reach Leaflet's API for them.
+Controls, layer groups and GeoJSON have no elements yet; use the `leaflet` property to reach Leaflet's API for them.
