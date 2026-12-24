@@ -7,6 +7,19 @@ export default defineConfig({
     "One interface for projecting geographic positions to pixels, whichever map you use.",
   base: "/MapEZ/",
   cleanUrls: true,
+  markdown: {
+    config(md) {
+      // Code blocks marked `html preview` can also be shown as the map they make.
+      const { fence } = md.renderer.rules;
+      md.renderer.rules.fence = (tokens, index, options, env, self) => {
+        const { info, content } = tokens[index];
+        const code = fence?.(tokens, index, options, env, self) ?? "";
+        return info.trim() === "html preview"
+          ? `<MapPreview html="${md.utils.escapeHtml(content)}">${code}</MapPreview>`
+          : code;
+      };
+    },
+  },
   themeConfig: {
     nav: [
       { text: "Guide", link: "/guide/getting-started" },

@@ -2,7 +2,7 @@
 
 Web components for [Leaflet 2](https://leafletjs.com/): build maps in HTML with `<leaflet-map>`, `<leaflet-pane>` and one element per layer type. Every Leaflet option is an attribute and a property, and changing one updates the map.
 
-```html
+```html preview
 <leaflet-map center="51.505, -0.09" zoom="13" style="height: 400px">
   <leaflet-pane name="base">
     <leaflet-tile-layer
