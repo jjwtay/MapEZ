@@ -18,6 +18,22 @@ Web components for [Leaflet 2](https://leafletjs.com/): build maps in HTML with 
 </leaflet-map>
 ```
 
+```js preview
+const map = document.querySelector("leaflet-map");
+const popup = document.createElement("leaflet-popup");
+const type = document.createElement("code");
+popup.append(type);
+map.append(popup);
+
+for (const element of map.querySelectorAll("leaflet-circle, leaflet-marker")) {
+  element.addEventListener("click", (event) => {
+    type.textContent = `<${element.localName}>`;
+    popup.latLng = event.latlng;
+    popup.open = true;
+  });
+}
+```
+
 ## Install
 
 ```sh
