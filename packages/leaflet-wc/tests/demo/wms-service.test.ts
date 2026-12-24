@@ -5,7 +5,6 @@ import { parseFeatureInfo } from "@wms-ts/feature-info";
 import { describe, expect, it } from "vitest";
 import {
   featureRows,
-  gmlFormat,
   mapPixel,
   tileUrl,
   type WmsService,
@@ -94,25 +93,14 @@ describe("wmsService", () => {
     expect(serviceOf({ map: ["image/jpeg", "image/gif"] }).map.format).toBe("image/jpeg");
   });
 
+  it("asks for the newest GML, since MapServer leaves geometries out of the oldest", () => {
+    const formats = ["application/vnd.ogc.gml", "text/xml; subtype=gml/3.1.1"];
+    expect(serviceOf({ formats }).info?.format).toBe("text/xml; subtype=gml/3.1.1");
+  });
+
   it("has no feature info when the server has none, or none in GML", () => {
     expect(serviceOf({ formats: [] }).info).toBeUndefined();
     expect(serviceOf({ formats: ["text/html", "text/xml"] }).info).toBeUndefined();
-  });
-});
-
-describe("gmlFormat", () => {
-  // MapServer leaves the geometry out of application/vnd.ogc.gml.
-  it.each([
-    [["application/vnd.ogc.gml", "text/xml; subtype=gml/3.1.1"], "text/xml; subtype=gml/3.1.1"],
-    [
-      ["text/xml; subtype=gml/3.1.1", "text/xml; subtype=gml/3.2.1", "application/vnd.ogc.gml"],
-      "text/xml; subtype=gml/3.2.1",
-    ],
-    [["application/vnd.ogc.gml", "application/vnd.ogc.gml/3.1.1"], "application/vnd.ogc.gml/3.1.1"],
-    [["text/plain", "application/vnd.ogc.gml"], "application/vnd.ogc.gml"],
-    [["text/plain", "text/xml", "application/geo+json"], undefined],
-  ])("takes the newest GML of %j", (formats, expected) => {
-    expect(gmlFormat(formats)).toBe(expected);
   });
 });
 
@@ -127,9 +115,9 @@ describe("tileUrl", () => {
 });
 
 describe("mapPixel", () => {
-  it("gives a whole pixel that is on the map", () => {
+  it("gives a position on the map for a click on its edge", () => {
     const size = { x: 400, y: 300 };
-    expect(mapPixel({ x: 10.7, y: 20.2 }, size)).toEqual({ i: 10, j: 20 });
+    expect(mapPixel({ x: 10.7, y: 20.2 }, size)).toEqual({ i: 10.7, j: 20.2 });
     expect(mapPixel({ x: 400, y: -0.4 }, size)).toEqual({ i: 399, j: 0 });
   });
 });

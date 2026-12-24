@@ -1,7 +1,8 @@
 /** What the WMS demo takes from capabilities and feature info, without the page or the network. */
 import { featuresOf, type GmlDocument } from "@gml-ts/parser";
-import { resolveLayer } from "@wms-ts/parser";
-import type { Layer, OperationType, Style, WMSCapabilities } from "@wms-ts/wms130";
+import { featureInfoFormat } from "@wms-ts/feature-info";
+import { findOperation, resolveLayer } from "@wms-ts/parser";
+import type { Layer, Style, WMSCapabilities } from "@wms-ts/wms130";
 import type { LatLngTuple } from "leaflet";
 
 /** The reference system of the map. */
@@ -47,22 +48,6 @@ export interface FeatureRow {
   readonly properties: readonly (readonly [name: string, text: string])[];
 }
 
-/** The newest GML of `formats`. MapServer leaves the geometry out of `application/vnd.ogc.gml`. */
-export function gmlFormat(formats: readonly string[]): string | undefined {
-  const preferred = [/gml\/3\.2/, /gml\/3/, /gml/];
-  return preferred
-    .map((pattern) => formats.find((format) => pattern.test(format)))
-    .find((format) => format !== undefined);
-}
-
-function urlOf({ DCPType }: OperationType): string {
-  const url = DCPType[0]?.HTTP.Get.OnlineResource.href;
-  if (url === undefined) {
-    throw new Error("The server gives no URL for a request");
-  }
-  return url;
-}
-
 function styleOf({ Name, Title, LegendURL }: Style): WmsStyle {
   const legend = LegendURL?.[0]?.OnlineResource.href;
   return { name: Name, title: Title, ...(legend === undefined ? {} : { legend }) };
@@ -96,16 +81,20 @@ function layersOf(layer: Layer, depth: number): readonly WmsLayer[] {
   return [...own, ...(layer.Layer ?? []).flatMap((child) => layersOf(child, depth + 1))];
 }
 
-export function wmsService({ Service, Capability }: WMSCapabilities): WmsService {
-  const { GetMap, GetFeatureInfo } = Capability.Request;
-  const png = GetMap.Format.find((format) => format.startsWith("image/png"));
-  const infoFormat = GetFeatureInfo && gmlFormat(GetFeatureInfo.Format);
+export function wmsService(capabilities: WMSCapabilities): WmsService {
+  const { Service, Capability } = capabilities;
+  const map = findOperation(capabilities, "GetMap");
+  if (map === undefined) {
+    throw new Error("The server gives no URL for GetMap");
+  }
+  const png = map.formats.find((format) => format.startsWith("image/png"));
+  const info = findOperation(capabilities, "GetFeatureInfo");
+  const infoFormat = info && featureInfoFormat(info.formats);
   return {
     title: Service.Title,
     layers: Capability.Layer ? layersOf(resolveLayer(Capability.Layer), 0) : [],
-    map: { url: urlOf(GetMap), format: png ?? GetMap.Format[0] ?? "image/png" },
-    ...(GetFeatureInfo &&
-      infoFormat !== undefined && { info: { url: urlOf(GetFeatureInfo), format: infoFormat } }),
+    map: { url: map.url, format: png ?? map.formats[0] ?? "image/png" },
+    ...(info && infoFormat !== undefined && { info: { url: info.url, format: infoFormat } }),
   };
 }
 
@@ -118,10 +107,9 @@ export function tileUrl(url: string): string {
   return kept.length === 0 ? address : `${address}?${kept.join("&")}`;
 }
 
-const within = (value: number, length: number): number =>
-  Math.max(0, Math.min(length - 1, Math.floor(value)));
+const within = (value: number, length: number): number => Math.max(0, Math.min(length - 1, value));
 
-/** The pixel of a click, which can be between two pixels or right on the edge. */
+/** Where a click is on the map, also when it is right on the edge. */
 export function mapPixel(
   point: { readonly x: number; readonly y: number },
   size: { readonly x: number; readonly y: number },
