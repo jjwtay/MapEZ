@@ -7,6 +7,11 @@ import {
   syncChildren,
   type LayerTarget,
 } from "../internal/protocol.js";
+import {
+  ElementEvents,
+  ListenerRegistry,
+  type LayerElementEventMap,
+} from "../internal/pointer-events.js";
 import { LeafletElement } from "./leaflet-element.js";
 
 /**
@@ -18,6 +23,19 @@ import { LeafletElement } from "./leaflet-element.js";
  * Moving the element to another pane or map moves the layer; removing the
  * element removes the layer.
  *
+ * Pointer events on the drawn layer are dispatched on the element, so
+ * `onclick` and `addEventListener("click", …)` work, as do `dblclick`,
+ * `contextmenu`, `pointerdown`, `pointerup`, `pointermove`, `pointerover`,
+ * `pointerout`, `keydown` and `keyup`. A pointer event is a
+ * {@link LayerPointerEvent}, with the `latlng` it is at. As in Leaflet,
+ * {@link LayerElement.bubblingPointerEvents} decides whether the map gets the
+ * event too, and an element without a listener leaves the event to the map.
+ *
+ * @example
+ * ```ts
+ * marker.addEventListener("click", (event) => console.log(event.latlng));
+ * ```
+ *
  * @typeParam T - The Leaflet layer the element manages.
  */
 export abstract class LayerElement<T extends Layer = Layer> extends LeafletElement<T> {
@@ -25,7 +43,11 @@ export abstract class LayerElement<T extends Layer = Layer> extends LeafletEleme
   declare pane: LayerOptions["pane"];
   /** Attribute `attribution`. */
   declare attribution: LayerOptions["attribution"];
-  /** Attribute `bubbling-pointer-events`. */
+  /**
+   * Attribute `bubbling-pointer-events`: whether the map also gets the
+   * pointer events the element listens to. Leaflet's defaults are `false` for
+   * markers and `true` for other layers.
+   */
   declare bubblingPointerEvents: LayerOptions["bubblingPointerEvents"];
 
   static {
@@ -37,6 +59,69 @@ export abstract class LayerElement<T extends Layer = Layer> extends LeafletEleme
   }
 
   #target: LayerTarget | undefined;
+  readonly #listeners = new ListenerRegistry();
+  readonly #events = new ElementEvents(this, this.#listeners);
+
+  /**
+   * Listens to an event, such as a `click` on the drawn layer.
+   *
+   * @param type - The event's name.
+   * @param listener - What to call with the event.
+   * @param options - The options of `EventTarget.addEventListener`.
+   */
+  override addEventListener<K extends keyof LayerElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: LayerElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions,
+  ): void {
+    if (!listener) {
+      return;
+    }
+    const forget = this.#listeners.add(type, listener, options);
+    if (forget && typeof options === "object" && options.once) {
+      super.addEventListener(type, forget, options);
+    }
+    super.addEventListener(type, listener, options);
+  }
+
+  /**
+   * Stops listening to an event.
+   *
+   * @param type - The event's name.
+   * @param listener - The listener to remove.
+   * @param options - The options of `EventTarget.removeEventListener`.
+   */
+  override removeEventListener<K extends keyof LayerElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: LayerElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  override removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  override removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | EventListenerOptions,
+  ): void {
+    if (!listener) {
+      return;
+    }
+    this.#listeners.remove(type, listener, options);
+    super.removeEventListener(type, listener, options);
+  }
 
   /**
    * Creates the layer, without adding it to a map.
@@ -72,6 +157,7 @@ export abstract class LayerElement<T extends Layer = Layer> extends LeafletEleme
     this.#target = target;
     const layer = this.createLayer();
     if (layer) {
+      layer.addEventParent(this.#events);
       target.map.addLayer(layer);
     } else {
       this.#target = undefined;
@@ -89,6 +175,7 @@ export abstract class LayerElement<T extends Layer = Layer> extends LeafletEleme
     if (map?.hasLayer(layer)) {
       map.removeLayer(layer);
     }
+    layer.removeEventParent(this.#events);
     this.#target = undefined;
   }
 

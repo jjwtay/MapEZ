@@ -75,6 +75,16 @@ const mapElement = document.querySelector("#map");
 mapElement.append(mapElement.querySelector('leaflet-pane[name="base"]')); // base now draws on top
 ```
 
+## Respond to clicks
+
+Listen to a layer element as you would to a button. The event says where on the map it happened:
+
+```ts
+pin.addEventListener("click", (event) => console.log(event.latlng));
+```
+
+An `onclick` attribute works too. As in Leaflet, a marker with a listener keeps the click from the map, while a shape passes it on; the `bubbling-pointer-events` attribute changes that. The [package page](/packages/leaflet-wc#clicks-and-other-pointer-events) lists the other events.
+
 ## Use Leaflet's API
 
 Each element's `leaflet` property is its Leaflet object. An element creates a new object whenever it has to replace one, and dispatches `leaflet-ready` each time, so set up the current object and listen for later ones:
