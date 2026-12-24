@@ -1,19 +1,19 @@
 <script setup lang="ts">
-/** Switches an `html preview` code block between its code (the slot) and the map it makes. */
-import { ref } from "vue";
+/** Shows an `html preview` code block, the code that runs on it, and the map they make. */
+import { nextTick, ref, useTemplateRef } from "vue";
 
-defineProps<{ html: string }>();
+const { html, js } = defineProps<{ html: string; js?: string }>();
 
-const view = ref<"code" | "map">("code");
-const state = ref<"idle" | "loading" | "ready" | "failed">("idle");
+const view = ref<"html" | "code" | "map">("html");
+const state = ref<"loading" | "ready" | "failed">("loading");
+const container = useTemplateRef<HTMLDivElement>("container");
 
 /** Leaflet needs a browser, so load it on demand rather than while the site is built. */
 async function showMap(): Promise<void> {
-  view.value = "map";
-  if (state.value === "loading" || state.value === "ready") {
+  if (view.value === "map") {
     return;
   }
-  state.value = "loading";
+  view.value = "map";
   try {
     const [{ defineLeafletElements }] = await Promise.all([
       import("../../../packages/leaflet-wc/src/index.js"),
@@ -24,6 +24,16 @@ async function showMap(): Promise<void> {
   } catch (error) {
     console.error(error);
     state.value = "failed";
+    return;
+  }
+  await nextTick();
+  // Leaving the map while it loads removes the container, and coming back
+  // makes a new one, so run the code once for each.
+  if (js !== undefined && container.value && !container.value.querySelector("script")) {
+    const script = document.createElement("script");
+    script.type = "module";
+    script.textContent = js;
+    container.value.append(script);
   }
 }
 </script>
@@ -31,13 +41,17 @@ async function showMap(): Promise<void> {
 <template>
   <div class="map-preview">
     <div class="views" role="group" aria-label="Show the example as">
-      <button type="button" :aria-pressed="view === 'code'" @click="view = 'code'">Code</button>
+      <button type="button" :aria-pressed="view === 'html'" @click="view = 'html'">HTML</button>
+      <button v-if="js" type="button" :aria-pressed="view === 'code'" @click="view = 'code'">
+        Code
+      </button>
       <button type="button" :aria-pressed="view === 'map'" @click="showMap">Map</button>
     </div>
-    <div v-show="view === 'code'"><slot /></div>
+    <div v-show="view === 'html'"><slot name="html" /></div>
+    <div v-if="js" v-show="view === 'code'"><slot name="code" /></div>
     <template v-if="view === 'map'">
-      <!-- The HTML is a code block of these docs, not user input. -->
-      <div v-if="state === 'ready'" class="map" v-html="html"></div>
+      <!-- The HTML and the script are code blocks of these docs, not user input. -->
+      <div v-if="state === 'ready'" ref="container" class="map" v-html="html"></div>
       <p v-else role="status">
         {{ state === "failed" ? "The map could not be loaded." : "Loading the map…" }}
       </p>

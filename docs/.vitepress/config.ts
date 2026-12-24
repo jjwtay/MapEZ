@@ -9,14 +9,26 @@ export default defineConfig({
   cleanUrls: true,
   markdown: {
     config(md) {
-      // Code blocks marked `html preview` can also be shown as the map they make.
+      // A code block marked `html preview` can also be shown as the map it makes.
+      // A `js preview` block right after it is the code to run on that map.
       const { fence } = md.renderer.rules;
       md.renderer.rules.fence = (tokens, index, options, env, self) => {
-        const { info, content } = tokens[index];
-        const code = fence?.(tokens, index, options, env, self) ?? "";
-        return info.trim() === "html preview"
-          ? `<MapPreview html="${md.utils.escapeHtml(content)}">${code}</MapPreview>`
-          : code;
+        const isPreview = (at: number, lang: string): boolean =>
+          tokens[at]?.type === "fence" && tokens[at].info.trim() === `${lang} preview`;
+        const block = (at: number): string => fence?.(tokens, at, options, env, self) ?? "";
+        const attribute = (at: number): string => md.utils.escapeHtml(tokens[at].content);
+
+        if (isPreview(index, "js") && isPreview(index - 1, "html")) {
+          return ""; // Shown with the HTML.
+        }
+        if (!isPreview(index, "html")) {
+          return block(index);
+        }
+        const next = index + 1;
+        const [js, code] = isPreview(next, "js")
+          ? [` js="${attribute(next)}"`, `<template #code>${block(next)}</template>`]
+          : ["", ""];
+        return `<MapPreview html="${attribute(index)}"${js}><template #html>${block(index)}</template>${code}</MapPreview>`;
       };
     },
   },
