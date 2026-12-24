@@ -1,6 +1,6 @@
 /** The WMS demo: browse a server with wms-ts, draw a layer with leaflet-wc, and click on it. */
 import { parseFeatureInfo } from "@wms-ts/feature-info";
-import { parseCapabilities, parseException } from "@wms-ts/parser";
+import { parseCapabilities } from "@wms-ts/parser";
 import {
   getCapabilitiesUrl,
   getFeatureInfoUrl,
@@ -72,16 +72,6 @@ async function load(url: string, signal: AbortSignal): Promise<string> {
 function report(error: unknown, signal: AbortSignal): void {
   if (!signal.aborted) {
     status.value = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  }
-}
-
-/** What the server says went wrong, when `xml` is a service exception. */
-function exceptionText(xml: string): string | undefined {
-  try {
-    const { ServiceException = [] } = parseException(xml, domParserAdapter);
-    return ServiceException.map(({ code, value }) => [code, value.trim()].join(" ")).join("; ");
-  } catch {
-    return undefined;
   }
 }
 
@@ -175,15 +165,11 @@ async function open(url: string): Promise<void> {
   try {
     const xml = await load(getCapabilitiesUrl(url), signal);
     const reports: string[] = [];
-    try {
-      service = wmsService(
-        parseCapabilities(xml, domParserAdapter, {
-          onReport: ({ name, path, message }) => reports.push(`${message} ${name ?? path}`),
-        }),
-      );
-    } catch (error) {
-      throw new Error(exceptionText(xml) ?? String(error), { cause: error });
-    }
+    service = wmsService(
+      parseCapabilities(xml, domParserAdapter, {
+        onReport: ({ name, path, message }) => reports.push(`${message} ${name ?? path}`),
+      }),
+    );
     const left = reports.length === 0 ? "" : ` Left out: ${reports.join("; ")}`;
     status.value = `${service.title}: ${service.layers.length} layers.${
       service.info ? "" : " No feature info in GML."
