@@ -171,6 +171,8 @@ npm run demo
 
 or from the repository root with `npm run demo -w @mapez/leaflet-wc`. `npm run demo:build` builds it into `demo/dist`. It loads tiles and imagery from OpenStreetMap, OpenTopoMap, NASA GIBS and Mapbox, so it needs a network connection.
 
+A second page, `wms.html`, browses a Web Map Service. It lists the layers of a server, draws one with `<leaflet-wms-tile-layer>`, and shows what is at a click. [wms-ts](https://github.com/jjwtay/wms-ts) reads the server and builds the requests; it is a dependency of the demo only. The server has to allow requests from other origins, support WMS 1.3.0, and give feature info in GML.
+
 ## Not yet covered
 
 Controls, layer groups and GeoJSON have no elements yet; use the `leaflet` property to reach Leaflet's API for them.

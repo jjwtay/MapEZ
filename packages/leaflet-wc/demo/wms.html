@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@mapez/leaflet-wc WMS demo</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./wms/style.css" />
+    <script type="module" src="./wms/main.ts"></script>
+  </head>
+  <body>
+    <aside class="panel">
+      <header>
+        <h1>Browse a WMS</h1>
+        <p>
+          <a href="https://github.com/jjwtay/wms-ts">wms-ts</a> reads the server and builds the
+          requests; <code>&lt;leaflet-wms-tile-layer&gt;</code> draws the layer.
+          <a href="./index.html">The other demo</a>
+        </p>
+      </header>
+
+      <section>
+        <h2>Server</h2>
+        <form id="open">
+          <input
+            id="server"
+            type="url"
+            required
+            aria-label="URL of the server"
+            value="https://demo.mapserver.org/cgi-bin/wms"
+          />
+          <button type="submit">Open</button>
+        </form>
+        <div class="buttons">
+          <button type="button" data-server="https://demo.mapserver.org/cgi-bin/wms">
+            MapServer demo
+          </button>
+          <button type="button" data-server="https://wms.geo.admin.ch/">swisstopo</button>
+          <button type="button" data-server="https://nowcoast.noaa.gov/geoserver/ows">
+            US weather (GeoServer)
+          </button>
+        </div>
+        <p class="readout"><output id="status"></output></p>
+      </section>
+
+      <section>
+        <h2>Layers</h2>
+        <input id="filter" type="search" placeholder="Filter" aria-label="Filter the layers" />
+        <select id="layers" size="12" aria-label="Layers"></select>
+        <p class="hint">Layers with (i) answer to a click on the map.</p>
+        <label
+          >style
+          <select id="styles"></select
+        ></label>
+        <label>time <input id="time" type="text" disabled /></label>
+        <p class="hint" id="time-extent"></p>
+        <img id="legend" alt="Legend" hidden />
+        <p><a id="image" target="_blank" rel="noreferrer" hidden>This map as one image</a></p>
+      </section>
+
+      <section>
+        <h2>At the click</h2>
+        <div id="info" aria-live="polite"></div>
+      </section>
+    </aside>
+
+    <leaflet-map id="map" center="48, 9" zoom="5">
+      <leaflet-pane name="base">
+        <leaflet-tile-layer
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          max-zoom="19"
+          attribution="&copy; OpenStreetMap contributors"
+        ></leaflet-tile-layer>
+      </leaflet-pane>
+      <leaflet-pane name="wms">
+        <leaflet-wms-tile-layer
+          id="wms"
+          version="1.3.0"
+          transparent
+          opacity="0.8"
+        ></leaflet-wms-tile-layer>
+      </leaflet-pane>
+    </leaflet-map>
+  </body>
+</html>
