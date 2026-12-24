@@ -15,9 +15,9 @@ import "@mapez/leaflet-wc/define";
 
 ## Build a map
 
-A `<leaflet-map>` holds panes, and panes hold layers. Panes stack in child order, so later panes draw over earlier ones:
+A `<leaflet-map>` holds panes, and panes hold layers. Panes stack in child order, so later panes draw over earlier ones. Choose **Map** to see the map this makes:
 
-```html
+```html preview
 <leaflet-map id="map" center="51.505, -0.09" zoom="13" style="height: 400px">
   <leaflet-pane name="base">
     <leaflet-tile-layer
