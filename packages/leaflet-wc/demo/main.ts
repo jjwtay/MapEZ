@@ -98,6 +98,14 @@ function onLeaflet<T extends object>(
   });
 }
 
+// Clicks -----------------------------------------------------------------
+
+for (const element of [marker, polygon, polyline, circle, circleMarker]) {
+  element.addEventListener("click", ({ latlng }) => {
+    addLogEntry(`${describe(element)} click at ${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`);
+  });
+}
+
 // Places -----------------------------------------------------------------
 
 const PLACES: Readonly<Record<string, { readonly center: LatLngTuple; readonly zoom: number }>> = {

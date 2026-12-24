@@ -121,11 +121,37 @@ Each element's `leaflet` property is its Leaflet object (`L.Map`, `L.TileLayer`,
 Whenever an element creates a Leaflet object, including when it replaces one, it dispatches a `leaflet-ready` event whose `detail` is the new object. An element already in the document has fired it, so set up the current object too:
 
 ```js
-const setUp = (layer) => layer.on("click", () => console.log("clicked"));
+const setUp = (layer) => layer.on("dragend", () => console.log("dragged"));
 
 if (marker.leaflet) setUp(marker.leaflet);
 marker.addEventListener("leaflet-ready", (event) => setUp(event.detail));
 ```
+
+## Clicks and other pointer events
+
+Layer elements get the pointer events of what they draw, so listen to them like any other element, with an attribute or `addEventListener`:
+
+```html
+<leaflet-marker latlng="51.5, -0.09" onclick="console.log(event.latlng)"></leaflet-marker>
+```
+
+```js
+polygon.addEventListener("click", (event) => console.log(event.latlng, event.shiftKey));
+```
+
+The events are `click`, `dblclick`, `contextmenu`, `pointerdown`, `pointerup`, `pointermove`, `pointerover`, `pointerout`, `keydown` and `keyup`. Pointer events also have Leaflet's `latlng`, `containerPoint`, `layerPoint` and `originalEvent`. Listeners stay when the element replaces its Leaflet object. Image, video and SVG overlays need `interactive`, as in Leaflet; tile layers have no pointer events.
+
+Whether the map also gets a `click`, `dblclick`, `contextmenu`, `pointerover` or `pointerout` follows Leaflet, for listeners on `<leaflet-map>` and on its Leaflet map alike:
+
+- A marker keeps the event; shapes and other layers pass it on. Set `bubbling-pointer-events` to `true` or `false` to change that.
+- `event.stopPropagation()` keeps any event from the map.
+- An element without a listener leaves the event to the map.
+
+An event that is kept from the map does not reach the rest of the page either.
+
+`<leaflet-map>` itself gets the browser's plain events: they have no `latlng`, and a `click` also comes from a control or at the end of a drag. For Leaflet's map events, use `map.leaflet.on("click", …)`.
+
+Listen on the layer element itself: its events don't bubble to `<leaflet-pane>`, so one listener on a parent can't handle them. Define the elements before you call `addEventListener`; attributes such as `onclick` work either way.
 
 ## Popups and tooltips
 

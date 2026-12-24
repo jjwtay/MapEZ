@@ -25,3 +25,8 @@ export { TileLayerElement } from "./elements/tile-layer-element.js";
 export { TooltipElement } from "./elements/tooltip-element.js";
 export { VideoOverlayElement } from "./elements/video-overlay-element.js";
 export { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
+export type {
+  LayerElementEventMap,
+  LayerPointerEvent,
+  LayerPointerEventProps,
+} from "./internal/pointer-events.js";
