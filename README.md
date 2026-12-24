@@ -1,5 +1,7 @@
 # MapEZ
 
+**[Documentation](https://jjwtay.github.io/MapEZ/)**: guides, package pages and the API reference.
+
 One interface for turning latitude, longitude and altitude into pixel positions, whichever map library you use.
 
 Write overlay, marker and label code once against the `Mapi` interface from `@mapez/mapi`, then plug in an implementation:
@@ -25,8 +27,6 @@ function placeMarker(mapi: Mapi, marker: HTMLElement): void {
 
 placeMarker(new LeafletMapi(map), marker);
 ```
-
-Documentation: <https://jjwtay.github.io/MapEZ/>
 
 ## Development
 
