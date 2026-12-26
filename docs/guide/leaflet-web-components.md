@@ -85,6 +85,16 @@ pin.addEventListener("click", (event) => console.log(event.latlng));
 
 An `onclick` attribute works too. As in Leaflet, a marker with a listener keeps the click from the map, while a shape passes it on; the `bubbling-pointer-events` attribute changes that. The [package page](/packages/leaflet-wc#clicks-and-other-pointer-events) lists the other events.
 
+## Use it in React
+
+React 19 can use the elements as tags. Pass options as properties, and handlers as `onclick` in lowercase:
+
+```tsx
+<leaflet-marker latLng={[51.5, -0.09]} onclick={(event) => console.log(event.latlng)} />
+```
+
+The [package page](/packages/leaflet-wc#react-19) has the details, with a live example at its top.
+
 ## Use Leaflet's API
 
 Each element's `leaflet` property is its Leaflet object. An element creates a new object whenever it has to replace one, and dispatches `leaflet-ready` each time, so set up the current object and listen for later ones:

@@ -34,6 +34,51 @@ for (const element of map.querySelectorAll("leaflet-circle, leaflet-marker")) {
 }
 ```
 
+The same map in React 19, with click handlers on the tags:
+
+```tsx preview
+import { useState } from "react";
+import type { LayerPointerEvent } from "@mapez/leaflet-wc";
+import "@mapez/leaflet-wc/define";
+import "leaflet/dist/leaflet.css";
+
+export function App() {
+  const [clicked, setClicked] = useState<{ tag: string; event: LayerPointerEvent }>();
+
+  return (
+    <leaflet-map center={[51.505, -0.09]} zoom={13} style={{ height: 400 }}>
+      <leaflet-pane name="base">
+        <leaflet-tile-layer
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={19}
+          attribution="&copy; OpenStreetMap contributors"
+        />
+      </leaflet-pane>
+      <leaflet-pane name="shapes">
+        <leaflet-circle
+          latLng={[51.508, -0.11]}
+          radius={500}
+          color="red"
+          onclick={(event) => setClicked({ tag: "leaflet-circle", event })}
+        />
+        <leaflet-marker
+          latLng={[51.5, -0.09]}
+          leafletTitle="Hello"
+          onclick={(event) => setClicked({ tag: "leaflet-marker", event })}
+        />
+      </leaflet-pane>
+      {clicked && (
+        <leaflet-popup key={clicked.event.timeStamp} latLng={clicked.event.latlng} open>
+          <code>{`<${clicked.tag}>`}</code>
+        </leaflet-popup>
+      )}
+    </leaflet-map>
+  );
+}
+```
+
+See [React 19](#react-19) for how props and events work, and for TypeScript.
+
 ## Install
 
 ```sh
@@ -168,6 +213,49 @@ An event that is kept from the map does not reach the rest of the page either.
 `<leaflet-map>` itself gets the browser's plain events: they have no `latlng`, and a `click` also comes from a control or at the end of a drag. For Leaflet's map events, use `map.leaflet.on("click", …)`.
 
 Listen on the layer element itself: its events don't bubble to `<leaflet-pane>`, so one listener on a parent can't handle them. Define the elements before you call `addEventListener`; attributes such as `onclick` work either way.
+
+## React 19
+
+The elements work as tags in React 19, which passes props to custom elements as properties. Earlier versions of React are not supported.
+
+- **Options:** use the property names, with values rather than text: `center={[51.505, -0.09]}`, `latLng={position}`, `maxZoom={19}`.
+- **Events:** use `on` and the event's exact name, in lowercase: `onclick`, `onpointerover`, `onleaflet-ready`. React's own `onClick` does nothing on layer elements, because their events don't bubble.
+- **Popups and tooltips:** the element moves its children into the overlay, so React fails if it has to add or remove one of them. Keep the children the same and change what is inside them, or wrap them in one element.
+- **Reopening a popup:** Leaflet can close a popup without React knowing. Give it a new `key` to open a new one, as the example at the top does.
+
+For TypeScript, declare the tags you use, in a file such as `src/leaflet-elements.d.ts`:
+
+```ts
+import type {
+  CircleElement,
+  LayerPointerEvent,
+  MapElement,
+  MarkerElement,
+  PaneElement,
+  PopupElement,
+  TileLayerElement,
+} from "@mapez/leaflet-wc";
+import type { DetailedHTMLProps, HTMLAttributes } from "react";
+
+type Props<E extends HTMLElement> = DetailedHTMLProps<HTMLAttributes<E>, E> &
+  Partial<Omit<E, keyof HTMLElement>>;
+type LayerProps<E extends HTMLElement> = Props<E> & {
+  onclick?: (event: LayerPointerEvent) => void;
+};
+
+declare module "react" {
+  namespace JSX {
+    interface IntrinsicElements {
+      "leaflet-map": Props<MapElement>;
+      "leaflet-pane": Props<PaneElement>;
+      "leaflet-tile-layer": Props<TileLayerElement>;
+      "leaflet-circle": LayerProps<CircleElement>;
+      "leaflet-marker": LayerProps<MarkerElement>;
+      "leaflet-popup": Props<PopupElement>;
+    }
+  }
+}
+```
 
 ## Popups and tooltips
 

@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { act, createElement, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  CircleElement,
+  type LayerPointerEvent,
+  MapElement,
+  MarkerElement,
+  PopupElement,
+} from "../src/index.js";
+import { leafletOf, query } from "./helpers.js";
+
+let host: HTMLElement;
+let root: Root;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+const render = async (...children: ReactNode[]): Promise<void> => {
+  await act(async () => {
+    root.render(createElement("leaflet-map", { center: [51.5, -0.09], zoom: 13 }, ...children));
+  });
+};
+
+const click = async (element: MarkerElement | CircleElement): Promise<void> => {
+  await act(async () => {
+    element.leaflet
+      ?.getElement()
+      ?.dispatchEvent(new PointerEvent("click", { bubbles: true, cancelable: true }));
+  });
+};
+
+/** A popup that is a new one for each text. */
+const popup = (text: string): ReactNode =>
+  createElement(
+    "leaflet-popup",
+    { key: text, latLng: [51.5, -0.09], open: true },
+    createElement("code", null, text),
+  );
+
+const openPopupText = (): string | null | undefined => {
+  const leaflet = leafletOf(query(host, "leaflet-popup", PopupElement));
+  return leaflet.isOpen() ? leaflet.getElement()?.querySelector("code")?.textContent : undefined;
+};
+
+describe("in React 19", () => {
+  it("passes props to the elements as properties", async () => {
+    await render(createElement("leaflet-circle", { latLng: [51.508, -0.11], radius: 500 }));
+    expect(leafletOf(query(host, "leaflet-map", MapElement)).getZoom()).toBe(13);
+    expect(leafletOf(query(host, "leaflet-circle", CircleElement)).getRadius()).toBe(500);
+  });
+
+  it.each<[string, abstract new (...args: never[]) => MarkerElement | CircleElement]>([
+    ["leaflet-marker", MarkerElement],
+    ["leaflet-circle", CircleElement],
+  ])("calls the current onclick handler of a %s", async (tag, type) => {
+    const first = vi.fn<(event: LayerPointerEvent) => void>();
+    const second = vi.fn<(event: LayerPointerEvent) => void>();
+    const layer = (onclick?: typeof first) =>
+      createElement(tag, { latLng: [51.5, -0.09], ...(onclick && { onclick }) });
+
+    await render(layer(first));
+    const element = query(host, tag, type);
+    await click(element);
+    expect(first).toHaveBeenCalledOnce();
+    expect(first.mock.calls[0]?.[0].latlng.lat).toBeCloseTo(51.5, 3);
+
+    await render(layer(second));
+    await click(element);
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenCalledOnce();
+
+    await render(layer());
+    await click(element);
+    expect(second).toHaveBeenCalledOnce();
+  });
+
+  it("opens, replaces and removes a popup with a key", async () => {
+    await render(popup("one"));
+    expect(openPopupText()).toBe("one");
+    await render(popup("two"));
+    expect(openPopupText()).toBe("two");
+    await render();
+    expect(host.querySelector("leaflet-popup")).toBeNull();
+  });
+});
