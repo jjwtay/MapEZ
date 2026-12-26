@@ -2,11 +2,12 @@ import { type ContainerPlacement, Proj4Mapi, Proj4Projection } from "@mapez/mapi
 import type {
   InfoRequest,
   LayerPlugin,
+  MapLayer,
   PluginHost,
   PluginImage,
   PluginMessage,
   RenderRequest,
-} from "@wms-ts/worker/plugin";
+} from "@map-worker/core/plugin";
 import type { PolygonStats, PolygonsContract } from "../types.js";
 import { fillOf, strokeOf } from "./colors.js";
 import { inSlices } from "./in-slices.js";
@@ -57,10 +58,9 @@ export class PolygonsPlugin implements LayerPlugin<PolygonsContract> {
     this.#set = typeof source === "string" ? await load(source) : pack(source);
   }
 
-  layers(): ReturnType<LayerPlugin["layers"]> {
+  layers(): readonly MapLayer[] {
     const { name, projections } = this.#options;
-    const CRS = Object.keys(projections);
-    return [{ kind: "Layer", Name: name, Title: name, queryable: true, CRS }];
+    return [{ name, crs: Object.keys(projections), queryable: true }];
   }
 
   render(request: RenderRequest, signal: AbortSignal): Promise<PluginImage> {

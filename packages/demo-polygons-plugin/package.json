@@ -2,7 +2,7 @@
   "name": "@mapez/demo-polygons-plugin",
   "version": "0.0.0",
   "private": true,
-  "description": "A plugin of @wms-ts/worker for the demo of leaflet-wc: draws hundreds of thousands of polygons.",
+  "description": "A plugin of @map-worker/core for the demo of leaflet-wc: draws hundreds of thousands of polygons.",
   "files": [
     "dist"
   ],
@@ -22,7 +22,7 @@
     "data": "npm run build -w @mapez/mapi -w @mapez/mapi-proj4 -w @mapez/demo-polygons-plugin && node scripts/data.mjs"
   },
   "dependencies": {
-    "@mapez/mapi-proj4": "^0.1.0",
-    "@wms-ts/worker": "file:../../vendor/wms-ts-worker-0.0.0.tgz"
+    "@map-worker/core": "file:../../vendor/map-worker-core-0.0.0.tgz",
+    "@mapez/mapi-proj4": "^0.1.0"
   }
 }

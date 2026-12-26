@@ -34,13 +34,15 @@
   },
   "devDependencies": {
     "@gml-ts/parser": "^0.4.0",
+    "@map-worker/core": "file:../../vendor/map-worker-core-0.0.0.tgz",
+    "@map-worker/wms": "file:../../vendor/map-worker-wms-0.0.0.tgz",
+    "@map-worker/xyz": "file:../../vendor/map-worker-xyz-0.0.0.tgz",
     "@mapez/demo-polygons-plugin": "0.0.0",
     "@mapez/leaflet-proj4": "^0.1.0",
     "@wms-ts/feature-info": "^0.2.0",
     "@wms-ts/parser": "^0.2.0",
     "@wms-ts/request": "^0.2.0",
     "@wms-ts/wms130": "^0.2.0",
-    "@wms-ts/worker": "file:../../vendor/wms-ts-worker-0.0.0.tgz",
     "@xmlez/adapter": "^0.14.0",
     "@xmlez/adapter-domparser": "^0.14.0",
     "leaflet": "2.0.0-beta.6"

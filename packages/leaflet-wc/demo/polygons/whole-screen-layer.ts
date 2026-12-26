@@ -1,9 +1,9 @@
 /** One image for the whole map, drawn again after each move: what tiles are compared with. */
-import type { GetMapOptions, WmsWorkerClient } from "@wms-ts/worker";
+import type { GetMapOptions, WmsClient } from "@map-worker/wms";
 import { Bounds, DomUtil, Layer, type LeafletMap } from "leaflet";
 
 export class WholeScreenLayer extends Layer {
-  readonly #getMap: WmsWorkerClient["getMap"];
+  readonly #getMap: WmsClient["getMap"];
   readonly #onError: (error: unknown) => void;
   readonly #canvas = document.createElement("canvas");
   readonly #pane: string;
@@ -12,7 +12,7 @@ export class WholeScreenLayer extends Layer {
   #asking = new AbortController();
 
   constructor(
-    getMap: WmsWorkerClient["getMap"],
+    getMap: WmsClient["getMap"],
     layers: readonly string[],
     pane: string,
     onError: (error: unknown) => void,

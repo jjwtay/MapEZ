@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { type GridLayer, GridLayer as LeafletGridLayer } from "leaflet";
-import type { GetMapOptions, OutdatedArea } from "@wms-ts/worker";
+import type { OutdatedArea } from "@map-worker/core";
+import type { GetMapOptions } from "@map-worker/wms";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   GridLayerElement,
   type WMSWorkerLayerClient,
   WMSWorkerLayerElement,
+  type WMSWorkerLayerWorker,
 } from "../src/index.js";
 import { inPane, leafletOf, query, settle } from "./helpers.js";
 
@@ -19,7 +21,7 @@ interface Call {
   readonly fail: (error: Error) => void;
 }
 
-/** A client whose maps are answered by the test. */
+/** A worker and its client, whose maps are answered by the test. */
 function fakeClient() {
   const calls: Call[] = [];
   const listeners = new Map<string, Set<(event: never) => void>>();
@@ -30,15 +32,19 @@ function fakeClient() {
         options.signal?.addEventListener("abort", () => reject(options.signal?.reason));
         calls.push({ options, image, answer: () => resolve({ image, failed: [] }), fail: reject });
       }),
+  };
+  const events = (allowed: string) => ({
     on(type: string, listener: (event: never) => void) {
+      expect(type).toBe(allowed);
       const all = listeners.get(type) ?? new Set();
       listeners.set(type, all.add(listener));
       return () => void all.delete(listener);
     },
-  };
+  });
   return {
     // The images are stand-ins, since jsdom has no ImageBitmap.
-    client: fake as unknown as WMSWorkerLayerClient,
+    client: { ...fake, ...events("capabilities") } as unknown as WMSWorkerLayerClient,
+    worker: events("outdated") as WMSWorkerLayerWorker,
     calls,
     /** Answers what is asked, and forgets it. */
     async answerAll() {
@@ -82,6 +88,7 @@ function setup(attributes = `layers="reports"`) {
     `<leaflet-wms-worker-layer ${attributes}></leaflet-wms-worker-layer>`,
   );
   const element = query(root, "leaflet-wms-worker-layer", WMSWorkerLayerElement);
+  element.worker = fake.worker;
   element.client = fake.client;
   return { ...fake, map, element };
 }
@@ -91,7 +98,7 @@ const middle = (calls: readonly Call[]) =>
   calls.filter(({ options: { bbox } }) => Math.abs(bbox[0]) < 1 && Math.abs(bbox[3]) < 1);
 
 describe("WMSWorkerLayerElement", () => {
-  it("is a grid layer element, which needs a client and layers", () => {
+  it("is a grid layer element, which needs a worker, its client and layers", async () => {
     const { element, client } = setup("");
     expect(element).toBeInstanceOf(GridLayerElement);
     expectTypeOf(element.leaflet).toExtend<GridLayer | undefined>();
@@ -99,6 +106,9 @@ describe("WMSWorkerLayerElement", () => {
     element.layers = "reports";
     expect(element.leaflet).toBeInstanceOf(LeafletGridLayer);
     expect(element.client).toBe(client);
+    element.worker = undefined;
+    await settle();
+    expect(element.leaflet).toBeUndefined();
   });
 
   it("asks the client for each tile, by its box in the CRS of the map", () => {

@@ -20,9 +20,12 @@ export default defineConfig(({ command }) => ({
       "@mapez/mapi": page("../../mapi/src/index.ts"),
     },
   },
-  // The worker of `@wms-ts/worker` is a file beside it, which Vite would not find in its bundle
+  // The worker of `@map-worker/core`, and those of its protocols, are files beside them, which Vite would not find in its bundle
   // of dependencies. It finds `proj4` late, in the plugin, and would load the page again.
-  optimizeDeps: { exclude: ["@wms-ts/worker"], include: ["proj4"] },
+  optimizeDeps: {
+    exclude: ["@map-worker/core", "@map-worker/wms", "@map-worker/xyz"],
+    include: ["proj4"],
+  },
   worker: { format: "es" },
   build: {
     target: "es2022",

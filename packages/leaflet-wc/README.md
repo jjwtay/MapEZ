@@ -291,7 +291,7 @@ or from the repository root with `npm run demo -w @mapez/leaflet-wc`. `npm run d
 
 A second page, `wms.html`, browses a Web Map Service. It lists the layers of a server, draws one with `<leaflet-wms-tile-layer>`, and shows what is at a click. [wms-ts](https://github.com/jjwtay/wms-ts) reads the server and builds the requests; it is a dependency of the demo only. The server has to allow requests from other origins, support WMS 1.3.0, and give feature info in GML.
 
-A third page, `polygons.html`, puts `<leaflet-wms-worker-layer>` under load. [`@wms-ts/worker`](https://github.com/jjwtay/wms-ts/pull/55) draws the 65,389 polygons of the districts of the world in a web worker, one by one, and 242,298 block groups of the USA on top if you like. Get the data first, which downloads about 650 MB:
+A third page, `polygons.html`, puts `<leaflet-wms-worker-layer>` under load. [`@map-worker/core`](https://github.com/jjwtay/map-worker) draws the 65,389 polygons of the districts of the world in a web worker, one by one, and 242,298 block groups of the USA on top if you like. Get the data first, which downloads about 650 MB:
 
 ```sh
 npm run data -w @mapez/demo-polygons-plugin
@@ -305,7 +305,7 @@ The page can:
 - go to test polygons across the 180° line, which have to stay in one piece;
 - say what a click is on.
 
-The polygons come from `packages/demo-polygons-plugin`, which is not published. The outlines of the countries are drawn by Leaflet itself, to compare the two. Leaflet does not repeat them past the 180° line. `@wms-ts/worker` is not published yet, so `vendor/` has a copy.
+The polygons come from `packages/demo-polygons-plugin`, which is not published. The outlines of the countries are drawn by Leaflet itself, to compare the two. Leaflet does not repeat them past the 180° line. `@map-worker/*` is not published yet, so `vendor/` has copies. The tiles are requests of WMS; `polygons.html?layers=districts&requests=xyz` asks for them as XYZ instead, in web mercator only.
 
 ## Not yet covered
 

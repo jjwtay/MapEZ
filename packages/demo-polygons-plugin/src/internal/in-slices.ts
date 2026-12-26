@@ -1,4 +1,4 @@
-import { yieldToMessages } from "@wms-ts/worker/plugin";
+import { yieldToMessages } from "@map-worker/core/plugin";
 
 /** How long to work before messages get a turn, such as one that stops the work. */
 const SLICE_MS = 8;

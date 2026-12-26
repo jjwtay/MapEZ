@@ -1,4 +1,4 @@
-import type { PluginHost, RenderRequest } from "@wms-ts/worker/plugin";
+import type { PluginHost, RenderRequest } from "@map-worker/core/plugin";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PolygonsPlugin, { type Area, type PolygonsContract } from "../src/index.js";
 import { encode, PolygonPacker } from "../src/internal/polygon-set.js";
@@ -88,7 +88,7 @@ describe("the polygons plugin", () => {
   it("has one layer that can be queried, in each CRS that it has a definition of", async () => {
     const { plugin } = await start([red]);
     expect(plugin.layers()).toMatchObject([
-      { Name: "areas", queryable: true, CRS: ["EPSG:3857", "EPSG:4326", "EPSG:3413"] },
+      { name: "areas", queryable: true, crs: ["EPSG:3857", "EPSG:4326", "EPSG:3413"] },
     ]);
   });
 

@@ -1,6 +1,6 @@
 # @mapez/demo-polygons-plugin
 
-A plugin of `@wms-ts/worker` for the page `polygons.html` of the demo of [`@mapez/leaflet-wc`](../leaflet-wc). It is not published. It draws polygons in a web worker, each with a fill and an outline of its own, and says which one is at a pixel.
+A plugin of `@map-worker/core` for the page `polygons.html` of the demo of [`@mapez/leaflet-wc`](../leaflet-wc). It is not published. It draws polygons in a web worker, each with a fill and an outline of its own, and says which one is at a pixel.
 
 ```ts
 import type { PolygonsContract } from "@mapez/demo-polygons-plugin";

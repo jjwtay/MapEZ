@@ -1,6 +1,8 @@
-/** The polygons demo: a plugin of @wms-ts/worker draws them, and leaflet-wc shows them. */
+/** The polygons demo: a plugin of @map-worker/core draws them, and leaflet-wc shows them. */
+import { MapWorker, type PluginHandle } from "@map-worker/core";
+import { type GetMapOptions, type MapResult, wms, type WmsClient } from "@map-worker/wms";
+import { xyz, type XyzClient } from "@map-worker/xyz";
 import type { PolygonStats, PolygonsContract } from "@mapez/demo-polygons-plugin";
-import { type GetMapOptions, type LayerHandle, WmsWorkerClient } from "@wms-ts/worker";
 import type { LatLng, LeafletMap, LeafletPointerEvent, Polyline } from "leaflet";
 import {
   defineLeafletElements,
@@ -15,6 +17,7 @@ import { runSteps, STEPS } from "./pan-test.js";
 import { type DemoProjection, PROJECTIONS } from "./projections.js";
 import { type Batch, tileTimer } from "./timings.js";
 import { WholeScreenLayer } from "./whole-screen-layer.js";
+import { tileOf } from "./tile-of.js";
 
 const MEBIBYTE = 1024 * 1024;
 type Mode = "tiles" | "whole";
@@ -62,29 +65,40 @@ function showRows(id: string, rows: readonly (readonly [name: string, value: str
   );
 }
 
-// The size of the cache is only read when the client is made, so another one loads the page again.
-const cacheSize = new URLSearchParams(location.search).get("cache") ?? "256";
+// The size of the cache is only read when the worker is made, so another one loads the page again.
+const query = new URLSearchParams(location.search);
+const cacheSize = query.get("cache") ?? "256";
 cacheSelect.value = cacheSize;
 cacheSelect.addEventListener("change", () => {
-  location.search = `?cache=${cacheSelect.value}`;
+  query.set("cache", cacheSelect.value);
+  location.search = query.toString();
 });
 
-const client = new WmsWorkerClient({ cache: { maxBytes: Number(cacheSize) * MEBIBYTE } });
-client.on("error", fail);
+const worker = new MapWorker({ cache: { maxBytes: Number(cacheSize) * MEBIBYTE } });
+worker.on("error", fail);
+let client: WmsClient;
+/** Only with `?requests=xyz`. */
+let xyzClient: XyzClient | undefined;
 
-type Handle = LayerHandle<PolygonsContract>;
+type Handle = PluginHandle<PolygonsContract>;
 /** The layers that are shown, from the bottom to the top. */
 let shown: readonly (readonly [name: string, handle: Handle])[] = [];
-const names = (): readonly string[] => shown.map(([name]) => name);
+/** The only layer to show, to compare WMS with XYZ, which has one layer in a tile. */
+const only = query.get("layers");
+const names = (): readonly string[] =>
+  shown.map(([name]) => name).filter((name) => !only || name === only);
 
 const projections = Object.fromEntries(
   PROJECTIONS.map(({ code, definition }) => [code, definition]),
 );
-const add = (name: string, source: PolygonsContract["options"]["source"]): Promise<Handle> =>
-  client.addLayer<PolygonsContract>({
+async function add(name: string, source: PolygonsContract["options"]["source"]): Promise<Handle> {
+  const handle = await worker.addPlugin<PolygonsContract>({
     url: import.meta.env.VITE_POLYGONS_PLUGIN,
     options: { name, source, projections },
   });
+  await Promise.all([client.addLayers(handle), xyzClient?.addLayers(handle)]);
+  return handle;
+}
 const dataUrl = (file: string): string => new URL(`./data/${file}`, location.href).href;
 
 /** The numbers of all layers together. */
@@ -137,6 +151,14 @@ function setPending(count: number): void {
   pending = count;
   map.dataset.pending = String(count);
 }
+/** Asks for a tile as XYZ when the page is to do so. XYZ has a tile for one layer only. */
+async function draw(options: GetMapOptions): Promise<MapResult<ImageBitmap | Blob>> {
+  const tile = xyzClient && tileOf(options);
+  return xyzClient && tile
+    ? { image: await xyzClient.getTile(tile), failed: [] }
+    : client.getMap(options);
+}
+
 // The layers never ask for a format, so they always get an ImageBitmap; overloads cannot say so.
 const getMap = ((options: GetMapOptions) => {
   setPending(pending + 1);
@@ -146,10 +168,10 @@ const getMap = ((options: GetMapOptions) => {
       wake();
     }
   };
-  const answer = time(client.getMap(options));
+  const answer = time(draw(options));
   answer.then(end, end);
   return answer;
-}) as WmsWorkerClient["getMap"];
+}) as WmsClient["getMap"];
 
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -386,6 +408,11 @@ byId("dateline", HTMLButtonElement).addEventListener("click", () => {
 byId("usa", HTMLButtonElement).addEventListener("click", () => goTo([39, -96], 5));
 
 try {
+  client = await worker.addProtocol(wms());
+  if (query.get("requests") === "xyz") {
+    xyzClient = await worker.addProtocol(xyz());
+  }
+  tiles.worker = worker;
   const [first] = PROJECTIONS;
   if (first) {
     await setProjection(first);

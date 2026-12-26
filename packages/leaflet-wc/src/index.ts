@@ -26,7 +26,11 @@ export { TooltipElement } from "./elements/tooltip-element.js";
 export { VideoOverlayElement } from "./elements/video-overlay-element.js";
 export { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 export { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
-export type { WMSWorkerLayerClient, WMSWorkerPointMap } from "./internal/wms-worker-layer.js";
+export type {
+  WMSWorkerLayerClient,
+  WMSWorkerLayerWorker,
+  WMSWorkerPointMap,
+} from "./internal/wms-worker-layer.js";
 export type {
   LayerElementEventMap,
   LayerPointerEvent,
