@@ -1,71 +1,24 @@
 import type { ContainerPoint, LatLngAlt, Mapi } from "@mapez/mapi";
-import proj4, { type Converter } from "proj4";
-import type { Proj4Viewport } from "../types.js";
+import type { ContainerPlacement, LatLngBounds, ProjectedBounds } from "../types.js";
+import type { Proj4Viewport } from "../viewport.js";
+import { Proj4Projection } from "./proj4-projection.js";
 
-const WGS84 = "EPSG:4326";
 const DEFAULT_PROJECTION = "EPSG:3857";
 
 /** The precomputed transform from geographic to container coordinates. */
 interface Transform {
-  readonly converter: Converter;
-  /**
-   * The projected width of one copy of the world, for projections that wrap
-   * horizontally; otherwise `undefined`.
-   */
-  readonly worldWidth: number | undefined;
+  readonly projection: Proj4Projection;
   /** The projected x of the viewport's centre, used to pick a world copy. */
   readonly centerX: number;
-  readonly minX: number;
-  readonly maxY: number;
+  readonly box: ProjectedBounds;
   readonly scaleX: number;
   readonly scaleY: number;
 }
 
+const NOWHERE: readonly ContainerPlacement[] = [];
+
 /** Allows for floating-point error when a point sits exactly half a world away. */
 const HALF_WORLD_TOLERANCE = 1 + 1e-9;
-
-/** Parses a projection, turning the bare strings proj4 throws into `Error`s. */
-function parseProjection(projection: string): InstanceType<typeof proj4.Proj> {
-  try {
-    return new proj4.Proj(projection);
-  } catch (cause) {
-    throw new Error(`Unknown projection "${projection}"`, { cause });
-  }
-}
-
-/** The projection's central meridian in degrees. proj4 sets it but does not type it. */
-function centralMeridian(projection: object): number {
-  return "long0" in projection && typeof projection.long0 === "number"
-    ? (projection.long0 * 180) / Math.PI
-    : 0;
-}
-
-function project(converter: Converter, lat: number, lng: number): readonly [number, number] {
-  const [x = Number.NaN, y = Number.NaN] = converter.forward([lng, lat]);
-  return [x, y];
-}
-
-/**
- * Measures how far apart two copies of the world sit along x. A projection
- * wraps when it maps the equator to a horizontal line with x proportional to
- * longitude, as cylindrical and pseudo-cylindrical projections do (Web
- * Mercator, plate carrée, Mollweide, Robinson). Other projections, such as
- * polar, conic and transverse ones, do not wrap and give `undefined`.
- */
-function measureWorldWidth(converter: Converter, lng0: number): number | undefined {
-  const [westX, westY] = project(converter, 0, lng0 - 90);
-  const [centerX, centerY] = project(converter, 0, lng0);
-  const [eastX, eastY] = project(converter, 0, lng0 + 90);
-  const step = eastX - centerX;
-  const tolerance = Math.abs(step) * 1e-9;
-  const wraps =
-    [westX, westY, centerX, centerY, eastX, eastY].every(Number.isFinite) &&
-    step > 0 &&
-    Math.abs(centerX - westX - step) <= tolerance &&
-    Math.abs(westY - centerY) <= tolerance &&
-    Math.abs(eastY - centerY) <= tolerance;
-  return wraps ? step * 4 : undefined;
-}
 
 /** Shifts `x` by whole worlds to the copy nearest `target`. */
 function nearestCopy(x: number, target: number, worldWidth: number): number {
@@ -82,21 +35,18 @@ function assertPositive(name: string, value: number): void {
   }
 }
 
-function createTransform({ bounds, width, height, projection }: Proj4Viewport): Transform {
-  assertPositive("width", width);
-  assertPositive("height", height);
-  const { north, south, east, west } = bounds;
+/** The box around the corners of bounds in degrees. */
+function projectBounds(
+  { north, south, east, west }: LatLngBounds,
+  projection: Proj4Projection,
+): ProjectedBounds {
   if (!(north > south)) {
     throw new RangeError(`bounds.north (${north}) must be greater than bounds.south (${south})`);
   }
   if (east === west) {
     throw new RangeError(`bounds.east (${east}) must not equal bounds.west (${west})`);
   }
-
-  const definition = projection ?? DEFAULT_PROJECTION;
-  const parsed = parseProjection(definition);
-  const converter = proj4(WGS84, parsed);
-  const worldWidth = measureWorldWidth(converter, centralMeridian(parsed));
+  const { worldWidth, definition } = projection;
   const crossesAntimeridian = west > east;
   if (crossesAntimeridian && worldWidth === undefined) {
     throw new RangeError(
@@ -104,35 +54,47 @@ function createTransform({ bounds, width, height, projection }: Proj4Viewport): 
     );
   }
 
-  const westCorners = [project(converter, north, west), project(converter, south, west)];
-  let eastCorners = [project(converter, north, east), project(converter, south, east)];
+  const cornersAt = (lng: number) => [north, south].map((lat) => projection.project({ lat, lng }));
+  const westCorners = cornersAt(west);
+  let eastCorners = cornersAt(east);
   if (worldWidth !== undefined) {
     // Place the east edge the bounds' span east of the west edge, whichever
     // copy of the world proj4 put it in.
     const span = crossesAntimeridian ? east - west + 360 : east - west;
-    eastCorners = eastCorners.map(([x, y], i) => {
-      const [westX = Number.NaN] = westCorners[i] ?? [];
-      return [nearestCopy(x, westX + (span / 360) * worldWidth, worldWidth), y] as const;
+    eastCorners = eastCorners.map(({ x, y }, i) => {
+      const westX = westCorners[i]?.x ?? Number.NaN;
+      return { x: nearestCopy(x, westX + (span / 360) * worldWidth, worldWidth), y };
     });
   }
 
   const corners = [...westCorners, ...eastCorners];
-  const xs = corners.map(([x]) => x);
-  const ys = corners.map(([, y]) => y);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  if (![minX, maxX, minY, maxY].every(Number.isFinite) || maxX === minX || maxY === minY) {
-    throw new RangeError("bounds cannot be projected to finite coordinates");
-  }
+  const xs = corners.map(({ x }) => x);
+  const ys = corners.map(({ y }) => y);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
 
+function createTransform(viewport: Proj4Viewport): Transform {
+  const { width, height, bounds, projectedBounds } = viewport;
+  assertPositive("width", width);
+  assertPositive("height", height);
+  const { projection: given = DEFAULT_PROJECTION } = viewport;
+  const projection = typeof given === "string" ? new Proj4Projection(given) : given;
+  const box = bounds === undefined ? projectedBounds : projectBounds(bounds, projection);
+  const [minX, minY, maxX, maxY] = box;
+  if (!box.every(Number.isFinite) || maxX === minX || maxY === minY) {
+    throw new RangeError(
+      bounds === undefined
+        ? `projectedBounds must be finite and not empty, got [${box.join(", ")}]`
+        : "bounds cannot be projected to finite coordinates",
+    );
+  }
+  if (minX > maxX || minY > maxY) {
+    throw new RangeError(`projectedBounds must have its minima first, got [${box.join(", ")}]`);
+  }
   return {
-    converter,
-    worldWidth,
+    projection,
     centerX: (minX + maxX) / 2,
-    minX,
-    maxY,
+    box,
     scaleX: width / (maxX - minX),
     scaleY: height / (maxY - minY),
   };
@@ -209,9 +171,46 @@ export class Proj4Mapi implements Mapi {
    * @returns The pixel position relative to the container's top-left corner.
    */
   readonly latLngAltToContainerPoint = ({ lat, lng }: LatLngAlt): ContainerPoint => {
-    const { converter, worldWidth, centerX, minX, maxY, scaleX, scaleY } = this.#transform;
-    const [projectedX, y] = project(converter, lat, lng);
+    const { projection, centerX, box, scaleX, scaleY } = this.#transform;
+    const { worldWidth } = projection;
+    const { x: projectedX, y } = projection.project({ lat, lng });
     const x = worldWidth === undefined ? projectedX : nearestCopy(projectedX, centerX, worldWidth);
-    return { x: (x - minX) * scaleX, y: (maxY - y) * scaleY };
+    return { x: (x - box[0]) * scaleX, y: (box[3] - y) * scaleY };
   };
+
+  /**
+   * Where to draw a projected shape: once for each copy of the world in which
+   * its bounds overlap the viewport. So a shape across the 180° line is drawn
+   * whole on each side of it, and one that is elsewhere is not drawn at all.
+   *
+   * @param bounds - The `bounds` of a shape of {@link Proj4Projection.projectShape},
+   * by the same projection as that of the viewport.
+   * @param margin - How many pixels outside of the viewport still count, such
+   * as half of the width of the outline.
+   * @returns The placements, from the west to the east. Empty if the shape is
+   * not in the viewport.
+   */
+  placementsOf(bounds: ProjectedBounds, margin = 0): readonly ContainerPlacement[] {
+    const { projection, box, scaleX, scaleY } = this.#transform;
+    const [minX, minY, maxX, maxY] = bounds;
+    const marginX = margin / scaleX;
+    const marginY = margin / scaleY;
+    if (minY > box[3] + marginY || maxY < box[1] - marginY) {
+      return NOWHERE;
+    }
+    const { worldWidth } = projection;
+    const [left, right] = [box[0] - marginX, box[2] + marginX];
+    // Infinity times 0 is NaN, so a world that does not repeat is not calculated with.
+    const first = worldWidth === undefined ? 0 : Math.ceil((left - maxX) / worldWidth);
+    const last = worldWidth === undefined ? 0 : Math.floor((right - minX) / worldWidth);
+    if (last < first || (worldWidth === undefined && (minX > right || maxX < left))) {
+      return NOWHERE;
+    }
+    return Array.from({ length: last - first + 1 }, (_, i) => ({
+      scaleX,
+      offsetX: (minX + (first + i) * (worldWidth ?? 0) - box[0]) * scaleX,
+      scaleY: -scaleY,
+      offsetY: (box[3] - minY) * scaleY,
+    }));
+  }
 }
