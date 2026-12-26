@@ -16,6 +16,8 @@ Write overlay, marker and label code once against the `Mapi` interface from `@ma
 
 MapEZ also includes [`@mapez/leaflet-wc`](packages/leaflet-wc): web components for Leaflet 2, so you can build a map in HTML with `<leaflet-map>`, `<leaflet-pane>` and layer elements such as `<leaflet-tile-layer>`, all reacting to attribute and property changes.
 
+[`@mapez/leaflet-proj4`](packages/leaflet-proj4) shows Leaflet 2 maps in any projection that proj4js knows, such as polar maps and national grids.
+
 ```ts
 import type { Mapi } from "@mapez/mapi";
 import { LeafletMapi } from "@mapez/mapi-leaflet";
@@ -41,4 +43,5 @@ npm run typecheck
 npm run build
 npm run docs:dev    # preview the documentation site
 npm run demo -w @mapez/leaflet-wc   # run the leaflet-wc demo page
+npm run demo -w @mapez/leaflet-proj4   # run the demo of polar maps
 ```

@@ -73,6 +73,7 @@ export default defineConfig({
           { text: "@mapez/mapi-cesium", link: "/packages/mapi-cesium" },
           { text: "@mapez/mapi-cesium-worker", link: "/packages/mapi-cesium-worker" },
           { text: "@mapez/leaflet-wc", link: "/packages/leaflet-wc" },
+          { text: "@mapez/leaflet-proj4", link: "/packages/leaflet-proj4" },
         ],
       },
       { text: "API", link: "/api/", items: typedocSidebar },
