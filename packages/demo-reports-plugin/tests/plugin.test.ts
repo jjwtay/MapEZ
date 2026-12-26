@@ -130,6 +130,24 @@ describe("the reports plugin", () => {
     );
   });
 
+  it("adds many reports at once, and invalidates the area of all of them once", async () => {
+    const { send, draw, invalidate } = await start();
+    await draw();
+    const east: Report = { ...blue, lng: 0.0001 };
+    await send({ type: "reports:add-many", reports: [red, east] });
+    expect(await draw()).toHaveLength(2);
+    expect(invalidate).toHaveBeenCalledOnce();
+    const area = invalidate.mock.lastCall?.[0];
+    // 0.0001° are 11.132 m at the equator.
+    [-5, -5, 16.132, 5].forEach((side, index) => expect(area?.bbox?.[index]).toBeCloseTo(side, 2));
+  });
+
+  it("invalidates nothing for no reports", async () => {
+    const { send, invalidate } = await start();
+    await send({ type: "reports:add-many", reports: [] });
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
   it("forgets all reports when it is told to clear, and invalidates the layer", async () => {
     const { send, draw, ask, invalidate } = await start();
     await send({ type: "reports:add", report: red });

@@ -12,6 +12,7 @@ reports.send({
   type: "reports:add",
   report: { lat: 48, lng: 9, color: "#ff0000", timestamp: Date.now() },
 });
+reports.send({ type: "reports:add-many", reports: many }); // one redraw for all of them
 reports.send({ type: "reports:clear" });
 const { answers } = await reports.getFeatureInfo({ ...map, infoFormat: "application/json", i, j });
 answers[0]?.content; // the report, or nothing

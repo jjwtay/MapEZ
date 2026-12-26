@@ -24,8 +24,21 @@
         <p><b>Right click</b> on the map to add a report.</p>
         <p><b>Click</b> on a report to see its data.</p>
         <p class="readout"><output id="count">0</output> added</p>
-        <div class="buttons"><button id="clear" type="button" disabled>Clear data</button></div>
+        <div class="buttons">
+          <button id="many" type="button" disabled>Add 10,000 reports</button
+          ><button id="clear" type="button" disabled>Clear data</button>
+        </div>
+        <p class="hint">The 10,000 are at random places of the map that is shown.</p>
         <p class="readout"><output id="status">Loading the plugin…</output></p>
+      </section>
+
+      <section>
+        <h2>Tiles</h2>
+        <p class="hint">
+          From the request until the page has the image, for the tiles of the last change. Those
+          that the worker has in its cache count too.
+        </p>
+        <dl id="timings"></dl>
       </section>
     </aside>
 

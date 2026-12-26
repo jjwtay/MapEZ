@@ -18,6 +18,8 @@ export interface ReportsContract {
   };
   readonly messages:
     | { readonly type: "reports:add"; readonly report: Report }
+    /** Adds them with one `outdated` event, instead of one for each. */
+    | { readonly type: "reports:add-many"; readonly reports: readonly Report[] }
     | { readonly type: "reports:clear" };
   readonly requests: Readonly<Record<never, never>>;
   readonly events: never;

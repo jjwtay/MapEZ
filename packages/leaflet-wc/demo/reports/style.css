@@ -1,15 +1,18 @@
-leaflet-map dl {
+leaflet-map dl,
+#timings {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.1rem 0.6rem;
   margin: 0;
 }
 
-leaflet-map dt {
+leaflet-map dt,
+#timings dt {
   color: #495057;
 }
 
-leaflet-map dd {
+leaflet-map dd,
+#timings dd {
   margin: 0;
 }
 

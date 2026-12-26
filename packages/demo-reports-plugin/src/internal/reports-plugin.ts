@@ -40,7 +40,7 @@ function squareOf({ x, y }: Placed, { bbox, width, height, pixelRatio }: RenderR
 
 /** Whether a message, which can be one to any plugin, is one of ours. */
 function isOurs(message: PluginMessage): message is ReportsContract["messages"] {
-  return message.type === "reports:add" || message.type === "reports:clear";
+  return ["reports:add", "reports:add-many", "reports:clear"].includes(message.type);
 }
 
 /** Draws each report as a square, and says which one is at a pixel. */
@@ -50,6 +50,22 @@ export const reportsPlugin: PluginFactory<ReportsContract> = definePlugin<Report
     let reports: Placed[] = [];
     /** How far a square reaches from its report, in meters, on the smallest scale drawn so far. */
     let reach = 0;
+
+    function add(added: readonly Report[]): void {
+      let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const report of added) {
+        const placed = place(report);
+        reports.push(placed);
+        west = Math.min(west, placed.x);
+        south = Math.min(south, placed.y);
+        east = Math.max(east, placed.x);
+        north = Math.max(north, placed.y);
+      }
+      if (added.length > 0) {
+        const bbox = [west - reach, south - reach, east + reach, north + reach] as const;
+        host.invalidate({ layer: name, crs: CRS, bbox });
+      }
+    }
 
     return {
       layers: () => [{ kind: "Layer", Name: name, Title: "Reports", queryable: true, CRS: [CRS] }],
@@ -85,16 +101,18 @@ export const reportsPlugin: PluginFactory<ReportsContract> = definePlugin<Report
         if (!isOurs(message)) {
           return;
         }
-        if (message.type === "reports:clear") {
-          reports = [];
-          host.invalidate({ layer: name });
-          return;
+        switch (message.type) {
+          case "reports:add":
+            add([message.report]);
+            break;
+          case "reports:add-many":
+            add(message.reports);
+            break;
+          case "reports:clear":
+            reports = [];
+            host.invalidate({ layer: name });
+            break;
         }
-        const placed = place(message.report);
-        reports.push(placed);
-        const { x, y } = placed;
-        const bbox = [x - reach, y - reach, x + reach, y + reach] as const;
-        host.invalidate({ layer: name, crs: CRS, bbox });
       },
     };
   },

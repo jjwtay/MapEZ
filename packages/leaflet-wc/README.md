@@ -289,7 +289,7 @@ or from the repository root with `npm run demo -w @mapez/leaflet-wc`. `npm run d
 
 A second page, `wms.html`, browses a Web Map Service. It lists the layers of a server, draws one with `<leaflet-wms-tile-layer>`, and shows what is at a click. [wms-ts](https://github.com/jjwtay/wms-ts) reads the server and builds the requests; it is a dependency of the demo only. The server has to allow requests from other origins, support WMS 1.3.0, and give feature info in GML.
 
-A third page, `reports.html`, is a proof of concept of `<leaflet-wms-worker-layer>`, whose tiles are drawn in a web worker by [`@wms-ts/worker`](https://github.com/jjwtay/wms-ts/pull/55). A right click on the map adds a report, and a click on one shows its data. The layer comes from the temporary package `@mapez/demo-reports-plugin`. `@wms-ts/worker` is not published yet, so `vendor/` has a copy.
+A third page, `reports.html`, is a proof of concept of `<leaflet-wms-worker-layer>`, whose tiles are drawn in a web worker by [`@wms-ts/worker`](https://github.com/jjwtay/wms-ts/pull/55). A right click on the map adds a report, and a click on one shows its data. A button adds 10,000 at once, and the page shows how long the tiles take. The layer comes from the temporary package `@mapez/demo-reports-plugin`. `@wms-ts/worker` is not published yet, so `vendor/` has a copy.
 
 ## Not yet covered
 
