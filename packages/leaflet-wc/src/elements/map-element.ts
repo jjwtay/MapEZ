@@ -1,10 +1,12 @@
 import {
   AttributionControl,
+  EPSG3857,
   Map as LeafletMap,
   ZoomControl,
   type Handler,
   type MapOptions,
 } from "leaflet";
+import { centerOn } from "../internal/center-on.js";
 import { defineOptions } from "../internal/options.js";
 import {
   parseBoolean,
@@ -62,6 +64,9 @@ function hasView(map: LeafletMap): boolean {
  * Changing any other option, such as `crs`, replaces the map, keeping its
  * current view, panes and layers. Removing the element and adding it back
  * also keeps its view.
+ *
+ * A new `crs` may not have the current center on its map, such as Europe on a
+ * map of the Arctic. The map then moves to the middle of the bounds of the CRS.
  *
  * @example
  * ```html
@@ -362,6 +367,8 @@ export class MapElement extends LeafletElement<LeafletMap> {
   }
 
   #container: HTMLDivElement | undefined;
+  /** The CRS of the last map. */
+  #crs: MapOptions["crs"];
   readonly #observer = new MutationObserver(() => syncChildren(this));
 
   /** Creates the map and starts watching for child changes. Called by the browser. */
@@ -401,7 +408,13 @@ export class MapElement extends LeafletElement<LeafletMap> {
     container.style.height = "100%";
     this.prepend(container);
     this.#container = container;
-    return new LeafletMap(container, this.leafletOptions<MapOptions>());
+    const options = this.leafletOptions<MapOptions>();
+    const crs = options.crs ?? EPSG3857;
+    if (this.#crs && this.#crs !== crs && options.center) {
+      options.center = centerOn(crs, options.center);
+    }
+    this.#crs = crs;
+    return new LeafletMap(container, options);
   }
 
   /**
