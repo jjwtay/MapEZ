@@ -7,7 +7,8 @@
     "packages/mapi-cesium/src/index.ts",
     "packages/mapi-cesium-worker/src/index.ts",
     "packages/leaflet-wc/src/index.ts",
-    "packages/leaflet-wc/src/define.ts"
+    "packages/leaflet-wc/src/define.ts",
+    "packages/leaflet-wc/src/react.ts"
   ],
   "tsconfig": "tsconfig.json",
   "plugin": ["typedoc-plugin-markdown", "typedoc-vitepress-theme"],

@@ -1,0 +1,127 @@
+/**
+ * Types for using the elements as tags in React 19. Importing this module
+ * anywhere in a project adds them to React's JSX; it has no code to run.
+ *
+ * @example
+ * ```ts
+ * import "@mapez/leaflet-wc/define";
+ * import "@mapez/leaflet-wc/react";
+ * ```
+ *
+ * @packageDocumentation
+ * @module @mapez/leaflet-wc/react
+ */
+import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
+import type { CircleElement } from "./elements/circle-element.js";
+import type { CircleMarkerElement } from "./elements/circle-marker-element.js";
+import type { ImageOverlayElement } from "./elements/image-overlay-element.js";
+import type { LayerElement } from "./elements/layer-element.js";
+import type { LeafletElement } from "./elements/leaflet-element.js";
+import type { MapElement } from "./elements/map-element.js";
+import type { MarkerElement } from "./elements/marker-element.js";
+import type { PaneElement } from "./elements/pane-element.js";
+import type { PolygonElement } from "./elements/polygon-element.js";
+import type { PolylineElement } from "./elements/polyline-element.js";
+import type { PopupElement } from "./elements/popup-element.js";
+import type { RectangleElement } from "./elements/rectangle-element.js";
+import type { SVGOverlayElement } from "./elements/svg-overlay-element.js";
+import type { TileLayerElement } from "./elements/tile-layer-element.js";
+import type { TooltipElement } from "./elements/tooltip-element.js";
+import type { VideoOverlayElement } from "./elements/video-overlay-element.js";
+import type { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
+import type { LayerElementEventMap } from "./internal/pointer-events.js";
+
+/**
+ * The options of an element, by property name.
+ *
+ * @typeParam E - The element's class.
+ */
+export type LeafletElementOptions<E extends HTMLElement> = Partial<
+  Pick<
+    E,
+    Exclude<Extract<keyof E, string>, keyof HTMLElement | keyof LeafletElement<object> | "paneName">
+  >
+>;
+
+/**
+ * The handlers of an element's own events: `on` and the event's exact name.
+ *
+ * @typeParam E - The element's class.
+ */
+export type LeafletElementHandlers<E extends HTMLElement> = (E extends LeafletElement<infer T>
+  ? {
+      /** Called with each Leaflet object the element creates, as `event.detail`. */
+      "onleaflet-ready"?: ((event: CustomEvent<T>) => void) | undefined;
+    }
+  : unknown) &
+  (E extends LayerElement
+    ? {
+        [K in keyof LayerElementEventMap as `on${K}`]?:
+          | ((event: LayerElementEventMap[K]) => void)
+          | undefined;
+      } & {
+        [K in "onkeydown" | "onkeyup"]?: ((event: KeyboardEvent) => void) | undefined;
+      }
+    : unknown);
+
+/** React's handlers, such as `onClick`. They never run on layers, whose events do not bubble. */
+type ReactHandlers = Exclude<
+  keyof DOMAttributes<HTMLElement>,
+  "children" | "dangerouslySetInnerHTML"
+>;
+
+/**
+ * The props of an element's tag: its options, the handlers of its events, and
+ * what React gives every tag, such as `key`, `ref`, `style` and `children`.
+ * Layers do not have React's own handlers, such as `onClick`, because they
+ * never run; use `onclick`.
+ *
+ * @typeParam E - The element's class.
+ */
+export type LeafletElementProps<E extends HTMLElement> = ClassAttributes<E> &
+  Omit<
+    HTMLAttributes<E>,
+    keyof LeafletElementOptions<E> | (E extends LayerElement ? ReactHandlers : never)
+  > &
+  LeafletElementOptions<E> &
+  LeafletElementHandlers<E>;
+
+/** The props of each tag. This module adds them to React's `JSX.IntrinsicElements`. */
+export interface LeafletElements {
+  /** The props of {@link MapElement}. */
+  "leaflet-map": LeafletElementProps<MapElement>;
+  /** The props of {@link PaneElement}. */
+  "leaflet-pane": LeafletElementProps<PaneElement>;
+  /** The props of {@link TileLayerElement}. */
+  "leaflet-tile-layer": LeafletElementProps<TileLayerElement>;
+  /** The props of {@link WMSTileLayerElement}. */
+  "leaflet-wms-tile-layer": LeafletElementProps<WMSTileLayerElement>;
+  /** The props of {@link ImageOverlayElement}. */
+  "leaflet-image-overlay": LeafletElementProps<ImageOverlayElement>;
+  /** The props of {@link VideoOverlayElement}. */
+  "leaflet-video-overlay": LeafletElementProps<VideoOverlayElement>;
+  /** The props of {@link SVGOverlayElement}. */
+  "leaflet-svg-overlay": LeafletElementProps<SVGOverlayElement>;
+  /** The props of {@link MarkerElement}. */
+  "leaflet-marker": LeafletElementProps<MarkerElement>;
+  /** The props of {@link PolylineElement}. */
+  "leaflet-polyline": LeafletElementProps<PolylineElement>;
+  /** The props of {@link PolygonElement}. */
+  "leaflet-polygon": LeafletElementProps<PolygonElement>;
+  /** The props of {@link RectangleElement}. */
+  "leaflet-rectangle": LeafletElementProps<RectangleElement>;
+  /** The props of {@link CircleMarkerElement}. */
+  "leaflet-circle-marker": LeafletElementProps<CircleMarkerElement>;
+  /** The props of {@link CircleElement}. */
+  "leaflet-circle": LeafletElementProps<CircleElement>;
+  /** The props of {@link PopupElement}. */
+  "leaflet-popup": LeafletElementProps<PopupElement>;
+  /** The props of {@link TooltipElement}. */
+  "leaflet-tooltip": LeafletElementProps<TooltipElement>;
+}
+
+declare module "react" {
+  namespace JSX {
+    interface IntrinsicElements extends LeafletElements {}
+  }
+}

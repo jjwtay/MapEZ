@@ -1,5 +1,16 @@
+import ts from "typescript";
 import { defineConfig } from "vitepress";
 import typedocSidebar from "../api/typedoc-sidebar.json" with { type: "json" };
+
+/** Compiles a React example to CommonJS, so MapPreview can give it its modules. */
+const compileReact = (source: string): string =>
+  ts.transpileModule(source, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  }).outputText;
 
 export default defineConfig({
   title: "MapEZ",
@@ -11,12 +22,18 @@ export default defineConfig({
     config(md) {
       // A code block marked `html preview` can also be shown as the map it makes.
       // A `js preview` block right after it is the code to run on that map.
+      // A `tsx preview` block is a React example, whose `App` export makes the map.
       const { fence } = md.renderer.rules;
       md.renderer.rules.fence = (tokens, index, options, env, self) => {
         const isPreview = (at: number, lang: string): boolean =>
           tokens[at]?.type === "fence" && tokens[at].info.trim() === `${lang} preview`;
         const block = (at: number): string => fence?.(tokens, at, options, env, self) ?? "";
         const attribute = (at: number): string => md.utils.escapeHtml(tokens[at].content);
+
+        if (isPreview(index, "tsx")) {
+          const react = md.utils.escapeHtml(compileReact(tokens[index].content));
+          return `<MapPreview react="${react}"><template #react>${block(index)}</template></MapPreview>`;
+        }
 
         if (isPreview(index, "js") && isPreview(index - 1, "html")) {
           return ""; // Shown with the HTML.
