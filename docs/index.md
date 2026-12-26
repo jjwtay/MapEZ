@@ -21,4 +21,6 @@ features:
     details: CesiumWorkerMapi reproduces a Cesium camera off the main thread.
   - title: Leaflet in HTML
     details: "@mapez/leaflet-wc: reactive web components for Leaflet 2 maps, panes and layers."
+  - title: Leaflet in any projection
+    details: "@mapez/leaflet-proj4: polar maps, national grids and every other CRS that proj4js knows."
 ---

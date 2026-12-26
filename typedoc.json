@@ -6,6 +6,7 @@
     "packages/mapi-leaflet/src/index.ts",
     "packages/mapi-cesium/src/index.ts",
     "packages/mapi-cesium-worker/src/index.ts",
+    "packages/leaflet-proj4/src/index.ts",
     "packages/leaflet-wc/src/index.ts",
     "packages/leaflet-wc/src/define.ts",
     "packages/leaflet-wc/src/react.ts"
@@ -31,6 +32,7 @@
     "@mapez/mapi-leaflet",
     "@mapez/mapi-cesium",
     "@mapez/mapi-cesium-worker",
+    "@mapez/leaflet-proj4",
     "@mapez/leaflet-wc"
   ]
 }
