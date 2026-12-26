@@ -16,6 +16,8 @@ Write overlay, marker and label code once against the `Mapi` interface from `@ma
 
 MapEZ also includes [`@mapez/leaflet-wc`](packages/leaflet-wc): web components for Leaflet 2, so you can build a map in HTML with `<leaflet-map>`, `<leaflet-pane>` and layer elements such as `<leaflet-tile-layer>`, all reacting to attribute and property changes.
 
+[`@mapez/cesium-overlay`](packages/cesium-overlay) puts a canvas over a CesiumJS viewer, hides it while the camera moves and has it drawn again when it stops.
+
 [`@mapez/leaflet-proj4`](packages/leaflet-proj4) shows Leaflet 2 maps in any projection that proj4js knows, such as polar maps and national grids.
 
 ```ts

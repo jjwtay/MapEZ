@@ -2,6 +2,8 @@
   "name": "mapez",
   "private": true,
   "workspaces": [
+    "packages/mapi",
+    "packages/mapi-*",
     "packages/*"
   ],
   "type": "module",
