@@ -1,0 +1,33 @@
+{
+  "name": "@mapez/leaflet-proj4",
+  "version": "0.1.0",
+  "description": "Leaflet 2 maps in any projection that proj4js knows.",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "demo": "vite demo",
+    "demo:build": "vite build demo"
+  },
+  "devDependencies": {
+    "leaflet": "2.0.0-beta.6",
+    "proj4": "^2.23.0"
+  },
+  "peerDependencies": {
+    "leaflet": "^2.0.0-beta.6",
+    "proj4": "^2.23.0"
+  }
+}
