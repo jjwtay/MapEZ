@@ -4,3 +4,4 @@ dist/
 docs/api/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+packages/leaflet-wc/demo/public/data/

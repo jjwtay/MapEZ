@@ -1,0 +1,34 @@
+.panel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.6rem;
+  margin: 0.5rem 0 0;
+}
+
+.panel dt {
+  color: #495057;
+}
+
+.panel dd {
+  margin: 0;
+}
+
+.panel table {
+  margin-top: 0.5rem;
+  border-spacing: 0;
+}
+
+.panel th,
+.panel td {
+  padding: 0.1rem 0.6rem 0.1rem 0;
+  text-align: right;
+}
+
+.panel td {
+  white-space: nowrap;
+}
+
+.panel th:first-child {
+  font-weight: normal;
+  text-align: left;
+}

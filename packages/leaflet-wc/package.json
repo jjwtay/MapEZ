@@ -34,6 +34,8 @@
   },
   "devDependencies": {
     "@gml-ts/parser": "^0.4.0",
+    "@mapez/demo-polygons-plugin": "0.0.0",
+    "@mapez/leaflet-proj4": "^0.1.0",
     "@wms-ts/feature-info": "^0.2.0",
     "@wms-ts/parser": "^0.2.0",
     "@wms-ts/request": "^0.2.0",

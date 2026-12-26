@@ -24,10 +24,10 @@ import { GridLayerElement } from "./grid-layer-element.js";
  * @example
  * ```ts
  * const client = new WmsWorkerClient();
- * await client.addLayer({ url: "/plugins/reports.js", options: { name: "reports" } });
+ * await client.addLayer({ url: "/plugins/polygons.js", options: { name: "polygons" } });
  *
  * const layer = document.createElement("leaflet-wms-worker-layer");
- * layer.layers = "reports";
+ * layer.layers = "polygons";
  * layer.client = client;
  * pane.append(layer);
  * ```

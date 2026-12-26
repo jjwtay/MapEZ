@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { EPSG3857, EPSG4326, Map as LeafletMap, TileLayer } from "leaflet";
+import { createProj4CRS } from "@mapez/leaflet-proj4";
+import { EPSG3857, EPSG4326, Map as LeafletMap, SimpleCRS, TileLayer } from "leaflet";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { LeafletElement, MapElement, TileLayerElement } from "../src/index.js";
 import { mount, query, settle } from "./helpers.js";
@@ -18,6 +19,33 @@ function leafletOf(element: MapElement): LeafletMap {
     throw new Error("Expected the element to have a Leaflet map");
   }
   return map;
+}
+
+const polar = (latitude: 90 | -90) =>
+  createProj4CRS(`TEST:${latitude}`, {
+    definition: `+proj=stere +lat_0=${latitude} +lat_ts=${latitude * 0.8} +lon_0=0 +datum=WGS84 +units=m +no_defs`,
+    bounds: [
+      [-4194304, -4194304],
+      [4194304, 4194304],
+    ],
+  });
+
+/** Where a map is after its CRS changed. */
+async function centerAfter(
+  from: MapElement["crs"],
+  center: readonly [lat: number, lng: number],
+  to: MapElement["crs"],
+): Promise<readonly [lat: number, lng: number]> {
+  const element = document.createElement("leaflet-map") as MapElement;
+  element.crs = from;
+  element.center = [...center];
+  element.zoom = 3;
+  document.body.append(element);
+  element.crs = to;
+  await settle();
+  expect(leafletOf(element).getZoom()).toBe(3);
+  const { lat, lng } = leafletOf(element).getCenter();
+  return [lat, lng];
 }
 
 const translate = (text: string): string => text.toUpperCase();
@@ -176,6 +204,48 @@ describe("MapElement", () => {
       const layer = query(root, "leaflet-tile-layer", TileLayerElement).leaflet;
       expect(layer).toBeInstanceOf(TileLayer);
       expect(layer && after.hasLayer(layer)).toBe(true);
+    });
+
+    describe("a center that the new CRS does not have on its map", () => {
+      it("becomes the middle of its map", async () => {
+        expect((await centerAfter(EPSG3857, [48, 9], polar(90)))[0]).toBeCloseTo(90);
+        expect((await centerAfter(polar(90), [80, 9], polar(-90)))[0]).toBeCloseTo(-90);
+      });
+
+      it("becomes it from the other pole, which is almost infinitely far away", async () => {
+        expect((await centerAfter(polar(90), [90, 0], polar(-90)))[0]).toBeCloseTo(-90);
+      });
+
+      it("becomes it from a pole for web mercator, which ends at 85°", async () => {
+        const [lat, lng] = await centerAfter(polar(90), [90, 0], EPSG3857);
+        expect(lat).toBeCloseTo(0);
+        expect(lng).toBeCloseTo(0);
+      });
+
+      it("stays when it is on the map", async () => {
+        const [lat, lng] = await centerAfter(EPSG3857, [75, 20], polar(90));
+        expect(lat).toBeCloseTo(75);
+        expect(lng).toBeCloseTo(20);
+      });
+
+      it("stays past the 180° line, where the world is repeated", async () => {
+        const [lat, lng] = await centerAfter(EPSG3857, [-5, 190], EPSG4326);
+        expect(lat).toBeCloseTo(-5);
+        expect(lng).toBeCloseTo(190);
+      });
+
+      it("stays when the CRS has no end", async () => {
+        const [lat, lng] = await centerAfter(EPSG3857, [500, 700], SimpleCRS);
+        expect(lat).toBeCloseTo(500);
+        expect(lng).toBeCloseTo(700);
+      });
+
+      it("stays when another option changes", async () => {
+        const element = mapIn(mount(`<leaflet-map center="88, 0" zoom="3"></leaflet-map>`));
+        element.fadeAnimation = false;
+        await settle();
+        expect(leafletOf(element).getCenter().lat).toBeGreaterThan(80);
+      });
     });
 
     it("rebuilds once for several changes in the same task", async () => {

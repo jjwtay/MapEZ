@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@mapez/leaflet-wc polygons demo</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./polygons/style.css" />
+    <script type="module" src="./polygons/main.ts"></script>
+  </head>
+  <body>
+    <aside class="panel">
+      <header>
+        <h1>Polygons from a web worker</h1>
+        <p>
+          A plugin of <a href="https://github.com/jjwtay/wms-ts">@wms-ts/worker</a> draws each
+          polygon in a web worker; <code>&lt;leaflet-wms-worker-layer&gt;</code> shows them.
+          <a href="./index.html">The first demo</a>, <a href="./wms.html">the WMS demo</a>
+        </p>
+        <p class="readout"><output id="status">Loading the polygons…</output></p>
+      </header>
+
+      <section>
+        <h2>Map</h2>
+        <label
+          >Projection
+          <select id="projection"></select
+        ></label>
+        <label><input id="outlines" type="checkbox" checked /> Countries, drawn by Leaflet</label>
+        <label><input id="blocks" type="checkbox" /> 242,298 US census block groups too</label>
+        <div class="buttons">
+          <button id="dateline" type="button">Go to the 180° line</button
+          ><button id="usa" type="button">Go to the USA</button>
+        </div>
+        <p class="hint"><b>Click</b> on a polygon to see its name.</p>
+      </section>
+
+      <section>
+        <h2>Drawing</h2>
+        <label><input type="radio" name="mode" value="tiles" checked /> Tiles, cached</label>
+        <label
+          ><input type="radio" name="mode" value="whole" /> The whole screen, after each move</label
+        >
+        <label
+          >Cache
+          <select id="cache">
+            <option value="256">256 MiB</option>
+            <option value="64">64 MiB</option>
+            <option value="16">16 MiB</option>
+          </select></label
+        >
+        <button id="redraw" type="button">Empty the cache</button>
+        <dl id="timings"></dl>
+      </section>
+
+      <section>
+        <h2>Pan test</h2>
+        <p class="hint">Does the same moves with both, from here, with an empty cache.</p>
+        <button id="test" type="button" disabled>Run</button>
+        <table id="results"></table>
+      </section>
+
+      <section>
+        <h2>In the worker</h2>
+        <dl id="worker"></dl>
+      </section>
+    </aside>
+
+    <leaflet-map id="map" center="48, 9" zoom="5">
+      <leaflet-pane id="base" name="base"></leaflet-pane>
+      <leaflet-pane id="polygons" name="polygons">
+        <leaflet-wms-worker-layer
+          id="tiles"
+          attribution="&copy; geoBoundaries, US Census Bureau, Natural Earth"
+        ></leaflet-wms-worker-layer>
+      </leaflet-pane>
+      <leaflet-pane name="outlines"></leaflet-pane>
+      <leaflet-popup id="popup"><div id="details"></div></leaflet-popup>
+    </leaflet-map>
+  </body>
+</html>

@@ -1,8 +1,8 @@
 {
-  "name": "@mapez/demo-reports-plugin",
+  "name": "@mapez/demo-polygons-plugin",
   "version": "0.0.0",
   "private": true,
-  "description": "Temporary proof of concept: a plugin of @wms-ts/worker that draws reports as squares.",
+  "description": "A plugin of @wms-ts/worker for the demo of leaflet-wc: draws hundreds of thousands of polygons.",
   "files": [
     "dist"
   ],
@@ -18,9 +18,11 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "data": "npm run build -w @mapez/mapi -w @mapez/mapi-proj4 -w @mapez/demo-polygons-plugin && node scripts/data.mjs"
   },
   "dependencies": {
+    "@mapez/mapi-proj4": "^0.1.0",
     "@wms-ts/worker": "file:../../vendor/wms-ts-worker-0.0.0.tgz"
   }
 }

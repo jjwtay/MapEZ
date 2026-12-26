@@ -178,6 +178,8 @@ Any other change replaces the Leaflet object, once per task however many options
 
 The map's `center` and `zoom` and a marker's `latlng` read the Leaflet object's current state, so they stay right as the user pans, zooms and drags. When the element replaces the object, or is removed and added back, the new object starts from that state.
 
+A new `crs` keeps the view of the map. If the center is not on the map of the new CRS, such as Europe on a map of the Arctic, the map moves to the middle of the bounds of the CRS.
+
 ## Leaflet objects and events
 
 Each element's `leaflet` property is its Leaflet object (`L.Map`, `L.TileLayer`, …) while it is in a map, or `undefined`. A pane's is its pane element.
@@ -289,7 +291,21 @@ or from the repository root with `npm run demo -w @mapez/leaflet-wc`. `npm run d
 
 A second page, `wms.html`, browses a Web Map Service. It lists the layers of a server, draws one with `<leaflet-wms-tile-layer>`, and shows what is at a click. [wms-ts](https://github.com/jjwtay/wms-ts) reads the server and builds the requests; it is a dependency of the demo only. The server has to allow requests from other origins, support WMS 1.3.0, and give feature info in GML.
 
-A third page, `reports.html`, is a proof of concept of `<leaflet-wms-worker-layer>`, whose tiles are drawn in a web worker by [`@wms-ts/worker`](https://github.com/jjwtay/wms-ts/pull/55). A right click on the map adds a report, and a click on one shows its data. A button adds 10,000 at once, and the page shows how long the tiles take. The layer comes from the temporary package `@mapez/demo-reports-plugin`. `@wms-ts/worker` is not published yet, so `vendor/` has a copy.
+A third page, `polygons.html`, puts `<leaflet-wms-worker-layer>` under load. [`@wms-ts/worker`](https://github.com/jjwtay/wms-ts/pull/55) draws the 65,389 polygons of the districts of the world in a web worker, one by one, and 242,298 block groups of the USA on top if you like. Get the data first, which downloads about 650 MB:
+
+```sh
+npm run data -w @mapez/demo-polygons-plugin
+```
+
+The page can:
+
+- switch between web mercator, `EPSG:4326`, `EPSG:3395` and two polar projections, which come from `@mapez/leaflet-proj4`;
+- draw the whole screen after each move instead of cached tiles, and compare the two with the same moves (**Pan test**);
+- show how many tiles came from the cache, and how many polygons were drawn and skipped;
+- go to test polygons across the 180° line, which have to stay in one piece;
+- say what a click is on.
+
+The polygons come from `packages/demo-polygons-plugin`, which is not published. The outlines of the countries are drawn by Leaflet itself, to compare the two. Leaflet does not repeat them past the 180° line. `@wms-ts/worker` is not published yet, so `vendor/` has a copy.
 
 ## Not yet covered
 

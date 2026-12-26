@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { type Batch, tileTimer } from "../../demo/reports/timings.js";
+import { type Batch, tileTimer } from "../../demo/polygons/timings.js";
 
 /** A tile that the test ends. */
 class PendingTile {
