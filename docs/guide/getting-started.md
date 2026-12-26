@@ -17,7 +17,7 @@ npm install @mapez/mapi @mapez/mapi-cesium cesium
 ```
 
 ```sh [CesiumJS in a worker]
-npm install @mapez/mapi @mapez/mapi-cesium-worker cesium
+npm install @mapez/mapi @mapez/mapi-cesium-worker
 ```
 
 ```sh [proj4js]

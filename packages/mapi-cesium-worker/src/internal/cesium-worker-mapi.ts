@@ -1,67 +1,24 @@
 import type { ContainerPoint, LatLngAlt, Mapi } from "@mapez/mapi";
-import { Cartesian3, Cartesian4, Matrix4, PerspectiveFrustum } from "cesium";
-import type { CesiumWorkerViewport, Vector3 } from "../types.js";
-
-/** The precomputed projection for one viewport. */
-interface Projection {
-  readonly viewProjection: Matrix4;
-  readonly width: number;
-  readonly height: number;
-}
-
-const scratchWorld = new Cartesian3();
-const scratchClip = new Cartesian4();
-
-const toCartesian3 = ({ x, y, z }: Vector3): Cartesian3 => new Cartesian3(x, y, z);
-
-function assertPositive(name: string, value: number): void {
-  if (!Number.isFinite(value) || value <= 0) {
-    throw new RangeError(`${name} must be a finite number greater than 0, got ${value}`);
-  }
-}
-
-function createProjection(viewport: CesiumWorkerViewport): Projection {
-  const { fov, near, far, width, height } = viewport;
-  assertPositive("width", width);
-  assertPositive("height", height);
-  assertPositive("near", near);
-  if (!(fov > 0 && fov < Math.PI)) {
-    throw new RangeError(`fov must be greater than 0 and less than π, got ${fov}`);
-  }
-  if (!(far > near)) {
-    throw new RangeError(`far (${far}) must be greater than near (${near})`);
-  }
-
-  const frustum = new PerspectiveFrustum({ fov, aspectRatio: width / height, near, far });
-  const view = Matrix4.computeView(
-    toCartesian3(viewport.position),
-    toCartesian3(viewport.direction),
-    toCartesian3(viewport.up),
-    toCartesian3(viewport.right),
-    new Matrix4(),
-  );
-  return {
-    viewProjection: Matrix4.multiply(frustum.projectionMatrix, view, new Matrix4()),
-    width,
-    height,
-  };
-}
+import type { CesiumWorkerMapiOptions, CesiumWorkerViewport } from "../types.js";
+import { Ellipsoid } from "./ellipsoid.js";
+import { Horizon } from "./horizon.js";
+import { Projection } from "./projection.js";
 
 /**
  * A {@link @mapez/mapi!Mapi | Mapi} that reproduces a Cesium camera's
  * projection without a `Viewer`, `Scene` or WebGL, so it can run in a web
- * worker. It builds a Cesium `PerspectiveFrustum` and view matrix from a
- * {@link CesiumWorkerViewport}.
+ * worker. It has the maths of the camera itself, from a
+ * {@link CesiumWorkerViewport}, and does not load Cesium.
  *
  * The worker cannot see the viewer, so keep it in sync: read the viewport on
  * the main thread with {@link getCesiumWorkerViewport}, post it to the worker
  * and pass it to {@link CesiumWorkerMapi.setViewport} whenever the camera
  * moves or the canvas resizes.
  *
- * Positions are placed on the default ellipsoid (WGS 84 unless changed), with
+ * Positions are placed on WGS 84, or on the `ellipsoid` of the options, with
  * `alt` as the height in metres above it. Positions behind the camera give
  * `NaN` coordinates; positions on the far side of the globe are still
- * projected. Only 3D scene mode (a perspective camera) is supported.
+ * projected, and {@link CesiumWorkerMapi.isBeyondHorizon} tells them apart. Only 3D scene mode (a perspective camera) is supported.
  *
  * @example
  * ```ts
@@ -78,16 +35,21 @@ function createProjection(viewport: CesiumWorkerViewport): Projection {
  * ```
  */
 export class CesiumWorkerMapi implements Mapi {
+  readonly #ellipsoid: Ellipsoid;
   #projection: Projection;
+  #horizon: Horizon;
 
   /**
    * @param viewport - The camera and canvas to project with.
-   * @throws RangeError if `width`, `height` or `near` is not a finite number
-   * greater than zero, `fov` is not between 0 and π, or `far` is not greater
-   * than `near`.
+   * @param options - The ellipsoid, when it is not WGS 84.
+   * @throws RangeError if `width`, `height`, `near` or a radius of the
+   * ellipsoid is not a finite number greater than zero, `fov` is not between 0
+   * and π, or `far` is not greater than `near`.
    */
-  constructor(viewport: CesiumWorkerViewport) {
-    this.#projection = createProjection(viewport);
+  constructor(viewport: CesiumWorkerViewport, options: CesiumWorkerMapiOptions = {}) {
+    this.#ellipsoid = new Ellipsoid(options.ellipsoid);
+    this.#projection = new Projection(viewport);
+    this.#horizon = new Horizon(this.#projection.position, this.#ellipsoid.radii);
   }
 
   /**
@@ -98,7 +60,8 @@ export class CesiumWorkerMapi implements Mapi {
    * @throws RangeError under the same conditions as the constructor.
    */
   setViewport(viewport: CesiumWorkerViewport): void {
-    this.#projection = createProjection(viewport);
+    this.#projection = new Projection(viewport);
+    this.#horizon = new Horizon(this.#projection.position, this.#ellipsoid.radii);
   }
 
   /**
@@ -109,20 +72,86 @@ export class CesiumWorkerMapi implements Mapi {
    * @returns The pixel position relative to the canvas's top-left corner, or
    * `NaN` coordinates for positions behind the camera.
    */
-  readonly latLngAltToContainerPoint = ({ lat, lng, alt = 0 }: LatLngAlt): ContainerPoint => {
-    const { viewProjection, width, height } = this.#projection;
-    const world = Cartesian3.fromDegrees(lng, lat, alt, undefined, scratchWorld);
-    const clip = Matrix4.multiplyByVector(
-      viewProjection,
-      Cartesian4.fromElements(world.x, world.y, world.z, 1, scratchClip),
-      scratchClip,
-    );
-    if (!(clip.w > 0)) {
-      return { x: Number.NaN, y: Number.NaN };
-    }
-    return {
-      x: ((clip.x / clip.w + 1) / 2) * width,
-      y: ((1 - clip.y / clip.w) / 2) * height,
-    };
+  readonly latLngAltToContainerPoint = (latLngAlt: LatLngAlt): ContainerPoint => {
+    const pixels: [x: number, y: number] = [Number.NaN, Number.NaN];
+    this.#projection.project(this.#worldOf(latLngAlt), pixels);
+    const [x, y] = pixels;
+    return { x, y };
   };
+
+  /**
+   * How far a position is in front of the camera, along its view direction.
+   * Use it to cut a shape that is partly behind the camera, since positions
+   * there have no pixels. Bound to the instance.
+   *
+   * @param latLngAlt - The position to measure to.
+   * @returns The distance in metres, which is negative behind the camera.
+   */
+  readonly depthOf = (latLngAlt: LatLngAlt): number =>
+    this.#projection.depthOf(...this.#worldOf(latLngAlt));
+
+  /**
+   * Whether the globe hides a position from the camera. Something high can be
+   * seen where the ground below it cannot. Terrain is not taken into account.
+   * Bound to the instance.
+   *
+   * @param latLngAlt - The position to look for.
+   * @returns Whether it is behind the globe. A position behind the camera is
+   * not, unless the globe is between them.
+   */
+  readonly isBeyondHorizon = (latLngAlt: LatLngAlt): boolean =>
+    this.#horizon.hides(...this.#worldOf(latLngAlt));
+
+  /**
+   * Projects many points at once, much faster than one by one. The result is
+   * the same as that of {@link CesiumWorkerMapi.latLngAltToContainerPoint}.
+   *
+   * @param points - The points, from {@link preparePoints} with the same
+   * ellipsoid as this one.
+   * @returns The `x` and `y` of each point one after another, which are `NaN`
+   * behind the camera.
+   */
+  projectPoints(points: Float64Array): Float64Array<ArrayBuffer>;
+  /**
+   * Projects many points at once into an array of your own, so that one can be
+   * used again for each camera.
+   *
+   * @param points - The points, from {@link preparePoints} with the same
+   * ellipsoid as this one.
+   * @param pixels - The array to write to, with room for two numbers for each
+   * point.
+   * @returns `pixels`, with the `x` and `y` of each point one after another,
+   * which are `NaN` behind the camera.
+   * @throws RangeError if `pixels` is too short.
+   *
+   * @example
+   * ```ts
+   * const points = preparePoints(lngLatAlts); // once
+   * const pixels = new Float32Array((points.length / 3) * 2);
+   *
+   * mapi.setViewport(viewport); // for each new camera
+   * mapi.projectPoints(points, pixels);
+   * ```
+   */
+  projectPoints<Pixels extends Float32Array | Float64Array>(
+    points: Float64Array,
+    pixels: Pixels,
+  ): Pixels;
+  projectPoints(
+    points: Float64Array,
+    pixels: Float32Array | Float64Array = new Float64Array((points.length / 3) * 2),
+  ): Float32Array | Float64Array {
+    const needed = (points.length / 3) * 2;
+    if (pixels.length < needed) {
+      throw new RangeError(`pixels must have room for ${needed} numbers, got ${pixels.length}`);
+    }
+    this.#projection.project(points, pixels);
+    return pixels;
+  }
+
+  #worldOf({ lat, lng, alt = 0 }: LatLngAlt): readonly [x: number, y: number, z: number] {
+    const world: [x: number, y: number, z: number] = [0, 0, 0];
+    this.#ellipsoid.place(lng, lat, alt, world, 0);
+    return world;
+  }
 }
