@@ -37,7 +37,7 @@ describe("Proj4Mapi", () => {
 
   it("is constructed from a viewport of lat/lng bounds and pixel size", () => {
     expectTypeOf<ConstructorParameters<typeof Proj4Mapi>>().toEqualTypeOf<[Proj4Viewport]>();
-    expectTypeOf<Proj4Viewport>().toEqualTypeOf<{
+    expectTypeOf<{
       readonly bounds: {
         readonly north: number;
         readonly south: number;
@@ -47,7 +47,7 @@ describe("Proj4Mapi", () => {
       readonly width: number;
       readonly height: number;
       readonly projection?: string;
-    }>();
+    }>().toExtend<Proj4Viewport>();
   });
 
   it("maps the bounds' corners to the container's corners", () => {

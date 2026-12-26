@@ -33,12 +33,13 @@ mapi.setViewport({
 
 ## Viewport
 
-| Option       | Type                            | Description                                                                                 |
-| ------------ | ------------------------------- | ------------------------------------------------------------------------------------------- |
-| `bounds`     | `{ north, south, east, west }`  | The area shown, in WGS 84 degrees. `north > south`; `west > east` crosses the antimeridian. |
-| `width`      | `number`                        | Container width in pixels, greater than 0.                                                  |
-| `height`     | `number`                        | Container height in pixels, greater than 0.                                                 |
-| `projection` | `string`, default `"EPSG:3857"` | Any definition proj4 accepts: a registered code, a PROJ string or WKT.                      |
+| Option            | Type                            | Description                                                                                       |
+| ----------------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `bounds`          | `{ north, south, east, west }`  | The area shown, in WGS 84 degrees. `north > south`; `west > east` crosses the antimeridian.       |
+| `projectedBounds` | `[minX, minY, maxX, maxY]`      | The area in the units of the projection instead of `bounds`, such as the `BBOX` of a WMS request. |
+| `width`           | `number`                        | Container width in pixels, greater than 0.                                                        |
+| `height`          | `number`                        | Container height in pixels, greater than 0.                                                       |
+| `projection`      | `string`, default `"EPSG:3857"` | Any definition proj4 accepts: a registered code, a PROJ string or WKT. Or a `Proj4Projection`.    |
 
 The bounds' four corners are projected and their bounding box is stretched to fill the container, so in cylindrical projections such as Web Mercator the north-west corner lands at `(0, 0)` and the south-east corner at `(width, height)`.
 
@@ -64,6 +65,39 @@ Projections that wrap horizontally (cylindrical and pseudo-cylindrical ones, suc
 Other projections, such as polar, conic and transverse ones, do not wrap: positions are projected as proj4 returns them, and bounds that cross the antimeridian throw a `RangeError`.
 
 MapEZ decides whether a projection wraps by checking that it maps the equator to a horizontal line with x proportional to longitude.
+
+## Shapes, and many viewports
+
+A line or polygon has to be projected as a whole. Placed one by one, positions far from the viewport can land in different copies of the world, and a polygon across the 180° line then becomes a band across the map. `projectShape` keeps it in one piece. It also projects just once, however many tiles the shape is drawn on:
+
+```ts
+import { Proj4Mapi, Proj4Projection, type ProjectedBounds } from "@mapez/mapi-proj4";
+
+const projection = new Proj4Projection("EPSG:3857");
+// Longitude, latitude, longitude, latitude and so on.
+const shape = projection.projectShape([170, -10, -170, -10, -170, -20, 170, -20, 170, -10]);
+
+function draw(context: CanvasRenderingContext2D, bbox: ProjectedBounds): void {
+  const { width, height } = context.canvas;
+  const mapi = new Proj4Mapi({ projectedBounds: bbox, width, height, projection });
+  if (!shape) return; // The projection cannot show it.
+  for (const { scaleX, offsetX, scaleY, offsetY } of mapi.placementsOf(shape.bounds, 1)) {
+    context.beginPath();
+    for (let i = 0; i < shape.points.length; i += 2) {
+      context.lineTo(shape.points[i]! * scaleX + offsetX, shape.points[i + 1]! * scaleY + offsetY);
+    }
+    context.fill();
+  }
+}
+```
+
+- **Across the 180° line**, each position is placed the short way from the one before it. So 170 to -170 and 170 to 190 are the same 20 degrees.
+- **`placementsOf`** gives one placement for each copy of the world that the shape is seen in, and none when the shape is not in the viewport. Its second argument is a margin in pixels, such as half of the width of the outline.
+- **Holes** go into the same array, after the outline. `projectShape(lngLats, ringEnds)` takes the number of positions up to the end of each ring.
+- **Around a pole**, data often goes along the edge of the map: to 180, -90, then to -180, -90. That is kept as it is written. A ring that goes around a pole without these points only works in a projection that shows the pole.
+- **`undefined`** means that the projection cannot show the shape, such as Antarctica on a map of the Arctic.
+
+The points are 32-bit numbers, measured from the corner of the shape to stay exact.
 
 ## Errors
 

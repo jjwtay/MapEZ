@@ -19,21 +19,37 @@ export interface LatLngBounds {
 }
 
 /**
- * What a {@link Proj4Mapi} projects into: the geographic area the container
- * shows, the container's pixel size and the map projection.
+ * A box in the units of a projection, such as the `BBOX` of a WMS request:
+ * west, south, east and north.
  */
-export interface Proj4Viewport {
-  /** The geographic area shown by the container. */
-  readonly bounds: LatLngBounds;
-  /** Container width in pixels. Must be a finite number greater than zero. */
-  readonly width: number;
-  /** Container height in pixels. Must be a finite number greater than zero. */
-  readonly height: number;
+export type ProjectedBounds = readonly [minX: number, minY: number, maxX: number, maxY: number];
+
+/** A shape that {@link Proj4Projection.projectShape} has projected. */
+export interface ProjectedShape {
   /**
-   * The map projection: any definition proj4 accepts, such as a registered
-   * code (`"EPSG:3857"`), a PROJ string or WKT.
-   *
-   * @defaultValue `"EPSG:3857"` (Web Mercator)
+   * The points of all rings after each other: x, y, x, y and so on, measured
+   * from the south-west corner of `bounds`. {@link ContainerPlacement} turns
+   * them into pixels.
    */
-  readonly projection?: string;
+  readonly points: Float32Array;
+  /**
+   * The box around the shape. Across the 180° line, it goes on past the edge
+   * of the world.
+   */
+  readonly bounds: ProjectedBounds;
+}
+
+/**
+ * How to turn the points of a {@link ProjectedShape} into pixels of the
+ * container: `x * scaleX + offsetX` and `y * scaleY + offsetY`.
+ */
+export interface ContainerPlacement {
+  /** Pixels per unit of the projection. */
+  readonly scaleX: number;
+  /** The pixel of the western edge of the shape. */
+  readonly offsetX: number;
+  /** Pixels per unit of the projection. Negative, since pixels grow downwards. */
+  readonly scaleY: number;
+  /** The pixel of the southern edge of the shape. */
+  readonly offsetY: number;
 }
