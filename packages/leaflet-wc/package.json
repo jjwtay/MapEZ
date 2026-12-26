@@ -34,9 +34,9 @@
   },
   "devDependencies": {
     "@gml-ts/parser": "^0.4.0",
-    "@map-worker/core": "file:../../vendor/map-worker-core-0.0.0.tgz",
-    "@map-worker/wms": "file:../../vendor/map-worker-wms-0.0.0.tgz",
-    "@map-worker/xyz": "file:../../vendor/map-worker-xyz-0.0.0.tgz",
+    "@map-worker/core": "^0.1.0",
+    "@map-worker/wms": "^0.1.0",
+    "@map-worker/xyz": "^0.1.0",
     "@mapez/demo-polygons-plugin": "0.0.0",
     "@mapez/leaflet-proj4": "^0.1.0",
     "@wms-ts/feature-info": "^0.2.0",

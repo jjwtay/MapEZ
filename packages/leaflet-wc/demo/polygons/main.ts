@@ -412,7 +412,6 @@ try {
   if (query.get("requests") === "xyz") {
     xyzClient = await worker.addProtocol(xyz());
   }
-  tiles.worker = worker;
   const [first] = PROJECTIONS;
   if (first) {
     await setProjection(first);

@@ -305,7 +305,7 @@ The page can:
 - go to test polygons across the 180° line, which have to stay in one piece;
 - say what a click is on.
 
-The polygons come from `packages/demo-polygons-plugin`, which is not published. The outlines of the countries are drawn by Leaflet itself, to compare the two. Leaflet does not repeat them past the 180° line. `@map-worker/*` is not published yet, so `vendor/` has copies. The tiles are requests of WMS; `polygons.html?layers=districts&requests=xyz` asks for them as XYZ instead, in web mercator only.
+The polygons come from `packages/demo-polygons-plugin`, which is not published. The outlines of the countries are drawn by Leaflet itself, to compare the two. Leaflet does not repeat them past the 180° line. The tiles are requests of WMS; `polygons.html?layers=districts&requests=xyz` asks for them as XYZ instead, in web mercator only.
 
 ## Not yet covered
 

@@ -1,4 +1,4 @@
-import type { MapWorker, OutdatedArea } from "@map-worker/core";
+import type { OutdatedArea } from "@map-worker/core";
 import type { GetFeatureInfoOptions, GetMapOptions, WmsClient } from "@map-worker/wms";
 import {
   Bounds,
@@ -12,9 +12,6 @@ import {
 
 /** What the layer needs of a `WmsClient` of `@map-worker/wms`. */
 export type WMSWorkerLayerClient = Pick<WmsClient, "getMap" | "on">;
-
-/** What the layer needs of the `MapWorker` of `@map-worker/core` that the client is of. */
-export type WMSWorkerLayerWorker = Pick<MapWorker, "on">;
 
 /** The layers that are drawn, and their styles. */
 export type WMSWorkerLayerParams = Pick<GetMapOptions, "layers" | "styles">;
@@ -62,7 +59,6 @@ function show(tile: Tile, image: ImageBitmap): void {
 
 /** A grid of tiles that a WMS server in a web worker draws. */
 export class WMSWorkerLayer extends GridLayer {
-  readonly #worker: WMSWorkerLayerWorker;
   readonly #client: WMSWorkerLayerClient;
   #params: WMSWorkerLayerParams;
   #map: LeafletMap | undefined;
@@ -70,13 +66,11 @@ export class WMSWorkerLayer extends GridLayer {
   #stop: readonly (() => void)[] = [];
 
   constructor(
-    worker: WMSWorkerLayerWorker,
     client: WMSWorkerLayerClient,
     params: WMSWorkerLayerParams,
     options: Partial<GridLayerOptions>,
   ) {
     super(options);
-    this.#worker = worker;
     this.#client = client;
     this.#params = params;
     this.on("tileunload", ({ tile }) => {
@@ -96,7 +90,7 @@ export class WMSWorkerLayer extends GridLayer {
     // The area can be of a layer inside of one that is shown, which only the server knows. So the
     // name is not looked at: an image that is still right comes from the cache of the server.
     this.#stop = [
-      this.#worker.on("outdated", (area) => this.#refresh((view) => overlaps(view, area))),
+      this.#client.on("outdated", (area) => this.#refresh((view) => overlaps(view, area))),
       this.#client.on("capabilities", () => this.#refresh()),
     ];
     super.onAdd(map);

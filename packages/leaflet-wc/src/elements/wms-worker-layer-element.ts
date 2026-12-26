@@ -5,7 +5,6 @@ import {
   WMSWorkerLayer,
   type WMSWorkerLayerClient,
   type WMSWorkerLayerParams,
-  type WMSWorkerLayerWorker,
   type WMSWorkerPointMap,
 } from "../internal/wms-worker-layer.js";
 import { GridLayerElement } from "./grid-layer-element.js";
@@ -13,15 +12,14 @@ import { GridLayerElement } from "./grid-layer-element.js";
 /**
  * `<leaflet-wms-worker-layer>`: a Leaflet `GridLayer` whose tiles are drawn by
  * a WMS server in a web worker, that of `@map-worker/wms`. Needs a
- * `worker` and its `client`, which are properties only, and `layers`.
+ * `client`, which is a property only, and `layers`.
  *
  * Several elements can share a client. The worker stays yours: removing the
  * element does not close it.
  *
  * `layers` and `styles` update the existing tiles. So does the worker, when it
  * says that images are outdated: just the tiles in that area are drawn again,
- * and show the old image until then. A `worker` or `client` replaces
- * the layer.
+ * and show the old image until then. A `client` replaces the layer.
  *
  * @example
  * ```ts
@@ -32,7 +30,6 @@ import { GridLayerElement } from "./grid-layer-element.js";
  *
  * const layer = document.createElement("leaflet-wms-worker-layer");
  * layer.layers = "polygons";
- * layer.worker = worker;
  * layer.client = client;
  * pane.append(layer);
  * ```
@@ -41,9 +38,7 @@ export class WMSWorkerLayerElement extends GridLayerElement<WMSWorkerLayer> {
   /** The element's tag name. */
   static readonly elementName: string = "leaflet-wms-worker-layer";
 
-  /** The worker that draws the tiles, which says when they are outdated. A property only. */
-  declare worker: WMSWorkerLayerWorker | undefined;
-  /** The client of WMS in that worker. A property only. */
+  /** The client of the worker that draws the tiles. A property only. */
   declare client: WMSWorkerLayerClient | undefined;
   /** Attribute `layers`: comma-separated WMS layer names. */
   declare layers: string | undefined;
@@ -52,7 +47,6 @@ export class WMSWorkerLayerElement extends GridLayerElement<WMSWorkerLayer> {
 
   static {
     defineOptions<WMSWorkerLayerElement, WMSWorkerLayer>(this, {
-      worker: { option: false },
       client: { option: false },
       layers: {
         parse: parseString,
@@ -89,17 +83,17 @@ export class WMSWorkerLayerElement extends GridLayerElement<WMSWorkerLayer> {
   /**
    * Creates the layer from the element's options.
    *
-   * @returns The layer, or `undefined` without a `worker`, a `client` or `layers`.
+   * @returns The layer, or `undefined` without a `client` or `layers`.
    */
   protected override createLayer(): WMSWorkerLayer | undefined {
-    const { worker, client, layers, styles } = this;
-    if (!worker || !client || !layers) {
+    const { client, layers, styles } = this;
+    if (!client || !layers) {
       return undefined;
     }
     const params: WMSWorkerLayerParams = {
       layers: layers.split(","),
       ...(styles && { styles: styles.split(",") }),
     };
-    return new WMSWorkerLayer(worker, client, params, this.layerOptions<GridLayerOptions>());
+    return new WMSWorkerLayer(client, params, this.layerOptions<GridLayerOptions>());
   }
 }
