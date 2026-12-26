@@ -93,7 +93,7 @@ React 19 can use the elements as tags. Pass options as properties, and handlers 
 <leaflet-marker latLng={[51.5, -0.09]} onclick={(event) => console.log(event.latlng)} />
 ```
 
-The [package page](/packages/leaflet-wc#react-19) has the details, with a live example at its top.
+With TypeScript, import `@mapez/leaflet-wc/react` once for the types of the tags. The [package page](/packages/leaflet-wc#react-19) has the details, with a live example at its top.
 
 ## Use Leaflet's API
 

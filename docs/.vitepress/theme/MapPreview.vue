@@ -67,6 +67,8 @@ async function loadReact(code: string): Promise<(container: Element) => () => vo
     // Loaded by showMap.
     "@mapez/leaflet-wc/define": {},
     "leaflet/dist/leaflet.css": {},
+    // Only has types.
+    "@mapez/leaflet-wc/react": {},
   };
   const require = (name: string): unknown => {
     if (!(name in modules)) {

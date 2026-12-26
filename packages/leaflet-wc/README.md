@@ -40,6 +40,7 @@ The same map in React 19, with click handlers on the tags:
 import { useState } from "react";
 import type { LayerPointerEvent } from "@mapez/leaflet-wc";
 import "@mapez/leaflet-wc/define";
+import "@mapez/leaflet-wc/react"; // the types of the tags
 import "leaflet/dist/leaflet.css";
 
 export function App() {
@@ -223,37 +224,20 @@ The elements work as tags in React 19, which passes props to custom elements as 
 - **Popups and tooltips:** the element moves its children into the overlay, so React fails if it has to add or remove one of them. Keep the children the same and change what is inside them, or wrap them in one element.
 - **Reopening a popup:** Leaflet can close a popup without React knowing. Give it a new `key` to open a new one, as the example at the top does.
 
-For TypeScript, declare the tags you use, in a file such as `src/leaflet-elements.d.ts`:
+For TypeScript, import the types of the tags once, anywhere in your project. They need `@types/react` 19:
 
 ```ts
-import type {
-  CircleElement,
-  LayerPointerEvent,
-  MapElement,
-  MarkerElement,
-  PaneElement,
-  PopupElement,
-  TileLayerElement,
-} from "@mapez/leaflet-wc";
-import type { DetailedHTMLProps, HTMLAttributes } from "react";
+import "@mapez/leaflet-wc/react";
+```
 
-type Props<E extends HTMLElement> = DetailedHTMLProps<HTMLAttributes<E>, E> &
-  Partial<Omit<E, keyof HTMLElement>>;
-type LayerProps<E extends HTMLElement> = Props<E> & {
-  onclick?: (event: LayerPointerEvent) => void;
-};
+They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
 
-declare module "react" {
-  namespace JSX {
-    interface IntrinsicElements {
-      "leaflet-map": Props<MapElement>;
-      "leaflet-pane": Props<PaneElement>;
-      "leaflet-tile-layer": Props<TileLayerElement>;
-      "leaflet-circle": LayerProps<CircleElement>;
-      "leaflet-marker": LayerProps<MarkerElement>;
-      "leaflet-popup": Props<PopupElement>;
-    }
-  }
+```tsx
+import type { MarkerElement } from "@mapez/leaflet-wc";
+import type { LeafletElementProps } from "@mapez/leaflet-wc/react";
+
+export function Pin(props: LeafletElementProps<MarkerElement>) {
+  return <leaflet-marker riseOnHover {...props} />;
 }
 ```
 
