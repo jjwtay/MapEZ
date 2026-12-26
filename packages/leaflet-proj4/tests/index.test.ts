@@ -252,6 +252,24 @@ describe("createProj4CRS", () => {
       expect(y).toBeGreaterThan(WORLD);
     });
 
+    it("has a limit for how far away a place is, so that the numbers of its tiles can be counted", () => {
+      for (const [lat, lng] of [
+        [-90, 0],
+        [-89.9999999, 100],
+      ] as const) {
+        const { x, y } = arctic().latLngToPoint(new LatLng(lat, lng), 24);
+        expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(Number.MAX_SAFE_INTEGER);
+      }
+    });
+
+    it("leaves the rest of the earth where proj4 has it", () => {
+      const place = new LatLng(-89, 60);
+      const { x, y } = arctic().project(place);
+      const [realX = 0, realY = 0] = proj4(ARCTIC).forward([60, -89]);
+      expect(x).toBe(realX);
+      expect(y).toBe(realY);
+    });
+
     it("needs bounds whose middle is on the earth", () => {
       const bounds = [
         [3e7, 3e7],
