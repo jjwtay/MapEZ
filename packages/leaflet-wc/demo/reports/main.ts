@@ -23,6 +23,8 @@ defineLeafletElements();
 const map = byId("map", MapElement);
 const layer = byId("reports", WMSWorkerLayerElement);
 const popup = byId("popup", PopupElement);
+/** What the popup shows. Leaflet moves it into its own popup, so its content is replaced, not it. */
+const details = byId("report", HTMLDivElement);
 const clear = byId("clear", HTMLButtonElement);
 const count = byId("count", HTMLOutputElement);
 const status = byId("status", HTMLOutputElement);
@@ -82,7 +84,7 @@ function start(shown: LeafletMap, reports: LayerHandle<ReportsContract>): void {
       });
       const report = answers[0]?.content;
       if (report) {
-        popup.replaceChildren(rowsOf(report));
+        details.replaceChildren(rowsOf(report));
         popup.latLng = latLng;
         popup.open = true;
       }
