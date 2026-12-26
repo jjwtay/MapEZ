@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="stylesheet" href="/app/src/style.css" />
+    <title>KML in 3D on a canvas over Cesium</title>
+  </head>
+  <body>
+    <div id="map"></div>
+    <section id="panel">
+      <h1>KML drawn in a worker</h1>
+      <label><input id="airspace" type="checkbox" checked /> Airspace (made up)</label>
+      <label><input id="storms" type="checkbox" checked /> Storm cells (made up)</label>
+      <label><input id="google-samples" type="checkbox" checked /> Google's KML samples</label>
+      <div id="stops"></div>
+      <label><input id="hide" type="checkbox" checked /> Hide the canvas while moving</label>
+      <label><input id="native" type="checkbox" /> Also draw it with Cesium, to compare</label>
+      <p id="status" role="status">Loading</p>
+    </section>
+    <script type="module" src="/app/src/main.ts"></script>
+  </body>
+</html>
