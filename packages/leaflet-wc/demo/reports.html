@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@mapez/leaflet-wc reports demo</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./reports/style.css" />
+    <script type="module" src="./reports/main.ts"></script>
+  </head>
+  <body>
+    <aside class="panel">
+      <header>
+        <h1>Reports from a web worker</h1>
+        <p>
+          A plugin of <a href="https://github.com/jjwtay/wms-ts">@wms-ts/worker</a> draws the
+          reports in a web worker; <code>&lt;leaflet-wms-worker-layer&gt;</code> shows them.
+          <a href="./index.html">The first demo</a>, <a href="./wms.html">the WMS demo</a>
+        </p>
+      </header>
+
+      <section>
+        <h2>Reports</h2>
+        <p><b>Right click</b> on the map to add a report.</p>
+        <p><b>Click</b> on a report to see its data.</p>
+        <p class="readout"><output id="count">0</output> added</p>
+        <div class="buttons"><button id="clear" type="button" disabled>Clear data</button></div>
+        <p class="readout"><output id="status">Loading the plugin…</output></p>
+      </section>
+    </aside>
+
+    <leaflet-map id="map" center="48, 9" zoom="5">
+      <leaflet-pane name="base">
+        <leaflet-tile-layer
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          max-zoom="19"
+          attribution="&copy; OpenStreetMap contributors"
+        ></leaflet-tile-layer>
+      </leaflet-pane>
+      <leaflet-pane name="reports">
+        <leaflet-wms-worker-layer id="reports" layers="reports"></leaflet-wms-worker-layer>
+      </leaflet-pane>
+      <leaflet-popup id="popup"></leaflet-popup>
+    </leaflet-map>
+  </body>
+</html>

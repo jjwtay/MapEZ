@@ -13,6 +13,7 @@ import { TileLayerElement } from "./elements/tile-layer-element.js";
 import { TooltipElement } from "./elements/tooltip-element.js";
 import { VideoOverlayElement } from "./elements/video-overlay-element.js";
 import { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
+import { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
 
 /** Every element class this package defines; each has its tag name as `elementName`. */
 const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: string })[] = [
@@ -20,6 +21,7 @@ const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: str
   PaneElement,
   TileLayerElement,
   WMSTileLayerElement,
+  WMSWorkerLayerElement,
   ImageOverlayElement,
   VideoOverlayElement,
   SVGOverlayElement,

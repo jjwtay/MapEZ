@@ -38,6 +38,7 @@
     "@wms-ts/parser": "^0.2.0",
     "@wms-ts/request": "^0.2.0",
     "@wms-ts/wms130": "^0.2.0",
+    "@wms-ts/worker": "file:../../vendor/wms-ts-worker-0.0.0.tgz",
     "@xmlez/adapter": "^0.14.0",
     "@xmlez/adapter-domparser": "^0.14.0",
     "leaflet": "2.0.0-beta.6"

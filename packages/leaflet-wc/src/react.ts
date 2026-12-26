@@ -29,6 +29,7 @@ import type { TileLayerElement } from "./elements/tile-layer-element.js";
 import type { TooltipElement } from "./elements/tooltip-element.js";
 import type { VideoOverlayElement } from "./elements/video-overlay-element.js";
 import type { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
+import type { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
 import type { LayerElementEventMap } from "./internal/pointer-events.js";
 
 /**
@@ -96,6 +97,8 @@ export interface LeafletElements {
   "leaflet-tile-layer": LeafletElementProps<TileLayerElement>;
   /** The props of {@link WMSTileLayerElement}. */
   "leaflet-wms-tile-layer": LeafletElementProps<WMSTileLayerElement>;
+  /** The props of {@link WMSWorkerLayerElement}. */
+  "leaflet-wms-worker-layer": LeafletElementProps<WMSWorkerLayerElement>;
   /** The props of {@link ImageOverlayElement}. */
   "leaflet-image-overlay": LeafletElementProps<ImageOverlayElement>;
   /** The props of {@link VideoOverlayElement}. */

@@ -4,6 +4,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
+      "@mapez/demo-reports-plugin": fileURLToPath(
+        new URL("./packages/demo-reports-plugin/src/index.ts", import.meta.url),
+      ),
       "@mapez/mapi": fileURLToPath(new URL("./packages/mapi/src/index.ts", import.meta.url)),
     },
   },

@@ -13,6 +13,7 @@ describe("the types of the tags in React", () => {
       | "leaflet-pane"
       | "leaflet-tile-layer"
       | "leaflet-wms-tile-layer"
+      | "leaflet-wms-worker-layer"
       | "leaflet-image-overlay"
       | "leaflet-video-overlay"
       | "leaflet-svg-overlay"

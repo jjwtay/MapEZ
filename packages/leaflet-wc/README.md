@@ -103,23 +103,24 @@ defineLeafletElements();
 
 Each element class follows Leaflet's class hierarchy:
 
-| Element                    | Class                 | Leaflet class  | Extends               | Needs                               |
-| -------------------------- | --------------------- | -------------- | --------------------- | ----------------------------------- |
-| `<leaflet-map>`            | `MapElement`          | `Map`          | `LeafletElement`      | a size                              |
-| `<leaflet-pane>`           | `PaneElement`         | a map pane     | `HTMLElement`         |                                     |
-| `<leaflet-tile-layer>`     | `TileLayerElement`    | `TileLayer`    | `GridLayerElement`    | `url`                               |
-| `<leaflet-wms-tile-layer>` | `WMSTileLayerElement` | `WMSTileLayer` | `TileLayerElement`    | `url`                               |
-| `<leaflet-image-overlay>`  | `ImageOverlayElement` | `ImageOverlay` | `LayerElement`        | `url`, `bounds`                     |
-| `<leaflet-video-overlay>`  | `VideoOverlayElement` | `VideoOverlay` | `ImageOverlayElement` | `url` or `<video>`, `bounds`        |
-| `<leaflet-svg-overlay>`    | `SVGOverlayElement`   | `SVGOverlay`   | `ImageOverlayElement` | a child `<svg>`, `bounds`           |
-| `<leaflet-marker>`         | `MarkerElement`       | `Marker`       | `LayerElement`        | `latlng`                            |
-| `<leaflet-polyline>`       | `PolylineElement`     | `Polyline`     | `PathElement`         | `latlngs`                           |
-| `<leaflet-polygon>`        | `PolygonElement`      | `Polygon`      | `PolylineElement`     | `latlngs`                           |
-| `<leaflet-rectangle>`      | `RectangleElement`    | `Rectangle`    | `PolygonElement`      | `bounds`                            |
-| `<leaflet-circle-marker>`  | `CircleMarkerElement` | `CircleMarker` | `PathElement`         | `latlng`                            |
-| `<leaflet-circle>`         | `CircleElement`       | `Circle`       | `CircleMarkerElement` | `latlng`                            |
-| `<leaflet-popup>`          | `PopupElement`        | `Popup`        | `DivOverlayElement`   | a layer element parent, or `latlng` |
-| `<leaflet-tooltip>`        | `TooltipElement`      | `Tooltip`      | `DivOverlayElement`   | a layer element parent, or `latlng` |
+| Element                      | Class                   | Leaflet class  | Extends               | Needs                               |
+| ---------------------------- | ----------------------- | -------------- | --------------------- | ----------------------------------- |
+| `<leaflet-map>`              | `MapElement`            | `Map`          | `LeafletElement`      | a size                              |
+| `<leaflet-pane>`             | `PaneElement`           | a map pane     | `HTMLElement`         |                                     |
+| `<leaflet-tile-layer>`       | `TileLayerElement`      | `TileLayer`    | `GridLayerElement`    | `url`                               |
+| `<leaflet-wms-tile-layer>`   | `WMSTileLayerElement`   | `WMSTileLayer` | `TileLayerElement`    | `url`                               |
+| `<leaflet-wms-worker-layer>` | `WMSWorkerLayerElement` | `GridLayer`    | `GridLayerElement`    | `client`, `layers`                  |
+| `<leaflet-image-overlay>`    | `ImageOverlayElement`   | `ImageOverlay` | `LayerElement`        | `url`, `bounds`                     |
+| `<leaflet-video-overlay>`    | `VideoOverlayElement`   | `VideoOverlay` | `ImageOverlayElement` | `url` or `<video>`, `bounds`        |
+| `<leaflet-svg-overlay>`      | `SVGOverlayElement`     | `SVGOverlay`   | `ImageOverlayElement` | a child `<svg>`, `bounds`           |
+| `<leaflet-marker>`           | `MarkerElement`         | `Marker`       | `LayerElement`        | `latlng`                            |
+| `<leaflet-polyline>`         | `PolylineElement`       | `Polyline`     | `PathElement`         | `latlngs`                           |
+| `<leaflet-polygon>`          | `PolygonElement`        | `Polygon`      | `PolylineElement`     | `latlngs`                           |
+| `<leaflet-rectangle>`        | `RectangleElement`      | `Rectangle`    | `PolygonElement`      | `bounds`                            |
+| `<leaflet-circle-marker>`    | `CircleMarkerElement`   | `CircleMarker` | `PathElement`         | `latlng`                            |
+| `<leaflet-circle>`           | `CircleElement`         | `Circle`       | `CircleMarkerElement` | `latlng`                            |
+| `<leaflet-popup>`            | `PopupElement`          | `Popup`        | `DivOverlayElement`   | a layer element parent, or `latlng` |
+| `<leaflet-tooltip>`          | `TooltipElement`        | `Tooltip`      | `DivOverlayElement`   | a layer element parent, or `latlng` |
 
 `LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement` and `DivOverlayElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path` and `DivOverlay`. An element without what it needs adds nothing until it gets it.
 
@@ -165,6 +166,7 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | map                  | `center`, `zoom` (no animation), `min-zoom`, `max-zoom`, `max-bounds`, interaction handlers (`dragging`, `scroll-wheel-zoom`, …), `zoom-control`, `attribution-control`, and options Leaflet reads on use (`zoom-snap`, `zoom-delta`, `inertia`, …) |
 | grid and tile layers | `url`, `opacity`, `z-index`                                                                                                                                                                                                                         |
 | WMS tile layer       | WMS parameters (`layers`, `styles`, `format`, `transparent`, `version`, …) and `params`                                                                                                                                                             |
+| WMS worker layer     | `layers`, `styles`                                                                                                                                                                                                                                  |
 | image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
 | video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
 | marker               | `latlng`, `opacity`, `z-index-offset`, `rotation`, `icon`, `leaflet-draggable`                                                                                                                                                                      |
@@ -286,6 +288,8 @@ npm run demo
 or from the repository root with `npm run demo -w @mapez/leaflet-wc`. `npm run demo:build` builds it into `demo/dist`. It loads tiles and imagery from OpenStreetMap, OpenTopoMap, NASA GIBS and Mapbox, so it needs a network connection.
 
 A second page, `wms.html`, browses a Web Map Service. It lists the layers of a server, draws one with `<leaflet-wms-tile-layer>`, and shows what is at a click. [wms-ts](https://github.com/jjwtay/wms-ts) reads the server and builds the requests; it is a dependency of the demo only. The server has to allow requests from other origins, support WMS 1.3.0, and give feature info in GML.
+
+A third page, `reports.html`, is a proof of concept of `<leaflet-wms-worker-layer>`, whose tiles are drawn in a web worker by [`@wms-ts/worker`](https://github.com/jjwtay/wms-ts/pull/55). A right click on the map adds a report, and a click on one shows its data. The layer comes from the temporary package `@mapez/demo-reports-plugin`. `@wms-ts/worker` is not published yet, so `vendor/` has a copy.
 
 ## Not yet covered
 

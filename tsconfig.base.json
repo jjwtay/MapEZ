@@ -19,6 +19,7 @@
     "sourceMap": true,
     "types": [],
     "paths": {
+      "@mapez/demo-reports-plugin": ["./packages/demo-reports-plugin/src/index.ts"],
       "@mapez/mapi": ["./packages/mapi/src/index.ts"]
     }
   }

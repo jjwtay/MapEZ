@@ -1,0 +1,21 @@
+leaflet-map dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.6rem;
+  margin: 0;
+}
+
+leaflet-map dt {
+  color: #495057;
+}
+
+leaflet-map dd {
+  margin: 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.3rem;
+}
