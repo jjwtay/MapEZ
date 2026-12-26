@@ -176,6 +176,8 @@ Any other change replaces the Leaflet object, once per task however many options
 
 The map's `center` and `zoom` and a marker's `latlng` read the Leaflet object's current state, so they stay right as the user pans, zooms and drags. When the element replaces the object, or is removed and added back, the new object starts from that state.
 
+A new `crs` keeps the view of the map. If the center is not on the map of the new CRS, such as Europe on a map of the Arctic, the map moves to the middle of the bounds of the CRS.
+
 ## Leaflet objects and events
 
 Each element's `leaflet` property is its Leaflet object (`L.Map`, `L.TileLayer`, …) while it is in a map, or `undefined`. A pane's is its pane element.
