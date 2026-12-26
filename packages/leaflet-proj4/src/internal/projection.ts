@@ -5,6 +5,13 @@ import type { ProjectedBounds } from "../types.js";
 /** How often the way to the edge of the map is halved, to find where it is. */
 const HALVINGS = 40;
 
+/**
+ * How far from the middle a point can be at most, in sizes of the map. The other pole of a polar
+ * projection is at 10^23 meters, where adding one to the number of a tile gives the same number:
+ * Leaflet would count tiles forever.
+ */
+const FARTHEST = 100_000;
+
 /** Two numbers: a place in degrees, longitude first, or a point of the projection. */
 type Pair = readonly [number, number];
 type Convert = (pair: [number, number]) => number[];
@@ -42,12 +49,23 @@ function convertNear(by: Convert, from: Pair, start: Pair, to: Pair): Pair {
   return last;
 }
 
+/** Brings a point that is too far away closer, in the same direction. */
+function within(limit: number, [midX, midY]: Pair, [x, y]: Pair): Pair {
+  const distance = Math.hypot(x - midX, y - midY);
+  if (distance <= limit) {
+    return [x, y];
+  }
+  const part = limit / distance;
+  return [midX + (x - midX) * part, midY + (y - midY) * part];
+}
+
 /** A projection of Leaflet that proj4 calculates. */
 export function projectionFor(
   { forward, inverse }: Converter,
   [[minX, minY], [maxX, maxY]]: ProjectedBounds,
 ): typeof CRS.projection {
   const middle: Pair = [(minX + maxX) / 2, (minY + maxY) / 2];
+  const limit = FARTHEST * Math.max(maxX - minX, maxY - minY);
   const middlePlace = convert(inverse, middle);
   if (!middlePlace) {
     throw new RangeError(`The middle of the bounds, ${middle.join(", ")}, is not on the earth`);
@@ -55,7 +73,7 @@ export function projectionFor(
   return {
     bounds: new Bounds([minX, minY], [maxX, maxY]),
     project({ lat, lng }) {
-      const [x, y] = convertNear(forward, middlePlace, middle, [lng, lat]);
+      const [x, y] = within(limit, middle, convertNear(forward, middlePlace, middle, [lng, lat]));
       return new Point(x, y);
     },
     unproject({ x, y }) {
