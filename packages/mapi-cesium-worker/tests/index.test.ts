@@ -11,6 +11,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   CesiumWorkerMapi,
   getCesiumWorkerViewport,
+  type CesiumWorkerMapiOptions,
   type CesiumWorkerViewerLike,
   type CesiumWorkerViewport,
 } from "../src/index.js";
@@ -72,7 +73,7 @@ describe("CesiumWorkerMapi", () => {
 
   it("is constructed from a serializable viewport", () => {
     expectTypeOf<ConstructorParameters<typeof CesiumWorkerMapi>>().toEqualTypeOf<
-      [CesiumWorkerViewport]
+      [viewport: CesiumWorkerViewport, options?: CesiumWorkerMapiOptions | undefined]
     >();
     const viewport = cameraAbove();
     expect(structuredClone(viewport)).toStrictEqual(viewport);

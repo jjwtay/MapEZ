@@ -1,14 +1,14 @@
 # @mapez/mapi-cesium-worker
 
-A `Mapi` implementation that reproduces a [CesiumJS](https://cesium.com/platform/cesiumjs/) camera's projection without a `Viewer`, `Scene` or WebGL, so it can run in a web worker. It builds a Cesium `PerspectiveFrustum` and view matrix from plain viewport data that you send from the main thread.
+A `Mapi` implementation that reproduces a [CesiumJS](https://cesium.com/platform/cesiumjs/) camera's projection without a `Viewer`, `Scene` or WebGL, so it can run in a web worker. It has the maths of the camera itself, and needs only plain viewport data that you send from the main thread. It does not load Cesium, so the worker stays small.
 
 ## Install
 
 ```sh
-npm install @mapez/mapi-cesium-worker cesium
+npm install @mapez/mapi-cesium-worker
 ```
 
-`cesium` (1.121 or later) is a peer dependency.
+It has no dependency on `cesium`. The viewer on your page should use Cesium 1.121 or later.
 
 ## Usage
 
@@ -45,6 +45,35 @@ self.onmessage = (event: MessageEvent<CesiumWorkerViewport>) => {
 
 `postRender` fires every frame. To send less, post only when `viewer.camera.changed` fires (with a small `percentageChanged`) or the canvas resizes.
 
+## Many points
+
+Finding where a point is in the world is the slow part, and does not depend on the camera. For many points, do it once with `preparePoints`, and project them all with `projectPoints` for each new camera:
+
+```ts
+import { CesiumWorkerMapi, preparePoints } from "@mapez/mapi-cesium-worker";
+
+// Longitude, latitude and altitude, one point after another.
+const points = preparePoints([-0.1278, 51.5074, 0, 86.925, 27.9881, 8848]);
+const pixels = new Float32Array((points.length / 3) * 2);
+
+mapi.projectPoints(points, pixels); // x, y, x, y
+```
+
+## The horizon, and behind the camera
+
+- `mapi.isBeyondHorizon({ lat, lng, alt })` tells whether the globe hides a position. Something high can be seen where the ground below it cannot. Terrain is not taken into account.
+- `mapi.depthOf({ lat, lng, alt })` is the distance in front of the camera in metres, and negative behind it. Use it to find where to cut a shape that is partly behind the camera.
+
+## Another ellipsoid
+
+Positions are placed on WGS 84. For another globe, give its radii, both to the mapi and to `preparePoints`:
+
+```ts
+const options = { ellipsoid: { x: 1_737_400, y: 1_737_400, z: 1_737_400 } }; // the moon
+const mapi = new CesiumWorkerMapi(viewport, options);
+const points = preparePoints(lngLatAlts, options);
+```
+
 ## Viewport
 
 `CesiumWorkerViewport` is plain data, so it survives `postMessage`. You can also build one yourself:
@@ -58,7 +87,7 @@ self.onmessage = (event: MessageEvent<CesiumWorkerViewport>) => {
 ## Behaviour
 
 - Only 3D scene mode with a perspective camera is supported. `getCesiumWorkerViewport` throws for an orthographic frustum.
-- Positions are placed on the default ellipsoid (WGS 84 unless changed). `alt` is the height in metres above it, defaulting to 0.
-- Positions behind the camera give `NaN` coordinates. Positions on the far side of the globe are still projected.
-- It uses the same camera maths as Cesium (`Matrix4.computeView` and `PerspectiveFrustum`), so results should equal `CesiumMapi` from `@mapez/mapi-cesium` for the same camera, in CSS pixels relative to the canvas. Frustum `xOffset` and `yOffset` are not carried in the viewport and are ignored.
+- Positions are placed on WGS 84, or on the `ellipsoid` of the options. A change of `Ellipsoid.default` in Cesium has no effect here. `alt` is the height in metres above it, defaulting to 0.
+- Positions behind the camera give `NaN` coordinates. Positions on the far side of the globe are still projected; `isBeyondHorizon` tells them apart.
+- Its results are tested against those of Cesium, so they should equal `CesiumMapi` from `@mapez/mapi-cesium` for the same camera, in CSS pixels relative to the canvas. Frustum `xOffset` and `yOffset` are not carried in the viewport and are ignored.
 - The constructor and `setViewport` throw a `RangeError` for an invalid viewport. A failed `setViewport` keeps the previous viewport.
