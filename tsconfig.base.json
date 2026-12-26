@@ -19,7 +19,8 @@
     "sourceMap": true,
     "types": [],
     "paths": {
-      "@mapez/mapi": ["./packages/mapi/src/index.ts"]
+      "@mapez/mapi": ["./packages/mapi/src/index.ts"],
+      "@mapez/mapi-cesium-worker": ["./packages/mapi-cesium-worker/src/index.ts"]
     }
   }
 }

@@ -55,6 +55,10 @@ mapi.projectPoints(points, pixels); // for each new viewport
 
 `CesiumWorkerMapi` implements `Mapi`, so code written against the interface runs unchanged in the worker.
 
+## 3. Show an image from the worker
+
+When the worker draws an image instead of sending points, [`@mapez/cesium-overlay`](/packages/cesium-overlay) can show it over the viewer. It sends the camera when it is needed, so you do not have to listen to `postRender`.
+
 ## Limitations
 
 - Only 3D scene mode with a perspective camera is supported. `getCesiumWorkerViewport` throws for an orthographic frustum.
