@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/app/src/style.css" />
+    <title>A WMS and WFS server in the browser</title>
+  </head>
+  <body>
+    <aside>
+      <h1>A map server in this tab</h1>
+      <p>
+        A web worker stores the provinces and cities of the world. <b>WMS</b> draws them on the map,
+        and <b>WFS</b> finds and edits them. Your edits are saved in this browser.
+      </p>
+      <output id="status" role="status">Loading 4,596 provinces and 7,342 cities…</output>
+
+      <section>
+        <h2>Edit</h2>
+        <div class="buttons">
+          <button id="add-city" type="button" aria-pressed="false">Add a city</button>
+          <button id="add-area" type="button" aria-pressed="false">Draw an area</button>
+          <button id="finish" type="button" hidden>Finish the area</button>
+        </div>
+        <p id="hint" class="hint"></p>
+        <form id="form" hidden>
+          <label>Name <input id="name" autocomplete="off" /></label>
+          <label>Country <input id="country" autocomplete="off" /></label>
+          <label id="people-field"
+            >People <input id="people" type="number" min="0" step="1"
+          /></label>
+          <label id="kind-field">Kind <input id="kind" autocomplete="off" /></label>
+          <label id="shared-field" class="check"
+            ><input id="shared" type="checkbox" checked /> Move the borders of neighbours too</label
+          >
+          <div class="buttons">
+            <button>Save</button>
+            <button id="delete" type="button">Delete</button>
+            <button id="close" type="button">Close</button>
+          </div>
+        </form>
+      </section>
+
+      <section>
+        <h2>Cities</h2>
+        <input
+          id="search"
+          type="search"
+          placeholder="Search all, such as New"
+          aria-label="Name of a city begins with"
+        />
+        <p id="count" class="hint"></p>
+        <table>
+          <tbody id="cities"></tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>What the worker was asked</h2>
+        <ol id="log"></ol>
+        <button id="reset" type="button">Undo all edits</button>
+      </section>
+    </aside>
+
+    <leaflet-map id="map" center="52.2, 6" zoom="7" min-zoom="2" max-zoom="14">
+      <leaflet-pane name="base">
+        <leaflet-tile-layer
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          max-zoom="19"
+          no-wrap
+          attribution="&copy; OpenStreetMap contributors"
+        ></leaflet-tile-layer>
+      </leaflet-pane>
+      <leaflet-pane name="features">
+        <leaflet-wms-worker-layer
+          id="tiles"
+          layers="provinces,cities"
+          no-wrap
+          attribution="Made with Natural Earth"
+        ></leaflet-wms-worker-layer>
+      </leaflet-pane>
+      <leaflet-pane id="editing" name="editing"></leaflet-pane>
+    </leaflet-map>
+    <script type="module" src="/app/src/main.ts"></script>
+  </body>
+</html>

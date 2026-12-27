@@ -1,0 +1,14 @@
+{
+  "name": "@mapez/demo-wfs-editing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A demo: provinces and cities that a web worker stores, draws with WMS and edits with WFS, on a map of @mapez/leaflet-wc.",
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/data.mjs",
+    "demo": "vite --port 5175 --strictPort",
+    "demo:build": "vite build",
+    "demo:check": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  }
+}
