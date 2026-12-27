@@ -6,9 +6,19 @@
   "type": "module",
   "scripts": {
     "data": "node scripts/data.mjs",
+    "data:districts": "node scripts/districts.mjs",
     "demo": "vite --port 5175 --strictPort",
     "demo:build": "vite build",
     "demo:check": "tsc -p tsconfig.json",
     "test": "vitest run"
+  },
+  "devDependencies": {
+    "@map-worker/core": "^0.3.0",
+    "@map-worker/features": "^0.3.0",
+    "@map-worker/wfs": "^0.3.0",
+    "@map-worker/wms": "^0.3.0",
+    "@mapez/demo-polygons-plugin": "0.0.0",
+    "@mapez/leaflet-wc": "^0.1.0",
+    "leaflet": "2.0.0-beta.6"
   }
 }

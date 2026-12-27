@@ -30,6 +30,9 @@ defineLeafletElements();
 
 const mapElement = byId("map", MapElement);
 const tiles = byId("tiles", WMSWorkerLayerElement);
+const districts = byId("districts", WMSWorkerLayerElement);
+const showDistricts = byId("show-districts", HTMLInputElement);
+const districtsHint = byId("districts-hint", HTMLElement);
 const editing = byId("editing", PaneElement);
 const status = byId("status", HTMLOutputElement);
 const hint = byId("hint", HTMLElement);
@@ -194,6 +197,65 @@ async function select(latLng: LatLng): Promise<void> {
   setSelected(await find(typeName, content?.features[0]?.id));
 }
 
+/** A client for a layer on the map, whose requests are in the list. */
+function clientFor(layers: string): NonNullable<WMSWorkerLayerElement["client"]> {
+  const { maps } = server;
+  const count = log.tiles(layers);
+  // The layer only asks for bitmaps, which the overloads of `getMap` cannot say here.
+  const getMap = ((options: Parameters<WmsClient["getMap"]>[0]) => {
+    const answer = maps.getMap(options);
+    count(answer);
+    return answer;
+  }) as WmsClient["getMap"];
+  return { getMap, on: (type, listener) => maps.on(type, listener) };
+}
+
+let districtsLoaded: Promise<string> | undefined;
+/** Loads the districts the first time. @returns What there is of them. */
+async function loadDistricts(): Promise<string> {
+  const start = performance.now();
+  const stats = await (await server.addDistricts())();
+  const seconds = ((performance.now() - start) / 1000).toFixed(1);
+  const [polygons, points] = [stats.polygons.toLocaleString(), stats.points.toLocaleString()];
+  return `${polygons} polygons with ${points} points, loaded in ${seconds} s. Click on one to see its name.`;
+}
+
+async function toggleDistricts(): Promise<void> {
+  if (!showDistricts.checked) {
+    districts.client = undefined;
+    return;
+  }
+  districtsHint.textContent = "Loading 107 MB…";
+  try {
+    districtsLoaded ??= loadDistricts();
+    districtsHint.textContent = await districtsLoaded;
+    // It can have been switched off while it was loading.
+    districts.client = showDistricts.checked ? clientFor("districts") : undefined;
+  } catch (error) {
+    districtsLoaded = undefined;
+    showDistricts.checked = false;
+    districtsHint.textContent = "The districts could not be loaded.";
+    throw error;
+  }
+}
+
+/** Says the name of the district at a click, when they are shown. */
+async function nameDistrict(latLng: LatLng): Promise<void> {
+  const at = districts.mapAt(latLng);
+  if (at) {
+    const { answers } = await log.time(
+      "WMS",
+      "getFeatureInfo: districts",
+      server.maps.getFeatureInfo({ ...at, infoFormat: "application/json" }),
+    );
+    // The plugin of the districts gives this for JSON.
+    const content = answers[0]?.content as { readonly name: string } | undefined;
+    districtsHint.textContent = content
+      ? `District: ${content.name}`
+      : "There is no district here.";
+  }
+}
+
 async function insertCity({ lng, lat }: LatLng): Promise<void> {
   const [id] = await edit("1 inserted", {
     insert: [
@@ -235,7 +297,7 @@ function onClick(latLng: LatLng): void {
     draft = [...draft, [latLng.lng, latLng.lat]];
     showEditing();
   } else {
-    run(() => select(latLng));
+    run(() => Promise.all([select(latLng), nameDistrict(latLng)]));
   }
 }
 
@@ -308,6 +370,7 @@ function listen(): void {
     void showCities();
   });
   server.client.on("outdated", () => void showCities());
+  showDistricts.addEventListener("change", () => run(toggleDistricts));
   search.addEventListener("input", () => void showCities());
   addCity.addEventListener("click", () => setAdding(isAddingCity ? undefined : "city"));
   addArea.addEventListener("click", () => setAdding(draft ? undefined : "area"));
@@ -351,14 +414,9 @@ function listen(): void {
 try {
   const start = performance.now();
   server = await startMapServer(fail);
-  const { maps } = server;
-  // The layer only asks for bitmaps, which the overloads of `getMap` cannot say here.
-  const getMap = ((options: Parameters<WmsClient["getMap"]>[0]) => {
-    const answer = maps.getMap(options);
-    log.image(answer);
-    return answer;
-  }) as WmsClient["getMap"];
-  tiles.client = { getMap, on: (type, listener) => maps.on(type, listener) };
+  // A browser can bring back what was chosen before a reload.
+  showDistricts.checked = false;
+  tiles.client = clientFor("provinces and cities");
   listen();
   showHint();
   await showCities();

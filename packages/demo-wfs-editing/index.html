@@ -42,6 +42,16 @@
       </section>
 
       <section>
+        <h2>A lot of data</h2>
+        <label class="check"
+          ><input id="show-districts" type="checkbox" /> Show 65,389 district polygons too</label
+        >
+        <p id="districts-hint" class="hint">
+          This loads <b>107 MB</b>. The worker draws all of their 13 million points in full detail.
+        </p>
+      </section>
+
+      <section>
         <h2>Cities</h2>
         <input
           id="search"
@@ -70,6 +80,14 @@
           no-wrap
           attribution="&copy; OpenStreetMap contributors"
         ></leaflet-tile-layer>
+      </leaflet-pane>
+      <leaflet-pane name="districts">
+        <leaflet-wms-worker-layer
+          id="districts"
+          layers="districts"
+          no-wrap
+          attribution="Districts &copy; geoBoundaries"
+        ></leaflet-wms-worker-layer>
       </leaflet-pane>
       <leaflet-pane name="features">
         <leaflet-wms-worker-layer

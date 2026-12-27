@@ -3,10 +3,6 @@ const LENGTH = 14;
 
 export class RequestLog {
   readonly #list: HTMLElement;
-  /** The images that are being drawn, which are shown as one line. */
-  #images = 0;
-  #pending = 0;
-  #since = 0;
 
   constructor(list: HTMLElement) {
     this.#list = list;
@@ -30,24 +26,29 @@ export class RequestLog {
     return result;
   }
 
-  /** Counts an image, and shows a line when there are no more to wait for. */
-  image(answer: Promise<unknown>): void {
-    if (this.#pending === 0) {
-      this.#images = 0;
-      this.#since = performance.now();
-    }
-    this.#images += 1;
-    this.#pending += 1;
+  /** Gives what counts the tiles of a layer. It adds a line when there are no more to wait for. */
+  tiles(layers: string): (answer: Promise<unknown>) => void {
+    let count = 0;
+    let pending = 0;
+    let since = 0;
     const end = (): void => {
-      this.#pending -= 1;
-      if (this.#pending === 0) {
-        const duration = Math.round(performance.now() - this.#since);
+      pending -= 1;
+      if (pending === 0) {
+        const duration = Math.round(performance.now() - since);
         this.add(
           "WMS",
-          `getMap: ${this.#images} ${this.#images === 1 ? "tile" : "tiles"}, ${duration} ms`,
+          `getMap: ${count} ${count === 1 ? "tile" : "tiles"} of ${layers}, ${duration} ms`,
         );
       }
     };
-    answer.then(end, end);
+    return (answer) => {
+      if (pending === 0) {
+        count = 0;
+        since = performance.now();
+      }
+      count += 1;
+      pending += 1;
+      answer.then(end, end);
+    };
   }
 }

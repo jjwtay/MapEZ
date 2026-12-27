@@ -6,13 +6,13 @@
     "types": ["vite/client"],
     "paths": {
       "@mapez/leaflet-wc": ["../leaflet-wc/src/index.ts"],
-      "@map-worker/core": ["../../../map-worker/packages/core/dist/index.d.ts"],
-      "@map-worker/core/plugin": ["../../../map-worker/packages/core/dist/plugin.d.ts"],
-      "@map-worker/core/protocol": ["../../../map-worker/packages/core/dist/protocol.d.ts"],
-      "@map-worker/features": ["../../../map-worker/packages/features/dist/index.d.ts"],
-      "@map-worker/features/plugin": ["../../../map-worker/packages/features/dist/plugin.d.ts"],
-      "@map-worker/wfs": ["../../../map-worker/packages/wfs/dist/index.d.ts"],
-      "@map-worker/wms": ["../../../map-worker/packages/wms/dist/index.d.ts"]
+      "@mapez/demo-polygons-plugin": ["../demo-polygons-plugin/src/index.ts"],
+      "@mapez/mapi-proj4": ["../mapi-proj4/src/index.ts"],
+      "@mapez/mapi": ["../mapi/src/index.ts"],
+      "@map-worker/core": ["./node_modules/@map-worker/core/dist/index.d.ts"],
+      "@map-worker/core/plugin": ["./node_modules/@map-worker/core/dist/plugin.d.ts"],
+      "@map-worker/core/protocol": ["./node_modules/@map-worker/core/dist/protocol.d.ts"],
+      "@map-worker/wms": ["./node_modules/@map-worker/wms/dist/index.d.ts"]
     }
   },
   "include": ["app"]

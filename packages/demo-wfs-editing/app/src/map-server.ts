@@ -1,8 +1,9 @@
-/** The server in the web worker: one store of features, with WMS and WFS on it. */
+/** The server in the web worker: features with WMS and WFS on them, and districts with only WMS. */
 import { MapWorker } from "@map-worker/core";
 import { deleteSavedFeatures, features } from "@map-worker/features";
 import { wfs, type WfsClient } from "@map-worker/wfs";
 import { wms, type WmsClient } from "@map-worker/wms";
+import type { PolygonsContract, PolygonStats } from "@mapez/demo-polygons-plugin";
 
 /** What the edits are saved under in this browser. */
 const persist = "mapez-wfs-editing";
@@ -11,6 +12,8 @@ const dataUrl = (name: string): URL => new URL(`./data/${name}.geojson`, documen
 export interface MapServer {
   readonly maps: WmsClient;
   readonly client: WfsClient;
+  /** Loads the districts of the world, 107 MB, and adds them to WMS as the layer `districts`. */
+  readonly addDistricts: () => Promise<() => Promise<PolygonStats>>;
   /** Deletes what was saved. The server is gone then, so the page has to be loaded again. */
   readonly reset: () => Promise<void>;
 }
@@ -53,6 +56,18 @@ export async function startMapServer(onError: (error: unknown) => void): Promise
   return {
     maps,
     client,
+    async addDistricts() {
+      const districts = await worker.addPlugin<PolygonsContract>({
+        url: import.meta.env.VITE_POLYGONS_PLUGIN,
+        options: {
+          name: "districts",
+          source: new URL("./data/districts.bin", document.baseURI).href,
+          projections: { "EPSG:3857": "EPSG:3857" },
+        },
+      });
+      await maps.addLayers(districts);
+      return () => districts.request({ type: "polygons:stats" });
+    },
     async reset() {
       // Only then nobody has the features any more.
       await world.remove();
