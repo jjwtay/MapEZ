@@ -342,7 +342,7 @@ async function showCities(): Promise<void> {
   try {
     const [{ features }, count] = await log.time(
       "WFS",
-      text === "" ? "getFeature: cities on the map" : `getFeature: cities like ${text}%`,
+      text === "" ? "getFeature: cities in this area" : `getFeature: cities like ${text}%`,
       Promise.all([
         server.client.getFeature({
           ...which,
@@ -354,7 +354,7 @@ async function showCities(): Promise<void> {
       ]),
     );
     byId("cities", HTMLElement).replaceChildren(...features.map(cityRow));
-    const where = text === "" ? "on the map" : "in the world";
+    const where = text === "" ? "in this area" : "in the world";
     byId("count", HTMLElement).textContent = `${count.toLocaleString()} ${where}, largest first`;
   } catch (error) {
     if (!signal.aborted) {

@@ -7,6 +7,8 @@ import type { PolygonsContract, PolygonStats } from "@mapez/demo-polygons-plugin
 
 /** What the edits are saved under in this browser. */
 const persist = "mapez-wfs-editing";
+/** The scale from which all cities are drawn, and not only the large ones: that of zoom 5. */
+const ALL_CITIES = 20_000_000;
 const dataUrl = (name: string): URL => new URL(`./data/${name}.geojson`, document.baseURI);
 
 export interface MapServer {
@@ -45,6 +47,12 @@ export async function startMapServer(onError: (error: unknown) => void): Promise
             { name: "people", type: "integer" },
           ],
           style: { fill: "#e76f51", stroke: "white", strokeWidth: 1.5, pointRadius: 5 },
+          // All 7,342 would cover the map of the world. WFS still finds each of them.
+          rules: [
+            { filter: { op: ">", field: "people", value: 5_000_000 }, style: { pointRadius: 8 } },
+            { filter: { op: ">", field: "people", value: 1_000_000 } },
+            { maxScaleDenominator: ALL_CITIES },
+          ],
         },
       ],
     }),

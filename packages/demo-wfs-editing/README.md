@@ -29,6 +29,8 @@ It runs on <http://localhost:5175>, so it can run beside the other demos.
   transaction. Only the tiles in that area are drawn again. Zoom in when there are no handles.
 - **Add a city with many people.** It is on the map and in the list at once.
 - **Draw an area,** change its name, and load the page again. It is still there.
+- **Zoom out.** Only the 500 cities with more than a million people are left, the largest with larger dots. The list
+  still has all of them, since it comes from WFS. All are drawn from zoom 5 on.
 - **Show the districts,** and keep editing on top of them. A click also tells the name of the district.
 - **Search for a city.** That looks through all of them, not only those on the map.
 
