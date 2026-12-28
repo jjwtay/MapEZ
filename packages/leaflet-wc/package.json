@@ -34,6 +34,8 @@
   },
   "devDependencies": {
     "@gml-ts/parser": "^0.4.0",
+    "@map-worker/core": "^0.9.0",
+    "@map-worker/wms": "^0.9.0",
     "@wms-ts/feature-info": "^0.2.0",
     "@wms-ts/parser": "^0.2.0",
     "@wms-ts/request": "^0.2.0",
@@ -43,10 +45,14 @@
     "leaflet": "2.0.0-beta.6"
   },
   "peerDependencies": {
+    "@map-worker/wms": "^0.9.0",
     "@types/react": "^19.0.0",
     "leaflet": "^2.0.0-beta.6"
   },
   "peerDependenciesMeta": {
+    "@map-worker/wms": {
+      "optional": true
+    },
     "@types/react": {
       "optional": true
     }

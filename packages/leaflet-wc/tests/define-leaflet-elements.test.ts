@@ -7,6 +7,7 @@ const TAGS = {
   "leaflet-pane": api.PaneElement,
   "leaflet-tile-layer": api.TileLayerElement,
   "leaflet-wms-tile-layer": api.WMSTileLayerElement,
+  "leaflet-wms-worker-layer": api.WMSWorkerLayerElement,
   "leaflet-image-overlay": api.ImageOverlayElement,
   "leaflet-video-overlay": api.VideoOverlayElement,
   "leaflet-svg-overlay": api.SVGOverlayElement,

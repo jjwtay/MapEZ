@@ -103,23 +103,24 @@ defineLeafletElements();
 
 Each element class follows Leaflet's class hierarchy:
 
-| Element                    | Class                 | Leaflet class  | Extends               | Needs                               |
-| -------------------------- | --------------------- | -------------- | --------------------- | ----------------------------------- |
-| `<leaflet-map>`            | `MapElement`          | `Map`          | `LeafletElement`      | a size                              |
-| `<leaflet-pane>`           | `PaneElement`         | a map pane     | `HTMLElement`         |                                     |
-| `<leaflet-tile-layer>`     | `TileLayerElement`    | `TileLayer`    | `GridLayerElement`    | `url`                               |
-| `<leaflet-wms-tile-layer>` | `WMSTileLayerElement` | `WMSTileLayer` | `TileLayerElement`    | `url`                               |
-| `<leaflet-image-overlay>`  | `ImageOverlayElement` | `ImageOverlay` | `LayerElement`        | `url`, `bounds`                     |
-| `<leaflet-video-overlay>`  | `VideoOverlayElement` | `VideoOverlay` | `ImageOverlayElement` | `url` or `<video>`, `bounds`        |
-| `<leaflet-svg-overlay>`    | `SVGOverlayElement`   | `SVGOverlay`   | `ImageOverlayElement` | a child `<svg>`, `bounds`           |
-| `<leaflet-marker>`         | `MarkerElement`       | `Marker`       | `LayerElement`        | `latlng`                            |
-| `<leaflet-polyline>`       | `PolylineElement`     | `Polyline`     | `PathElement`         | `latlngs`                           |
-| `<leaflet-polygon>`        | `PolygonElement`      | `Polygon`      | `PolylineElement`     | `latlngs`                           |
-| `<leaflet-rectangle>`      | `RectangleElement`    | `Rectangle`    | `PolygonElement`      | `bounds`                            |
-| `<leaflet-circle-marker>`  | `CircleMarkerElement` | `CircleMarker` | `PathElement`         | `latlng`                            |
-| `<leaflet-circle>`         | `CircleElement`       | `Circle`       | `CircleMarkerElement` | `latlng`                            |
-| `<leaflet-popup>`          | `PopupElement`        | `Popup`        | `DivOverlayElement`   | a layer element parent, or `latlng` |
-| `<leaflet-tooltip>`        | `TooltipElement`      | `Tooltip`      | `DivOverlayElement`   | a layer element parent, or `latlng` |
+| Element                      | Class                   | Leaflet class  | Extends               | Needs                               |
+| ---------------------------- | ----------------------- | -------------- | --------------------- | ----------------------------------- |
+| `<leaflet-map>`              | `MapElement`            | `Map`          | `LeafletElement`      | a size                              |
+| `<leaflet-pane>`             | `PaneElement`           | a map pane     | `HTMLElement`         |                                     |
+| `<leaflet-tile-layer>`       | `TileLayerElement`      | `TileLayer`    | `GridLayerElement`    | `url`                               |
+| `<leaflet-wms-tile-layer>`   | `WMSTileLayerElement`   | `WMSTileLayer` | `TileLayerElement`    | `url`                               |
+| `<leaflet-wms-worker-layer>` | `WMSWorkerLayerElement` | `GridLayer`    | `GridLayerElement`    | `client`, `layers`                  |
+| `<leaflet-image-overlay>`    | `ImageOverlayElement`   | `ImageOverlay` | `LayerElement`        | `url`, `bounds`                     |
+| `<leaflet-video-overlay>`    | `VideoOverlayElement`   | `VideoOverlay` | `ImageOverlayElement` | `url` or `<video>`, `bounds`        |
+| `<leaflet-svg-overlay>`      | `SVGOverlayElement`     | `SVGOverlay`   | `ImageOverlayElement` | a child `<svg>`, `bounds`           |
+| `<leaflet-marker>`           | `MarkerElement`         | `Marker`       | `LayerElement`        | `latlng`                            |
+| `<leaflet-polyline>`         | `PolylineElement`       | `Polyline`     | `PathElement`         | `latlngs`                           |
+| `<leaflet-polygon>`          | `PolygonElement`        | `Polygon`      | `PolylineElement`     | `latlngs`                           |
+| `<leaflet-rectangle>`        | `RectangleElement`      | `Rectangle`    | `PolygonElement`      | `bounds`                            |
+| `<leaflet-circle-marker>`    | `CircleMarkerElement`   | `CircleMarker` | `PathElement`         | `latlng`                            |
+| `<leaflet-circle>`           | `CircleElement`         | `Circle`       | `CircleMarkerElement` | `latlng`                            |
+| `<leaflet-popup>`            | `PopupElement`          | `Popup`        | `DivOverlayElement`   | a layer element parent, or `latlng` |
+| `<leaflet-tooltip>`          | `TooltipElement`        | `Tooltip`      | `DivOverlayElement`   | a layer element parent, or `latlng` |
 
 `LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement` and `DivOverlayElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path` and `DivOverlay`. An element without what it needs adds nothing until it gets it.
 
@@ -165,6 +166,7 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | map                  | `center`, `zoom` (no animation), `min-zoom`, `max-zoom`, `max-bounds`, interaction handlers (`dragging`, `scroll-wheel-zoom`, …), `zoom-control`, `attribution-control`, and options Leaflet reads on use (`zoom-snap`, `zoom-delta`, `inertia`, …) |
 | grid and tile layers | `url`, `opacity`, `z-index`                                                                                                                                                                                                                         |
 | WMS tile layer       | WMS parameters (`layers`, `styles`, `format`, `transparent`, `version`, …) and `params`                                                                                                                                                             |
+| WMS worker layer     | `layers`, `styles`                                                                                                                                                                                                                                  |
 | image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
 | video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
 | marker               | `latlng`, `opacity`, `z-index-offset`, `rotation`, `icon`, `leaflet-draggable`                                                                                                                                                                      |
@@ -261,6 +263,44 @@ The content stays the element's own nodes, moved into the overlay while it exist
 The `open` attribute works like `<details open>`: set it, or the `open` property, to open the overlay, and remove it to close the overlay. When Leaflet opens or closes the overlay itself, such as on a click, with the close button, or when another popup auto-closes it, the element sets or removes `open` to match, so you can watch the attribute. An overlay keeps its `open` state when its layer or map is replaced, including when a change such as `permanent` replaces the overlay itself.
 
 Popups close others when they open, as in Leaflet; set `auto-close="false"` to keep several open.
+
+## Layers drawn in a web worker
+
+`<leaflet-wms-worker-layer>` shows what [`@map-worker/wms`](https://github.com/jjwtay/map-worker/tree/main/packages/wms) draws in a web worker, tile by tile, so that heavy layers don't block the page. It needs `@map-worker/core` and `@map-worker/wms`, which are only for this element:
+
+```sh
+npm install @map-worker/core @map-worker/wms
+```
+
+Give it the client of your worker as the property `client`, and the names of the layers:
+
+```ts
+import { MapWorker } from "@map-worker/core";
+import { wms } from "@map-worker/wms";
+
+const worker = new MapWorker();
+const reports = await worker.addPlugin({ url: "/plugins/reports.js" });
+const client = await worker.addProtocol(wms());
+await client.addLayers(reports);
+
+const layer = document.createElement("leaflet-wms-worker-layer");
+layer.layers = "reports";
+layer.client = client;
+document.querySelector("leaflet-pane").append(layer);
+```
+
+- **Updates:** when the worker says that images are outdated, the tiles in that area are drawn again. They show the old image until then.
+- **Sharing:** several elements can have the same client. Removing an element does not close the worker.
+- **Clicks:** the element gets no pointer events. Listen on the map, and ask the worker what is there:
+
+```ts
+map.leaflet.on("click", async ({ latlng }) => {
+  const at = layer.mapAt(latlng);
+  if (at) {
+    const { answers } = await client.getFeatureInfo({ ...at, infoFormat: "text/html" });
+  }
+});
+```
 
 ## Video and SVG overlays
 
