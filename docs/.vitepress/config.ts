@@ -12,11 +12,15 @@ const compileReact = (source: string): string =>
     },
   }).outputText;
 
+const base = "/MapEZ/";
+
 export default defineConfig({
   title: "MapEZ",
   description:
     "One interface for projecting geographic positions to pixels, whichever map you use.",
-  base: "/MapEZ/",
+  base,
+  // VitePress does not add the base to what is in the head.
+  head: [["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }]],
   cleanUrls: true,
   markdown: {
     config(md) {
@@ -50,6 +54,8 @@ export default defineConfig({
     },
   },
   themeConfig: {
+    logo: { light: "/logo-wordmark.svg", dark: "/logo-wordmark-dark.svg", alt: "MapEZ" },
+    siteTitle: false,
     nav: [
       { text: "Guide", link: "/guide/getting-started" },
       { text: "Packages", link: "/packages/mapi" },
