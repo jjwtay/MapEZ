@@ -1,4 +1,8 @@
-# MapEZ
+<h1 align="center">
+  <!-- One image with its own background, so it suits any theme: GitHub can pick <picture>
+       sources by the color scheme of the system, which can differ from the GitHub theme. -->
+  <img src="docs/public/logo-banner.svg" alt="MapEZ" height="120">
+</h1>
 
 **[Documentation](https://jjwtay.github.io/MapEZ/)**: guides, package pages and the API reference.
 
