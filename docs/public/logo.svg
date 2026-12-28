@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 64 64" role="img" aria-label="MapEZ">
+  <title>MapEZ</title>
+  <g>
+    <path fill="#22C55E" d="M4 21 18 14V55L4 61Z"/>
+    <path fill="#0EA5E9" d="M18 14 32 32V58L18 45Z"/>
+    <path fill="#38BDF8" d="M46 14 32 32V58L46 45Z"/>
+    <path fill="#16A34A" d="M60 21 46 14V55L60 61Z"/>
+    <path fill="none" stroke="#FEF08A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4.2" d="M8 49 18 39 32 49 46 39 56 49"/>
+    <path fill="#F43F5E" stroke="#fff" stroke-width="2" stroke-linejoin="round" d="M32 41C28 34 19 26 19 16A13 13 0 0 1 45 16C45 26 36 34 32 41Z"/>
+    <g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M25.6 19.4Q32 27.4 38.4 19.4"/>
+      <path d="M34.8 13.6Q37 11 39.2 13.6"/>
+    </g>
+    <circle cx="27" cy="13" r="2.3" fill="#fff"/>
+  </g>
+</svg>

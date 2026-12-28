@@ -22,7 +22,8 @@
       "@mapez/demo-polygons-plugin": ["./packages/demo-polygons-plugin/src/index.ts"],
       "@mapez/leaflet-proj4": ["./packages/leaflet-proj4/src/index.ts"],
       "@mapez/mapi-proj4": ["./packages/mapi-proj4/src/index.ts"],
-      "@mapez/mapi": ["./packages/mapi/src/index.ts"]
+      "@mapez/mapi": ["./packages/mapi/src/index.ts"],
+      "@mapez/mapi-cesium-worker": ["./packages/mapi-cesium-worker/src/index.ts"]
     }
   }
 }

@@ -4,6 +4,9 @@ layout: home
 hero:
   name: MapEZ
   tagline: One interface for projecting latitude, longitude and altitude to pixels, whichever map you use.
+  image:
+    src: /logo.svg
+    alt: A folded map in the shape of an M, with a winking map pin
   actions:
     - theme: brand
       text: Get started

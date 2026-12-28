@@ -1,4 +1,8 @@
-# MapEZ
+<h1 align="center">
+  <!-- One image with its own background, so it suits any theme: GitHub can pick <picture>
+       sources by the color scheme of the system, which can differ from the GitHub theme. -->
+  <img src="docs/public/logo-banner.svg" alt="MapEZ" height="120">
+</h1>
 
 **[Documentation](https://jjwtay.github.io/MapEZ/)**: guides, package pages and the API reference.
 
@@ -15,6 +19,8 @@ Write overlay, marker and label code once against the `Mapi` interface from `@ma
 | [`@mapez/mapi-cesium-worker`](packages/mapi-cesium-worker) | `CesiumWorkerMapi` | You want to project for a CesiumJS camera inside a web worker |
 
 MapEZ also includes [`@mapez/leaflet-wc`](packages/leaflet-wc): web components for Leaflet 2, so you can build a map in HTML with `<leaflet-map>`, `<leaflet-pane>` and layer elements such as `<leaflet-tile-layer>`, all reacting to attribute and property changes.
+
+[`@mapez/cesium-overlay`](packages/cesium-overlay) puts a canvas over a CesiumJS viewer, hides it while the camera moves and has it drawn again when it stops.
 
 [`@mapez/leaflet-proj4`](packages/leaflet-proj4) shows Leaflet 2 maps in any projection that proj4js knows, such as polar maps and national grids.
 

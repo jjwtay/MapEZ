@@ -1,5 +1,3 @@
-import type { Camera } from "cesium";
-
 /**
  * A 3D vector in Earth-centred, Earth-fixed (ECEF) world coordinates, in
  * metres. A plain object, so it survives `postMessage`.
@@ -47,6 +45,18 @@ export interface CesiumWorkerViewport {
   readonly height: number;
 }
 
+/** Options of {@link CesiumWorkerMapi} and {@link preparePoints}. */
+export interface CesiumWorkerMapiOptions {
+  /**
+   * The radii of the ellipsoid in metres, such as `Ellipsoid.MOON.radii` of
+   * Cesium. Set it when the viewer's globe is not WGS 84, or when
+   * `Ellipsoid.default` of Cesium was changed.
+   *
+   * @defaultValue the radii of WGS 84
+   */
+  readonly ellipsoid?: Vector3;
+}
+
 /**
  * The parts of a CesiumJS `Viewer` that {@link getCesiumWorkerViewport}
  * reads. Any `Viewer` or `CesiumWidget` satisfies it.
@@ -55,7 +65,23 @@ export interface CesiumWorkerViewerLike {
   /** The viewer's scene. */
   readonly scene: {
     /** The scene's camera. */
-    readonly camera: Pick<Camera, "positionWC" | "directionWC" | "upWC" | "rightWC" | "frustum">;
+    readonly camera: {
+      /** The camera's position in world coordinates. */
+      readonly positionWC: Vector3;
+      /** The camera's view direction in world coordinates. */
+      readonly directionWC: Vector3;
+      /** The camera's up direction in world coordinates. */
+      readonly upWC: Vector3;
+      /** The camera's right direction in world coordinates. */
+      readonly rightWC: Vector3;
+      /** The camera's frustum, which has to be a `PerspectiveFrustum`. */
+      readonly frustum: {
+        /** Distance to the near plane in metres. */
+        readonly near: number;
+        /** Distance to the far plane in metres. */
+        readonly far: number;
+      };
+    };
     /** The canvas the scene renders to. */
     readonly canvas: Pick<HTMLCanvasElement, "clientWidth" | "clientHeight">;
   };

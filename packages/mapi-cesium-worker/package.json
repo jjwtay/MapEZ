@@ -1,7 +1,7 @@
 {
   "name": "@mapez/mapi-cesium-worker",
   "version": "0.1.0",
-  "description": "@mapez/mapi implementation that runs CesiumJS camera maths in a web worker.",
+  "description": "@mapez/mapi implementation that runs the camera maths of CesiumJS in a web worker.",
   "files": [
     "dist",
     "src"
@@ -25,8 +25,5 @@
   },
   "devDependencies": {
     "cesium": "^1.148.1"
-  },
-  "peerDependencies": {
-    "cesium": "^1.121.0"
   }
 }

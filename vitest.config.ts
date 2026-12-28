@@ -13,6 +13,9 @@ export default defineConfig({
       "@mapez/mapi-proj4": fileURLToPath(
         new URL("./packages/mapi-proj4/src/index.ts", import.meta.url),
       ),
+      "@mapez/mapi-cesium-worker": fileURLToPath(
+        new URL("./packages/mapi-cesium-worker/src/index.ts", import.meta.url),
+      ),
       "@mapez/mapi": fileURLToPath(new URL("./packages/mapi/src/index.ts", import.meta.url)),
     },
   },
