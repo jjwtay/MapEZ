@@ -94,7 +94,19 @@ function draw(context: CanvasRenderingContext2D, bbox: ProjectedBounds): void {
 - **Across the 180° line**, each position is placed the short way from the one before it. So 170 to -170 and 170 to 190 are the same 20 degrees.
 - **`placementsOf`** gives one placement for each copy of the world that the shape is seen in, and none when the shape is not in the viewport. Its second argument is a margin in pixels, such as half of the width of the outline.
 - **Holes** go into the same array, after the outline. `projectShape(lngLats, ringEnds)` takes the number of positions up to the end of each ring.
-- **Around a pole**, data often goes along the edge of the map: to 180, -90, then to -180, -90. That is kept as it is written. A ring that goes around a pole without these points only works in a projection that shows the pole.
+- **Around a pole**, data often goes along the edge of the map: to 180, -90, then to -180, -90. That is kept as it is written.
+- **`isArea`** is for rings around a pole without these points, such as everything north of 70 degrees. It adds the way along the edge of the map and the pole, in projections that repeat the world:
+
+  ```ts
+  const ring = [0, 70, 90, 70, 180, 70, -90, 70, 0, 70];
+  const shape = projection.projectShape(ring, undefined, undefined, { isArea: true });
+  ```
+
+  - The pole is the one on whose side the ring is.
+  - The shape gets more points, and `shape.ringEnds` has where each ring ends now.
+  - It is off by default, since a line around the earth has the same positions. To draw the outline without the way along the pole, project the ring as a line.
+  - A hole can be around the pole too. One that crosses the 180° line in such an area is not cut there, so its part on the other side is filled.
+
 - **`undefined`** means that the projection cannot show the shape, such as Antarctica on a map of the Arctic.
 
 The points are 32-bit numbers, measured from the corner of the shape to stay exact.

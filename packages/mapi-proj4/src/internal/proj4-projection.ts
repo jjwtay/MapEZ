@@ -1,6 +1,7 @@
 import type { ContainerPoint, LatLngAlt } from "@mapez/mapi";
 import proj4 from "proj4";
-import type { ProjectedShape, UnprojectOptions } from "../types.js";
+import type { ProjectedShape, ProjectShapeOptions, UnprojectOptions } from "../types.js";
+import { aroundPoles, type Rings } from "./around-poles.js";
 import { centralMeridian, numberOf } from "./definition.js";
 import { type Conversion, correctOneSided, NOWHERE, type Pair } from "./one-sided.js";
 import { unwrapRing } from "./unwrap.js";
@@ -260,7 +261,8 @@ export class Proj4Projection {
    * that repeats the world, each position is placed the short way from the one
    * before it, so 170 to -170 and 170 to 190 are the same 20 degrees. A step
    * along a pole is taken as it is written, which lets data go around a pole
-   * along the edge of the map.
+   * along the edge of the map. For data without that way, there is
+   * {@link ProjectShapeOptions.isArea}.
    *
    * @param lngLats - The positions of all rings after each other: longitude,
    * latitude, longitude, latitude and so on. The first ring is the outline.
@@ -268,18 +270,17 @@ export class Proj4Projection {
    * Without it, there is one ring.
    * @param out - An array to write the points into, as long as `lngLats`.
    * Without it, a new one is made.
+   * @param options - Whether the shape is an area.
    * @returns The shape, or `undefined` if the projection cannot show all of it.
+   * @throws RangeError if `out` is too short for the way along a pole.
    */
   projectShape(
     lngLats: ArrayLike<number>,
     ringEnds: ArrayLike<number> = [lngLats.length / 2],
-    out: Float32Array = new Float32Array(lngLats.length),
+    out?: Float32Array,
+    { isArea = false }: ProjectShapeOptions = {},
   ): ProjectedShape | undefined {
-    const { length } = lngLats;
-    if (this.#scratch.length < length) {
-      this.#scratch = new Float64Array(length * 2);
-    }
-    const points = this.#scratch;
+    const points = this.#scratchFor(lngLats.length);
     if (this.worldWidth === undefined) {
       points.set(lngLats);
     } else {
@@ -290,11 +291,52 @@ export class Proj4Projection {
         center ??= middle;
         start = end;
       }
+      const filled = isArea
+        ? this.#aroundPoles({ lngLats: points.subarray(0, lngLats.length), ringEnds })
+        : undefined;
+      if (filled) {
+        if (out && out.length < filled.lngLats.length) {
+          throw new RangeError(
+            `out needs ${filled.lngLats.length} numbers with the way along the pole, got ${out.length}`,
+          );
+        }
+        return this.#projectPositions(filled, out);
+      }
     }
+    return this.#projectPositions({ lngLats: points.subarray(0, lngLats.length), ringEnds }, out);
+  }
 
+  /** An array for this many numbers. */
+  #scratchFor(length: number): Float64Array {
+    if (this.#scratch.length < length) {
+      this.#scratch = new Float64Array(length * 2);
+    }
+    return this.#scratch;
+  }
+
+  #aroundPoles(rings: Rings): Rings | undefined {
+    const { forward, inverse } = this.#conversion;
+    return aroundPoles(rings, {
+      edge: this.#lng0 + 180,
+      latitudeBetween: (from, to, part) => {
+        // All parallels are horizontal here, so the latitude only depends on y.
+        const [fromY, toY] = [forward(from, this.#lng0)[1], forward(to, this.#lng0)[1]];
+        const [, lat] = inverse(this.#centerX, fromY + (toY - fromY) * part);
+        return Number.isFinite(lat) ? lat : from + (to - from) * part;
+      },
+    });
+  }
+
+  /** Projects rings whose longitudes go on past 180°. */
+  #projectPositions(
+    { lngLats, ringEnds }: Rings,
+    out: Float32Array = new Float32Array(lngLats.length),
+  ): ProjectedShape | undefined {
+    const { length } = lngLats;
+    const points = this.#scratchFor(length);
     let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
     for (let i = 0; i < length; i += 2) {
-      const [x, y] = this.#projectUnwrapped(points[i] ?? 0, points[i + 1] ?? 0);
+      const [x, y] = this.#projectUnwrapped(lngLats[i] ?? 0, lngLats[i + 1] ?? 0);
       if (!(Math.abs(x) < TOO_FAR && Math.abs(y) < TOO_FAR)) {
         return undefined;
       }
@@ -309,7 +351,7 @@ export class Proj4Projection {
       out[i] = (points[i] ?? 0) - minX;
       out[i + 1] = (points[i + 1] ?? 0) - minY;
     }
-    return { points: out, bounds: [minX, minY, maxX, maxY] };
+    return { points: out, ringEnds, bounds: [minX, minY, maxX, maxY] };
   }
 
   /** Projects a longitude into the copy of the world that it is in, such as 190 into the next. */

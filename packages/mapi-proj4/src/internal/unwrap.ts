@@ -2,7 +2,7 @@
 const POLE = 90 - 1e-9;
 
 /** Shifts a longitude by whole turns to the one nearest `target`. */
-function nearestTurn(lng: number, target: number): number {
+export function nearestTurn(lng: number, target: number): number {
   return lng + 360 * Math.round((target - lng) / 360);
 }
 
