@@ -55,7 +55,7 @@ For the tiles of a WMTS or XYZ service, take `resolutions` and `origin` from the
 
 - **Codes can be long.** `urn:ogc:def:crs:EPSG::3413` and `http://www.opengis.net/def/crs/EPSG/0/3413`, as in the documents of OGC services, become `EPSG:3413`.
 - **The world is shown once.** The map does not repeat it to the left and right, as the web mercator maps of Leaflet do.
-- **Off the edge of the earth**, where proj4 has no answer and Leaflet would throw an error, you get the last place on the way there from the middle of the map. So a map can be panned past the edge, and a line to a place that is not on the map ends at the edge.
+- **Off the edge of the earth**, where proj4 has no answer and Leaflet would throw an error, you get the last place on the way there from the middle of the map. So a map can be panned past the edge, and a line to a place that is not on the map ends at the edge. The far side of the earth is there too, on maps that show one side of it: orthographic, geostationary, gnomonic (`gnom`) and from a satellite (`tpers`).
 - **Boxes in degrees do not fit a polar map.** That is how Leaflet works: `fitBounds`, `getBounds` and `ImageOverlay` only look at two corners of a box. Use `setView` with a center and a zoom instead.
 - **Lines are straight on the map** between their points. Add points to a long one that has to follow a parallel.
 
