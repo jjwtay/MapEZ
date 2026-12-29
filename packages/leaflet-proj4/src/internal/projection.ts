@@ -1,6 +1,6 @@
 import { Bounds, type CRS, LatLng, Point } from "leaflet";
-import type { Converter } from "proj4";
 import type { ProjectedBounds } from "../types.js";
+import type { Conversion } from "./one-sided.js";
 
 /** How often the way to the edge of the map is halved, to find where it is. */
 const HALVINGS = 40;
@@ -61,7 +61,7 @@ function within(limit: number, [midX, midY]: Pair, [x, y]: Pair): Pair {
 
 /** A projection of Leaflet that proj4 calculates. */
 export function projectionFor(
-  { forward, inverse }: Converter,
+  { forward, inverse }: Conversion,
   [[minX, minY], [maxX, maxY]]: ProjectedBounds,
 ): typeof CRS.projection {
   const middle: Pair = [(minX + maxX) / 2, (minY + maxY) / 2];

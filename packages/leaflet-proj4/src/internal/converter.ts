@@ -1,4 +1,5 @@
-import proj4, { type Converter } from "proj4";
+import proj4 from "proj4";
+import { type Conversion, correctOneSided } from "./one-sided.js";
 
 const NAMES = [
   /^urn:ogc:def:crs:([^:]+):[^:]*:(.+)$/i,
@@ -17,9 +18,9 @@ export function shortCode(name: string): string {
 }
 
 /** Converts from WGS 84 to a CRS, and back. */
-export function converterFor(code: string, definition: string | undefined): Converter {
+export function converterFor(code: string, definition: string | undefined): Conversion {
   try {
-    return proj4(definition ?? code);
+    return correctOneSided(proj4(definition ?? code));
   } catch (cause) {
     throw new Error(
       definition === undefined

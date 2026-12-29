@@ -65,6 +65,8 @@ function viewOf(projection: object, unit: number): View | undefined {
  * camera, and does not find the place in the middle of the map. All other
  * projections stay as they are, also the orthographic and the geostationary
  * one, which have such a check.
+ *
+ * `@mapez/leaflet-proj4` has the same in its `one-sided.ts`: change both.
  */
 export function correctOneSided(projection: object, conversion: Conversion): Conversion {
   const unit = numberOf(projection, "to_meter") ?? 1;

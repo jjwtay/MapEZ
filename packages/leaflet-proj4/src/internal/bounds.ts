@@ -1,5 +1,5 @@
-import type { Converter } from "proj4";
 import type { GeographicArea, Proj4CRSBounds, ProjectedBounds } from "../types.js";
+import type { Conversion } from "./one-sided.js";
 
 /** Numbers from `start` to `end`, one apart or closer. */
 function steps(start: number, end: number): readonly number[] {
@@ -8,7 +8,7 @@ function steps(start: number, end: number): readonly number[] {
 }
 
 /** The box around an area. Its corners are not enough: a pole, for one, is in the middle. */
-function measure({ west, south, east, north }: GeographicArea, converter: Converter) {
+function measure({ west, south, east, north }: GeographicArea, converter: Conversion) {
   if (![west, south, east, north].every(Number.isFinite) || south >= north || west === east) {
     throw new RangeError(
       `area needs south < north and west other than east, got ${JSON.stringify({ west, south, east, north })}`,
@@ -34,7 +34,10 @@ function measure({ west, south, east, north }: GeographicArea, converter: Conver
 }
 
 /** The bounds of a map, in the units of the projection. */
-export function boundsFor({ bounds, area }: Proj4CRSBounds, converter: Converter): ProjectedBounds {
+export function boundsFor(
+  { bounds, area }: Proj4CRSBounds,
+  converter: Conversion,
+): ProjectedBounds {
   if ((bounds === undefined) === (area === undefined)) {
     throw new TypeError("Give either bounds or an area");
   }
