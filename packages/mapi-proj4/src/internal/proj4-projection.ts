@@ -32,26 +32,34 @@ function forward(converter: Converter, lat: number, lng: number): readonly [numb
   return [x, y];
 }
 
+/** Where a projection is looked at to see if it repeats: degrees from its central meridian. */
+const MERIDIANS = [-150, -90, -30, 30, 60, 90, 150];
+const PARALLELS = [-60, -30, 0, 30, 60];
+
 /**
  * Measures how far apart two copies of the world sit along x. A projection
- * wraps when it maps the equator to a horizontal line with x proportional to
- * longitude, as cylindrical and pseudo-cylindrical projections do (Web
- * Mercator, plate carrée, Mollweide, Robinson). Other projections, such as
- * polar, conic and transverse ones, do not wrap and give `undefined`.
+ * wraps when it maps the equator to a line with x proportional to longitude,
+ * and all parallels to horizontal lines, as cylindrical and pseudo-cylindrical
+ * projections do (Web Mercator, plate carrée, Mollweide, Robinson). Other
+ * projections, such as polar, conic and transverse ones, do not wrap and give
+ * `undefined`. Some of them have such an equator, but no other such parallel.
  */
 function measureWorldWidth(converter: Converter, lng0: number): number | undefined {
-  const [westX, westY] = forward(converter, 0, lng0 - 90);
-  const [centerX, centerY] = forward(converter, 0, lng0);
-  const [eastX, eastY] = forward(converter, 0, lng0 + 90);
-  const step = eastX - centerX;
-  const tolerance = Math.abs(step) * 1e-9;
-  const wraps =
-    [westX, westY, centerX, centerY, eastX, eastY].every(Number.isFinite) &&
-    step > 0 &&
-    Math.abs(centerX - westX - step) <= tolerance &&
-    Math.abs(westY - centerY) <= tolerance &&
-    Math.abs(eastY - centerY) <= tolerance;
-  return wraps ? step * 4 : undefined;
+  const [centerX] = forward(converter, 0, lng0);
+  const step = (forward(converter, 0, lng0 + 90)[0] - centerX) / 90;
+  const tolerance = Math.abs(step) * 1e-7;
+  if (!(step > 0 && step < Infinity)) {
+    return undefined;
+  }
+  const wraps = PARALLELS.every((lat) => {
+    const [, centerY] = forward(converter, lat, lng0);
+    return MERIDIANS.every((lng) => {
+      const [x, y] = forward(converter, lat, lng0 + lng);
+      const isProportional = lat !== 0 || Math.abs(x - centerX - step * lng) <= tolerance;
+      return isProportional && Math.abs(y - centerY) <= tolerance;
+    });
+  });
+  return wraps ? step * 360 : undefined;
 }
 
 /**

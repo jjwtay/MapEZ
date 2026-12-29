@@ -64,7 +64,7 @@ Projections that wrap horizontally (cylindrical and pseudo-cylindrical ones, suc
 
 Other projections, such as polar, conic and transverse ones, do not wrap: positions are projected as proj4 returns them, and bounds that cross the antimeridian throw a `RangeError`.
 
-MapEZ decides whether a projection wraps by checking that it maps the equator to a horizontal line with x proportional to longitude.
+MapEZ decides whether a projection wraps by checking that it maps the equator to a line with x proportional to longitude, and the other parallels to horizontal lines.
 
 ## Shapes, and many viewports
 
