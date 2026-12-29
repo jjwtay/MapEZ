@@ -104,6 +104,55 @@ describe("Proj4Projection", () => {
     expect(arctic.worldWidth).toBeUndefined();
   });
 
+  it.each([
+    "+proj=longlat",
+    "+proj=eqc +lat_ts=30",
+    "+proj=cea +lat_ts=30",
+    "+proj=mill",
+    "+proj=merc +lon_0=150",
+    "+proj=moll",
+    "+proj=robin",
+    "+proj=sinu",
+    "+proj=eqearth",
+    "+proj=eck6",
+  ])("gives %s a width, since it repeats the world", (definition) => {
+    const projection = new Proj4Projection(`${definition} +datum=WGS84`);
+    const [middle, east] = [0, 90].map((lng) => projection.project({ lat: 0, lng: lng + 20 }).x);
+    const quarter = (east ?? 0) - (middle ?? 0);
+    expect(projection.worldWidth).toBeGreaterThan(0);
+    expect(Math.abs(quarter * 4 - (projection.worldWidth ?? 0))).toBeLessThan(1e-3);
+  });
+
+  it.each([
+    "+proj=ortho +lat_0=0",
+    "+proj=stere +lat_0=0",
+    "+proj=laea +lat_0=0",
+    "+proj=aeqd +lat_0=0",
+    "+proj=gnom +lat_0=0",
+    "+proj=gnom +lat_0=45",
+    "+proj=gnom +lat_0=90",
+    "+proj=geos +h=35785831",
+    "+proj=vandg",
+    "+proj=cass",
+    "+proj=poly",
+    "+proj=tmerc",
+    "+proj=eqdc +lat_1=20 +lat_2=60",
+  ])("gives %s no width, although its equator can be a straight line", (definition) => {
+    const projection = new Proj4Projection(`${definition} +lon_0=0 +datum=WGS84 +units=m`);
+    expect(projection.worldWidth).toBeUndefined();
+  });
+
+  it("does not move a point by the width of a world that does not repeat", () => {
+    const projection = new Proj4Projection("+proj=stere +lat_0=0 +lon_0=0 +datum=WGS84 +units=m");
+    const mapi = new Proj4Mapi({
+      projectedBounds: [-1e7, -1e7, 1e7, 1e7],
+      width: 256,
+      height: 256,
+      projection,
+    });
+    expect(mapi.latLngAltToContainerPoint({ lat: 0, lng: 150 }).x).toBeCloseTo(737.4, 0);
+  });
+
   it("throws an Error for a projection that proj4 does not know", () => {
     expect(() => new Proj4Projection("EPSG:99999")).toThrow(/Unknown projection "EPSG:99999"/);
   });

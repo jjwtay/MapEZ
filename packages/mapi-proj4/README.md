@@ -64,7 +64,7 @@ Projections that wrap horizontally (cylindrical and pseudo-cylindrical ones, suc
 
 Other projections, such as polar, conic and transverse ones, do not wrap: positions are projected as proj4 returns them, and bounds that cross the antimeridian throw a `RangeError`.
 
-MapEZ decides whether a projection wraps by checking that it maps the equator to a horizontal line with x proportional to longitude.
+MapEZ decides whether a projection wraps by checking that it maps the equator to a line with x proportional to longitude, and the other parallels to horizontal lines.
 
 ## Shapes, and many viewports
 
@@ -98,6 +98,32 @@ function draw(context: CanvasRenderingContext2D, bbox: ProjectedBounds): void {
 - **`undefined`** means that the projection cannot show the shape, such as Antarctica on a map of the Arctic.
 
 The points are 32-bit numbers, measured from the corner of the shape to stay exact.
+
+## Back to degrees
+
+`Proj4Projection` also finds the place of a point, given in the units of the projection:
+
+```ts
+const polar = new Proj4Projection("EPSG:5041");
+polar.unproject({ x: 2_000_000, y: 1_000_000 }); // { lat: 81.01…, lng: 0 }
+
+const mollweide = new Proj4Projection("+proj=moll +datum=WGS84");
+mollweide.unproject({ x: 17_000_000, y: 8_000_000 }); // undefined: beside the map
+```
+
+`unprojectPositions` does it for many points, such as those of a shapefile. The definition is then the text of its `.prj`:
+
+```ts
+const projection = new Proj4Projection(prj);
+// x, y, x, y and so on become longitude, latitude, longitude, latitude.
+projection.unprojectPositions(points, points, { check: false });
+```
+
+- **Nowhere on the earth** is `undefined` for one point, and a pair of `NaN` for many. No point throws.
+- **The check:** proj4 gives a place at the edge of the map for many points that are beside it. So each place is projected again, and has to be within 10 meters of the point. `check: false` leaves that out, which saves up to half of the time. It is for points that are known to be on the earth.
+- **The longitude** is always from -180 to 180. A point in the next copy of the world gets -170, and not 190.
+- **At the 180° line**, 180 and -180 are the same point in polar and conic projections, so either of them can come back. Keep that in mind for shapes that touch the line.
+- **The output** is a `Float64Array`. The second argument is an array to write into, which can be that of the points.
 
 ## Errors
 

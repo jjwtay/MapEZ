@@ -53,3 +53,16 @@ export interface ContainerPlacement {
   /** The pixel of the southern edge of the shape. */
   readonly offsetY: number;
 }
+
+/** The options of {@link Proj4Projection.unprojectPositions}. */
+export interface UnprojectOptions {
+  /**
+   * Whether each place is projected again, to see if the point is on the map.
+   * Without it, a point beside the map can get a place at the edge of it. It
+   * takes up to half of the time, and is not needed for points that are known
+   * to be on the earth, such as those of a file.
+   *
+   * @defaultValue `true`
+   */
+  readonly check?: boolean;
+}
