@@ -133,3 +133,5 @@ The constructor and `setViewport` throw:
 - an `Error` for a projection proj4 does not recognise.
 
 A failed `setViewport` keeps the previous viewport. Altitude is ignored.
+
+A position that the projection has no place for does not throw: its `x` and `y` are not finite. That is so for the far side of the earth in an orthographic, geostationary, gnomonic (`gnom`) or satellite (`tpers`) projection.

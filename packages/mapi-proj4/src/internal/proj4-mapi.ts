@@ -169,6 +169,8 @@ export class Proj4Mapi implements Mapi {
    *
    * @param latLngAlt - The position to project. `alt` is ignored.
    * @returns The pixel position relative to the container's top-left corner.
+   * Not finite if the projection has no place for the position, such as the
+   * far side of a globe.
    */
   readonly latLngAltToContainerPoint = ({ lat, lng }: LatLngAlt): ContainerPoint => {
     const { projection, centerX, box, scaleX, scaleY } = this.#transform;
