@@ -1,6 +1,8 @@
 import type { ContainerPoint, LatLngAlt } from "@mapez/mapi";
-import proj4, { type Converter } from "proj4";
+import proj4 from "proj4";
 import type { ProjectedShape, UnprojectOptions } from "../types.js";
+import { centralMeridian, numberOf } from "./definition.js";
+import { type Conversion, correctOneSided, NOWHERE, type Pair } from "./one-sided.js";
 import { unwrapRing } from "./unwrap.js";
 
 const WGS84 = "EPSG:4326";
@@ -21,9 +23,6 @@ const CHECK_TOLERANCE = 1.6e-6;
 /** The same for a projection in degrees. */
 const CHECK_TOLERANCE_DEGREES = 1e-4;
 
-/** The longitude and latitude of a point that is not on the earth. */
-const NOWHERE = [Number.NaN, Number.NaN] as const;
-
 /** What rounding does to a longitude or latitude at its limit, in degrees. */
 const ROUNDING = 1e-9;
 
@@ -34,19 +33,6 @@ function parseProjection(projection: string): InstanceType<typeof proj4.Proj> {
   } catch (cause) {
     throw new Error(`Unknown projection "${projection}"`, { cause });
   }
-}
-
-/** A number that proj4 sets for a projection but does not type. */
-function numberOf(projection: object, key: string): number | undefined {
-  const value: unknown = Reflect.get(projection, key);
-  return typeof value === "number" ? value : undefined;
-}
-
-/** The projection's central meridian in degrees from Greenwich. */
-function centralMeridian(projection: object): number {
-  const fromPrime = numberOf(projection, "long0") ?? 0;
-  const prime = numberOf(projection, "from_greenwich") ?? 0;
-  return ((fromPrime + prime) * 180) / Math.PI;
 }
 
 /** {@link CHECK_TOLERANCE} in the units of the projection. */
@@ -66,9 +52,15 @@ function within180(lng: number): number {
   return Math.abs(lng) <= 180 + ROUNDING ? Math.sign(lng) * 180 : lng - 360 * Math.round(lng / 360);
 }
 
-function forward(converter: Converter, lat: number, lng: number): readonly [number, number] {
-  const [x = Number.NaN, y = Number.NaN] = converter.forward([lng, lat]);
-  return [x, y];
+const pair = ([a = Number.NaN, b = Number.NaN]: readonly number[]): Pair => [a, b];
+
+/** Converts with proj4, from WGS 84 and back. */
+function conversionOf(projection: InstanceType<typeof proj4.Proj>): Conversion {
+  const converter = proj4(WGS84, projection);
+  return correctOneSided(projection, {
+    forward: (lat, lng) => pair(converter.forward([lng, lat])),
+    inverse: (x, y) => pair(converter.inverse([x, y])),
+  });
 }
 
 /** Where a projection is looked at to see if it repeats: degrees from its central meridian. */
@@ -83,17 +75,17 @@ const PARALLELS = [-60, -30, 0, 30, 60];
  * projections, such as polar, conic and transverse ones, do not wrap and give
  * `undefined`. Some of them have such an equator, but no other such parallel.
  */
-function measureWorldWidth(converter: Converter, lng0: number): number | undefined {
-  const [centerX] = forward(converter, 0, lng0);
-  const step = (forward(converter, 0, lng0 + 90)[0] - centerX) / 90;
+function measureWorldWidth({ forward }: Conversion, lng0: number): number | undefined {
+  const [centerX] = forward(0, lng0);
+  const step = (forward(0, lng0 + 90)[0] - centerX) / 90;
   const tolerance = Math.abs(step) * 1e-7;
   if (!(step > 0 && step < Infinity)) {
     return undefined;
   }
   const wraps = PARALLELS.every((lat) => {
-    const [, centerY] = forward(converter, lat, lng0);
+    const [, centerY] = forward(lat, lng0);
     return MERIDIANS.every((lng) => {
-      const [x, y] = forward(converter, lat, lng0 + lng);
+      const [x, y] = forward(lat, lng0 + lng);
       const isProportional = lat !== 0 || Math.abs(x - centerX - step * lng) <= tolerance;
       return isProportional && Math.abs(y - centerY) <= tolerance;
     });
@@ -133,7 +125,7 @@ export class Proj4Projection {
    * repeats it to the left and right. Otherwise `undefined`.
    */
   readonly worldWidth: number | undefined;
-  readonly #converter: Converter;
+  readonly #conversion: Conversion;
   readonly #lng0: number;
   /** The x of the central meridian, in the middle of the world. */
   readonly #centerX: number;
@@ -149,22 +141,23 @@ export class Proj4Projection {
   constructor(definition: string) {
     const parsed = parseProjection(definition);
     this.definition = definition;
-    this.#converter = proj4(WGS84, parsed);
+    this.#conversion = conversionOf(parsed);
     this.#lng0 = centralMeridian(parsed);
-    this.worldWidth = measureWorldWidth(this.#converter, this.#lng0);
-    [this.#centerX] = forward(this.#converter, 0, this.#lng0);
+    this.worldWidth = measureWorldWidth(this.#conversion, this.#lng0);
+    [this.#centerX] = this.#conversion.forward(0, this.#lng0);
     this.#checkTolerance = checkTolerance(parsed);
   }
 
   /**
-   * Projects a position, as proj4 does.
+   * Projects a position, as proj4 does. The far side of the earth has no point
+   * in a projection that does not show it, such as a gnomonic one.
    *
    * @param latLngAlt - The position. `alt` is ignored.
    * @returns The point in the units of the projection, with `y` growing
    * upwards. Not finite if the projection has no place for the position.
    */
   project({ lat, lng }: LatLngAlt): ContainerPoint {
-    const [x, y] = forward(this.#converter, lat, lng);
+    const [x, y] = this.#conversion.forward(lat, lng);
     return { x, y };
   }
 
@@ -225,20 +218,20 @@ export class Proj4Projection {
   }
 
   /** The longitude and latitude of a point, or `NOWHERE`. */
-  #placeOf(x: number, y: number, check: boolean): readonly [number, number] {
+  #placeOf(x: number, y: number, check: boolean): Pair {
     // proj4 throws for these.
     if (!Number.isFinite(x) || !Number.isFinite(y)) {
       return NOWHERE;
     }
     const inWorld = this.#inFirstWorld(x);
-    const [lng = Number.NaN, lat = Number.NaN] = this.#converter.inverse([inWorld, y]);
+    const [lng, lat] = this.#conversion.inverse(inWorld, y);
     if (!Number.isFinite(lng) || !(Math.abs(lat) <= 90 + ROUNDING)) {
       return NOWHERE;
     }
     const place = [within180(lng), Math.max(-90, Math.min(90, lat))] as const;
     if (check) {
       // proj4 gives a place at the edge of the map for many points that are beside it.
-      const [againX, againY] = forward(this.#converter, place[1], lng);
+      const [againX, againY] = this.#conversion.forward(place[1], lng);
       if (!(Math.hypot(againX - inWorld, againY - y) <= this.#checkTolerance)) {
         return NOWHERE;
       }
@@ -320,16 +313,17 @@ export class Proj4Projection {
   }
 
   /** Projects a longitude into the copy of the world that it is in, such as 190 into the next. */
-  #projectUnwrapped(lng: number, lat: number): readonly [number, number] {
+  #projectUnwrapped(lng: number, lat: number): Pair {
     const { worldWidth } = this;
+    const { forward } = this.#conversion;
     if (worldWidth === undefined) {
-      return forward(this.#converter, lat, lng);
+      return forward(lat, lng);
     }
     const world = Math.round((lng - this.#lng0) / 360);
     const inWorld = lng - world * 360;
-    let [x, y] = forward(this.#converter, lat, inWorld);
+    let [x, y] = forward(lat, inWorld);
     if (!Number.isFinite(x) || !Number.isFinite(y)) {
-      [x, y] = forward(this.#converter, Math.sign(lat) * NEARLY_A_POLE, inWorld);
+      [x, y] = forward(Math.sign(lat) * NEARLY_A_POLE, inWorld);
     }
     return [x + world * worldWidth, y];
   }
