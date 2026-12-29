@@ -33,6 +33,12 @@ export interface ProjectedShape {
    */
   readonly points: Float32Array;
   /**
+   * The number of points up to the end of each ring. These are the `ringEnds`
+   * that were given, unless a way along a pole was added: see
+   * {@link ProjectShapeOptions.isArea}.
+   */
+  readonly ringEnds: ArrayLike<number>;
+  /**
    * The box around the shape. Across the 180° line, it goes on past the edge
    * of the world.
    */
@@ -52,6 +58,23 @@ export interface ContainerPlacement {
   readonly scaleY: number;
   /** The pixel of the southern edge of the shape. */
   readonly offsetY: number;
+}
+
+/** The options of {@link Proj4Projection.projectShape}. */
+export interface ProjectShapeOptions {
+  /**
+   * Whether the rings are around areas, and not lines. A ring that goes around
+   * a pole then also gets the way along the edge of the map and the pole, in a
+   * projection that repeats the world. Without that, filling it gives no area
+   * up to the pole. The pole is the one on whose side the ring is.
+   *
+   * Such a shape has more points than positions, and starts at the edge of the
+   * map. To draw its outline without the way along the pole, project it as a
+   * line.
+   *
+   * @defaultValue `false`
+   */
+  readonly isArea?: boolean;
 }
 
 /** The options of {@link Proj4Projection.unprojectPositions}. */

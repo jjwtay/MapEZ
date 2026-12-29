@@ -11,6 +11,7 @@ export type {
   LatLngBounds,
   ProjectedBounds,
   ProjectedShape,
+  ProjectShapeOptions,
   UnprojectOptions,
 } from "./types.js";
 export type { Proj4Viewport, Proj4ViewportArea } from "./viewport.js";
