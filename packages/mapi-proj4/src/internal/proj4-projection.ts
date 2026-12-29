@@ -1,6 +1,6 @@
 import type { ContainerPoint, LatLngAlt } from "@mapez/mapi";
 import proj4, { type Converter } from "proj4";
-import type { ProjectedShape } from "../types.js";
+import type { ProjectedShape, UnprojectOptions } from "../types.js";
 import { unwrapRing } from "./unwrap.js";
 
 const WGS84 = "EPSG:4326";
@@ -11,6 +11,22 @@ const NEARLY_A_POLE = 89.9;
 /** Further away than this, in any unit, is the far side of the earth on a map that cannot show it. */
 const TOO_FAR = 1e9;
 
+/**
+ * How far from a point its place can be when it is projected again, in parts of
+ * the radius of the earth: 10 meters. The two directions of Robinson, which
+ * proj4 reads from a table, are up to 2.4 meters apart.
+ */
+const CHECK_TOLERANCE = 1.6e-6;
+
+/** The same for a projection in degrees. */
+const CHECK_TOLERANCE_DEGREES = 1e-4;
+
+/** The longitude and latitude of a point that is not on the earth. */
+const NOWHERE = [Number.NaN, Number.NaN] as const;
+
+/** What rounding does to a longitude or latitude at its limit, in degrees. */
+const ROUNDING = 1e-9;
+
 /** Parses a projection, turning the bare strings proj4 throws into `Error`s. */
 function parseProjection(projection: string): InstanceType<typeof proj4.Proj> {
   try {
@@ -20,11 +36,34 @@ function parseProjection(projection: string): InstanceType<typeof proj4.Proj> {
   }
 }
 
-/** The projection's central meridian in degrees. proj4 sets it but does not type it. */
+/** A number that proj4 sets for a projection but does not type. */
+function numberOf(projection: object, key: string): number | undefined {
+  const value: unknown = Reflect.get(projection, key);
+  return typeof value === "number" ? value : undefined;
+}
+
+/** The projection's central meridian in degrees from Greenwich. */
 function centralMeridian(projection: object): number {
-  return "long0" in projection && typeof projection.long0 === "number"
-    ? (projection.long0 * 180) / Math.PI
-    : 0;
+  const fromPrime = numberOf(projection, "long0") ?? 0;
+  const prime = numberOf(projection, "from_greenwich") ?? 0;
+  return ((fromPrime + prime) * 180) / Math.PI;
+}
+
+/** {@link CHECK_TOLERANCE} in the units of the projection. */
+function checkTolerance(projection: object): number {
+  if (Reflect.get(projection, "projName") === "longlat") {
+    return CHECK_TOLERANCE_DEGREES;
+  }
+  const radius = numberOf(projection, "a") ?? 6378137;
+  return (CHECK_TOLERANCE * radius) / (numberOf(projection, "to_meter") ?? 1);
+}
+
+/** Brings a longitude within 180 degrees. One at the 180° line stays on its side. */
+function within180(lng: number): number {
+  if (Math.abs(lng) <= 180) {
+    return lng;
+  }
+  return Math.abs(lng) <= 180 + ROUNDING ? Math.sign(lng) * 180 : lng - 360 * Math.round(lng / 360);
 }
 
 function forward(converter: Converter, lat: number, lng: number): readonly [number, number] {
@@ -96,6 +135,9 @@ export class Proj4Projection {
   readonly worldWidth: number | undefined;
   readonly #converter: Converter;
   readonly #lng0: number;
+  /** The x of the central meridian, in the middle of the world. */
+  readonly #centerX: number;
+  readonly #checkTolerance: number;
   /** Positions before they are written as a shape. Grows with the largest shape. */
   #scratch = new Float64Array(1024);
 
@@ -110,6 +152,8 @@ export class Proj4Projection {
     this.#converter = proj4(WGS84, parsed);
     this.#lng0 = centralMeridian(parsed);
     this.worldWidth = measureWorldWidth(this.#converter, this.#lng0);
+    [this.#centerX] = forward(this.#converter, 0, this.#lng0);
+    this.#checkTolerance = checkTolerance(parsed);
   }
 
   /**
@@ -122,6 +166,100 @@ export class Proj4Projection {
   project({ lat, lng }: LatLngAlt): ContainerPoint {
     const [x, y] = forward(this.#converter, lat, lng);
     return { x, y };
+  }
+
+  /**
+   * Finds the place of a point: the other direction of {@link Proj4Projection.project}.
+   *
+   * In a projection that repeats the world, a point in another copy of it has
+   * the same place as in the first one. So the longitude is always from -180 to
+   * 180: a little to the east of the 180° line it is -170, and not 190. Where
+   * 180 and -180 are the same point, such as in polar and conic projections, it
+   * can be either of them.
+   *
+   * @param point - The point in the units of the projection, with `y` growing
+   * upwards.
+   * @returns The place, or `undefined` if the point is nowhere on the earth,
+   * such as in the corner of a map in Mollweide.
+   *
+   * @example
+   * ```ts
+   * const projection = new Proj4Projection("EPSG:5041");
+   * projection.unproject({ x: 2_000_000, y: 1_000_000 }); // { lat: 81.0…, lng: 0 }
+   * ```
+   */
+  unproject({ x, y }: ContainerPoint): LatLngAlt | undefined {
+    const [lng, lat] = this.#placeOf(x, y, true);
+    return Number.isNaN(lat) ? undefined : { lat, lng };
+  }
+
+  /**
+   * Finds the places of many points, as {@link Proj4Projection.unproject} does
+   * for one.
+   *
+   * @param points - The points: x, y, x, y and so on.
+   * @param out - An array to write the places into, as long as `points`. It can
+   * be `points` itself. Without it, a new one is made.
+   * @param options - Whether to check that the points are on the map.
+   * @returns `out`, with longitude, latitude, longitude, latitude and so on.
+   * Both are `NaN` for a point that is nowhere on the earth.
+   *
+   * @example
+   * The positions of a shapefile, whose `.prj` has the definition:
+   * ```ts
+   * const projection = new Proj4Projection(prj);
+   * projection.unprojectPositions(points, points, { check: false });
+   * ```
+   */
+  unprojectPositions(
+    points: ArrayLike<number>,
+    out: Float64Array = new Float64Array(points.length),
+    { check = true }: UnprojectOptions = {},
+  ): Float64Array {
+    for (let i = 0; i < points.length; i += 2) {
+      const [lng, lat] = this.#placeOf(points[i] ?? Number.NaN, points[i + 1] ?? Number.NaN, check);
+      out[i] = lng;
+      out[i + 1] = lat;
+    }
+    return out;
+  }
+
+  /** The longitude and latitude of a point, or `NOWHERE`. */
+  #placeOf(x: number, y: number, check: boolean): readonly [number, number] {
+    // proj4 throws for these.
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      return NOWHERE;
+    }
+    const inWorld = this.#inFirstWorld(x);
+    const [lng = Number.NaN, lat = Number.NaN] = this.#converter.inverse([inWorld, y]);
+    if (!Number.isFinite(lng) || !(Math.abs(lat) <= 90 + ROUNDING)) {
+      return NOWHERE;
+    }
+    const place = [within180(lng), Math.max(-90, Math.min(90, lat))] as const;
+    if (check) {
+      // proj4 gives a place at the edge of the map for many points that are beside it.
+      const [againX, againY] = forward(this.#converter, place[1], lng);
+      if (!(Math.hypot(againX - inWorld, againY - y) <= this.#checkTolerance)) {
+        return NOWHERE;
+      }
+    }
+    return place;
+  }
+
+  /** Moves the x of a point in another copy of the world to the first one. */
+  #inFirstWorld(x: number): number {
+    const { worldWidth } = this;
+    if (worldWidth === undefined) {
+      return x;
+    }
+    const worlds = (x - this.#centerX) / worldWidth;
+    if (Math.abs(worlds) <= 0.5) {
+      return x;
+    }
+    // Rounding must not move the edge of the world to the other side.
+    return Math.abs(worlds) <= 0.5 + ROUNDING
+      ? this.#centerX + (Math.sign(worlds) * worldWidth) / 2
+      : x - Math.round(worlds) * worldWidth;
   }
 
   /**
