@@ -14,13 +14,20 @@ const compileReact = (source: string): string =>
 
 const base = "/MapEZ/";
 
+/** The published site. Link previews need the absolute URL of their image. */
+const SITE = "https://jjwtay.github.io/MapEZ/";
+
 export default defineConfig({
   title: "MapEZ",
   description:
     "One interface for projecting geographic positions to pixels, whichever map you use.",
   base,
   // VitePress does not add the base to what is in the head.
-  head: [["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }]],
+  head: [
+    ["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }],
+    ["meta", { property: "og:image", content: `${SITE}social.png` }],
+    ["meta", { name: "twitter:card", content: "summary_large_image" }],
+  ],
   cleanUrls: true,
   markdown: {
     config(md) {
