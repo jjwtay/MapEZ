@@ -2,6 +2,12 @@
   "name": "@mapez/leaflet-wc",
   "version": "0.1.0",
   "description": "Web components for Leaflet 2: declarative, reactive maps, panes and layers.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jjwtay/MapEZ.git",
+    "directory": "packages/leaflet-wc"
+  },
   "files": [
     "dist",
     "src"
@@ -26,6 +32,9 @@
       "import": "./dist/react.js"
     }
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
@@ -33,19 +42,19 @@
     "demo:build": "vite build demo"
   },
   "devDependencies": {
-    "@gml-ts/parser": "^0.4.0",
-    "@map-worker/core": "^0.9.0",
-    "@map-worker/wms": "^0.9.0",
-    "@wms-ts/feature-info": "^0.2.0",
-    "@wms-ts/parser": "^0.2.0",
-    "@wms-ts/request": "^0.2.0",
-    "@wms-ts/wms130": "^0.2.0",
-    "@xmlez/adapter": "^0.14.0",
-    "@xmlez/adapter-domparser": "^0.14.0",
+    "@gml-ts/parser": "^0.9.2",
+    "@map-worker/core": "^0.17.0",
+    "@map-worker/wms": "^0.17.0",
+    "@wms-ts/feature-info": "^0.15.0",
+    "@wms-ts/parser": "^0.15.0",
+    "@wms-ts/request": "^0.15.0",
+    "@wms-ts/wms130": "^0.15.0",
+    "@xmlez/adapter": "^0.20.0",
+    "@xmlez/adapter-domparser": "^0.20.0",
     "leaflet": "2.0.0-beta.6"
   },
   "peerDependencies": {
-    "@map-worker/wms": "^0.9.0",
+    "@map-worker/wms": ">=0.9.0 <1.0.0",
     "@types/react": "^19.0.0",
     "leaflet": "^2.0.0-beta.6"
   },

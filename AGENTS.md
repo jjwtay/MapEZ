@@ -11,6 +11,7 @@ This repository houses a monolithic TypeScript library organized within `package
 - **Formatter:** `oxfmt`
 - **Test Runner:** Vitest (with type-level tests via `expectTypeOf`)
 - **Bundler / Compiler:** `tsc` (per-package `tsconfig.build.json`)
+- **Releases:** Changesets (`.changeset/`). All packages have the same version
 
 ## Repository Structure
 
@@ -104,6 +105,12 @@ npm run docs:dev
 
 # Rebuild the documentation site (API reference, then VitePress)
 npm run docs:build
+
+# Run all of the checks above at once
+npm run check
+
+# Describe a change that should be released
+npm run changeset
 ```
 
 ## Definition of Done (Completion Gate)
@@ -117,3 +124,4 @@ Before considering any task complete, verify that all of the following pass clea
 5. `npm run build` succeeds cleanly for every package under `packages/*`.
 6. All `README.md` files (the root `README.md` and each `packages/*/README.md`) are updated to reflect any changes to packages, public APIs, CLI options, behavior, or examples.
 7. The documentation is rebuilt: `npm run docs:build` succeeds (every public export has a doc comment, and there are no dead links), and the guides in `docs/guide/` reflect any changes.
+8. A change that affects a published package has a changeset: `npm run changeset`, and commit the file.

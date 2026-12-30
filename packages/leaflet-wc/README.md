@@ -275,7 +275,7 @@ Popups close others when they open, as in Leaflet; set `auto-close="false"` to k
 
 ## Layers drawn in a web worker
 
-`<leaflet-wms-worker-layer>` shows what [`@map-worker/wms`](https://github.com/jjwtay/map-worker/tree/main/packages/wms) draws in a web worker, tile by tile, so that heavy layers don't block the page. It needs `@map-worker/core` and `@map-worker/wms`, which are only for this element:
+`<leaflet-wms-worker-layer>` shows what [`@map-worker/wms`](https://github.com/jjwtay/map-worker/tree/main/packages/wms) draws in a web worker, tile by tile, so that heavy layers don't block the page. It needs `@map-worker/core` and `@map-worker/wms`, version 0.9 or later, which are only for this element:
 
 ```sh
 npm install @map-worker/core @map-worker/wms

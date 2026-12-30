@@ -1,6 +1,7 @@
 {
   "name": "mapez",
   "private": true,
+  "license": "MIT",
   "workspaces": [
     "packages/mapi",
     "packages/mapi-*",
@@ -18,9 +19,15 @@
     "docs:api": "typedoc",
     "docs:dev": "npm run docs:api && vitepress dev docs",
     "docs:build": "npm run docs:api && vitepress build docs",
-    "docs:preview": "vitepress preview docs"
+    "docs:preview": "vitepress preview docs",
+    "check": "npm run format:check && npm run lint -- --deny-warnings && npm run build && npm run typecheck && npm test && npm run docs:build",
+    "clean": "rm -rf packages/*/dist packages/*/*.tsbuildinfo",
+    "changeset": "changeset",
+    "version": "changeset version && npm install --package-lock-only",
+    "release": "npm run clean && npm run check && changeset publish"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^31.3.0",
