@@ -7,6 +7,9 @@ export default defineConfig({
       "@mapez/mapi-cesium-worker": fileURLToPath(
         new URL("./packages/mapi-cesium-worker/src/index.ts", import.meta.url),
       ),
+      "@mapez/geometry": fileURLToPath(
+        new URL("./packages/geometry/src/index.ts", import.meta.url),
+      ),
       "@mapez/mapi": fileURLToPath(new URL("./packages/mapi/src/index.ts", import.meta.url)),
     },
   },

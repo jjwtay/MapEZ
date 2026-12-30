@@ -125,7 +125,7 @@ function draw(context: CanvasRenderingContext2D, bbox: ProjectedBounds): void {
 - **Across the 180° line**, each position is placed the short way from the one before it. So 170 to -170 and 170 to 190 are the same 20 degrees.
 - **`placementsOf`** gives one placement for each copy of the world that the shape is seen in, and none when the shape is not in the viewport. Its second argument is a margin in pixels, such as half of the width of the outline.
 - **Holes** go into the same array, after the outline. `projectShape(lngLats, ringEnds)` takes the number of positions up to the end of each ring.
-- **Around a pole**, data often goes along the edge of the map: to 180, -90, then to -180, -90. That is kept as it is written.
+- **Around a pole**, data often goes along the edge of the map: to 180, -90, then to -180, -90. That is kept as it is written. In a closed ring that would only go around the earth by that, it is the short way too, such as in a sector from 170 to -170 up to the pole.
 - **`isArea`** is for rings around a pole without these points, such as everything north of 70 degrees. It adds the way along the edge of the map and the pole, in projections that repeat the world:
 
   ```ts
@@ -141,6 +141,8 @@ function draw(context: CanvasRenderingContext2D, bbox: ProjectedBounds): void {
 - **`undefined`** means that the projection cannot show the shape, such as Antarctica on a map of the Arctic.
 
 The points are 32-bit numbers, measured from the corner of the shape to stay exact.
+
+To cut a shape at 180 degrees or another meridian instead, use [`@mapez/geometry`](https://jjwtay.github.io/MapEZ/packages/geometry).
 
 ## Back to degrees
 

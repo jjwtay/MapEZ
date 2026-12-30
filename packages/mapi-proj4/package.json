@@ -30,6 +30,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@mapez/geometry": "^0.2.0",
     "@mapez/mapi": "^0.2.0",
     "proj4": "^2.23.0"
   }

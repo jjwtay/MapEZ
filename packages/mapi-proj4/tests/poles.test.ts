@@ -212,6 +212,32 @@ describe("an area around a pole", () => {
   });
 });
 
+describe("an area that touches a pole", () => {
+  it("is as wide as it is across the 180° line too", () => {
+    const sector = [170, 80, -170, 80, -170, 90, 170, 90, 170, 80];
+    const [west, , east] = shapeOf(degrees, sector).bounds;
+    expect(east - west).toBeCloseTo(20, 6);
+    const [left, , right] = shapeOf(mercator, sector).bounds;
+    expect((right - left) / (mercator.worldWidth ?? 0)).toBeCloseTo(20 / 360, 6);
+  });
+
+  it("can be a band around the earth, with corners at the edge of the map only", () => {
+    const [west, south, east, north] = shapeOf(
+      degrees,
+      [-180, 60, 180, 60, 180, 90, -180, 90, -180, 60],
+    ).bounds;
+    expect([west, east, north]).toEqual([-180, 180, 90]);
+    expect(south).toBeCloseTo(60, 9);
+  });
+
+  it("can have the pole on its outline, also where that is infinitely far away", () => {
+    const ring = [0, 70, 90, 70, 180, 90, -90, 70, 0, 70];
+    const { points, bounds } = shapeOf(mercator, ring);
+    expect(points.every(Number.isFinite)).toBe(true);
+    expect((bounds[2] - bounds[0]) / (mercator.worldWidth ?? 0)).toBeCloseTo(1, 6);
+  });
+});
+
 describe("what stays as it is", () => {
   const parallel = around(() => 70);
 

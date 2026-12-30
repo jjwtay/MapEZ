@@ -1,11 +1,10 @@
+import { aroundPoles, type Rings, unwrapRings } from "@mapez/geometry";
 import type { ContainerPoint, LatLngAlt } from "@mapez/mapi";
 import proj4 from "proj4";
 import type { ProjectedShape, ProjectShapeOptions, UnprojectOptions } from "../types.js";
-import { aroundPoles, type Rings } from "./around-poles.js";
 import { centralMeridian, metersPerUnit, numberOf } from "./definition.js";
 import { definitionFor } from "./known-systems.js";
 import { type Conversion, correctOneSided, NOWHERE, type Pair } from "./one-sided.js";
-import { unwrapRing } from "./unwrap.js";
 
 const WGS84 = "EPSG:4326";
 
@@ -289,7 +288,9 @@ export class Proj4Projection {
    * that repeats the world, each position is placed the short way from the one
    * before it, so 170 to -170 and 170 to 190 are the same 20 degrees. A step
    * along a pole is taken as it is written, which lets data go around a pole
-   * along the edge of the map. For data without that way, there is
+   * along the edge of the map. In a ring that only goes around the earth by
+   * that, it is the short way too, such as in a sector that ends at the pole.
+   * For data without the way along the edge, there is
    * {@link ProjectShapeOptions.isArea}.
    *
    * @param lngLats - The positions of all rings after each other: longitude,
@@ -312,13 +313,7 @@ export class Proj4Projection {
     if (this.worldWidth === undefined) {
       points.set(lngLats);
     } else {
-      let center: number | undefined;
-      for (let ring = 0, start = 0; ring < ringEnds.length; ring += 1) {
-        const end = ringEnds[ring] ?? start;
-        const middle = unwrapRing(lngLats, start, end, center, points);
-        center ??= middle;
-        start = end;
-      }
+      unwrapRings({ lngLats, ringEnds }, points);
       const filled = isArea
         ? this.#aroundPoles({ lngLats: points.subarray(0, lngLats.length), ringEnds })
         : undefined;
@@ -349,7 +344,9 @@ export class Proj4Projection {
       latitudeBetween: (from, to, part) => {
         // All parallels are horizontal here, so the latitude only depends on y.
         const [fromY, toY] = [forward(from, this.#lng0)[1], forward(to, this.#lng0)[1]];
-        const [, lat] = inverse(this.#centerX, fromY + (toY - fromY) * part);
+        const y = fromY + (toY - fromY) * part;
+        // A pole can be infinitely far away, and proj4 throws for that.
+        const lat = Number.isFinite(y) ? inverse(this.#centerX, y)[1] : Number.NaN;
         return Number.isFinite(lat) ? lat : from + (to - from) * part;
       },
     });

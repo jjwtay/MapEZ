@@ -24,6 +24,8 @@ MapEZ also includes [`@mapez/leaflet-wc`](packages/leaflet-wc): web components f
 
 [`@mapez/leaflet-proj4`](packages/leaflet-proj4) shows Leaflet 2 maps in any projection that proj4js knows, such as polar maps and national grids.
 
+[`@mapez/geometry`](packages/geometry) takes lines and areas in degrees across 180 degrees and around the poles, and cuts them where a map ends, such as for GeoJSON.
+
 ```ts
 import type { Mapi } from "@mapez/mapi";
 import { LeafletMapi } from "@mapez/mapi-leaflet";
