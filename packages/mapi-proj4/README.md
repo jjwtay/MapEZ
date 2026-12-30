@@ -138,11 +138,43 @@ function draw(context: CanvasRenderingContext2D, bbox: ProjectedBounds): void {
   - It is off by default, since a line around the earth has the same positions. To draw the outline without the way along the pole, project the ring as a line.
   - A hole can be around the pole too. One that crosses the 180° line in such an area is not cut there, so its part on the other side is filled.
 
-- **`undefined`** means that the projection cannot show the shape, such as Antarctica on a map of the Arctic.
+- **`undefined`** means that the projection cannot show all of the shape, such as Antarctica on a gnomonic map of the Arctic. It has to be cut [where the map ends](#where-the-map-ends) first.
 
 The points are 32-bit numbers, measured from the corner of the shape to stay exact.
 
-To cut a shape at 180 degrees or another meridian instead, use [`@mapez/geometry`](https://jjwtay.github.io/MapEZ/packages/geometry).
+## Where the map ends
+
+Many projections cannot show a shape that goes over the edge of their map: Russia is torn on a map of `EPSG:32633` that shows the whole world, and the area around the south pole covers all of a map around the north pole. `edge` says where the map ends, and [`@mapez/geometry`](https://jjwtay.github.io/MapEZ/packages/geometry) cuts a shape there:
+
+```sh
+npm install @mapez/geometry
+```
+
+```ts
+import { cutArea } from "@mapez/geometry";
+import { Proj4Projection } from "@mapez/mapi-proj4";
+
+const projection = new Proj4Projection("EPSG:3413");
+projection.edge; // { type: "circle", center: { lng: -45, lat: 90 }, radius: 159 }
+
+const area = { lngLats: [0, 60, 90, 60, 180, 60, -90, 60, 0, 60], ringEnds: [5] };
+const parts = projection.edge ? cutArea(area, projection.edge) : [area];
+const shapes = parts.map(({ lngLats, ringEnds }) => projection.projectShape(lngLats, ringEnds));
+```
+
+| `edge`                         | Projections                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| A meridian opposite the middle | Those that repeat the world, such as Web Mercator, and conic ones, Bonne and Van der Grinten         |
+| A circle                       | All others: polar and other azimuthal ones, views from space, UTM, and most national grids           |
+| `undefined`                    | Those that only work in a narrow strip (`+proj=tmerc +approx`), and what is no map (`+proj=geocent`) |
+
+- **It is measured** with the projection itself, and not from a list. So it is also there for your own definitions, for WKT, and for projections that you add to proj4. This takes up to about 30 milliseconds, the first time that you ask for it.
+- **The circle** is around everything that proj4 calculates right, and that the map stretches no more than 30 times as much as its middle. It reaches 90 degrees for an orthographic map, 78 for UTM, and 176 for `EPSG:3035`.
+- **Some circles are small:** 10 degrees for the Czech grid, and 14 for that of New Zealand. All of the country is in it, but proj4 has no right place for what is further away.
+- **If `worldWidth` has a number,** the projection repeats the world. Shapes then only have to be cut for a map that shows the world once.
+- **Long lines** are curves on most of these maps. Add positions between those of a shape before you project it.
+- **A pole that is infinitely far away,** such as the south pole on a conformal conic map of the United States, is drawn 5 degrees before it.
+- **A rotated pole** (`+proj=ob_tran`) has an edge that is neither a meridian nor a circle. It gets the half of the earth around its middle, also if the map could show all of it.
 
 ## Back to degrees
 

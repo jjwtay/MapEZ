@@ -1,15 +1,29 @@
-import { aroundPoles, type Rings, unwrapRings } from "@mapez/geometry";
+import { aroundPoles, type MapEdge, type Rings, unwrapRings } from "@mapez/geometry";
 import type { ContainerPoint, LatLngAlt } from "@mapez/mapi";
 import proj4 from "proj4";
 import type { ProjectedShape, ProjectShapeOptions, UnprojectOptions } from "../types.js";
 import { centralMeridian, metersPerUnit, numberOf } from "./definition.js";
+import { edgeOf } from "./edge.js";
 import { definitionFor } from "./known-systems.js";
 import { type Conversion, correctOneSided, NOWHERE, type Pair } from "./one-sided.js";
+
+const RADIANS = Math.PI / 180;
 
 const WGS84 = "EPSG:4326";
 
 /** Where a repeating projection puts a pole that is infinitely far away: well off the map. */
 const NEARLY_A_POLE = 89.9;
+
+/** Where a conic one puts it. There, the way to the pole is much longer. */
+const NEARLY_A_FAR_POLE = 85;
+
+/**
+ * How far from the edge of the map another datum can move a position to the
+ * other side of it, in degrees at the equator: 2 kilometers.
+ */
+const DATUM_SHIFT = 0.02;
+/** The same close to a pole, where longitudes are close to each other. */
+const FURTHEST_SHIFT = 10;
 
 /** Further away than this, in any unit, is the far side of the earth on a map that cannot show it. */
 const TOO_FAR = 1e9;
@@ -51,6 +65,17 @@ function within180(lng: number): number {
     return lng;
   }
   return Math.abs(lng) <= 180 + ROUNDING ? Math.sign(lng) * 180 : lng - 360 * Math.round(lng / 360);
+}
+
+/** The longitude in the middle of a shape. */
+function middleLongitude(lngLats: ArrayLike<number>): number {
+  let [min, max] = [Infinity, -Infinity];
+  for (let i = 0; i < lngLats.length; i += 2) {
+    const lng = lngLats[i] ?? 0;
+    if (lng < min) min = lng;
+    if (lng > max) max = lng;
+  }
+  return (min + max) / 2;
 }
 
 const pair = ([a = Number.NaN, b = Number.NaN]: readonly number[]): Pair => [a, b];
@@ -135,7 +160,10 @@ export class Proj4Projection {
    * Web Mercator does far from the equator, is not in it.
    */
   readonly metersPerUnit: number;
+  readonly #parsed: InstanceType<typeof proj4.Proj>;
   readonly #conversion: Conversion;
+  /** The edge, once it was asked for. */
+  #edge: { readonly found: MapEdge | undefined } | undefined;
   readonly #lng0: number;
   /** The x of the central meridian, in the middle of the world. */
   readonly #centerX: number;
@@ -155,12 +183,51 @@ export class Proj4Projection {
   constructor(definition: string) {
     const parsed = parseProjection(definition);
     this.definition = definition;
+    this.#parsed = parsed;
     this.#conversion = conversionOf(parsed);
     this.metersPerUnit = metersPerUnit(parsed);
     this.#lng0 = centralMeridian(parsed);
     this.worldWidth = measureWorldWidth(this.#conversion, this.#lng0);
     [this.#centerX] = this.#conversion.forward(0, this.#lng0);
     this.#checkTolerance = checkTolerance(parsed);
+  }
+
+  /**
+   * Where the map ends. A shape has to be cut there, or it is torn, or covers
+   * all of the map: with `cutArea` or `cutLines` of `@mapez/geometry`.
+   *
+   * - **A meridian,** opposite of the middle of the map, for projections that
+   *   show all of the earth: those that repeat it, conic ones, and some others.
+   *   If {@link Proj4Projection.worldWidth} has a number, only a map that shows
+   *   the world once needs to be cut.
+   * - **A circle** for all others. It is around what they show, such as half of
+   *   the earth in an orthographic one, and leaves out what is stretched more
+   *   than 30 times as much as the middle, or what proj4 does not calculate
+   *   right. For a rotated pole, it is about half of the earth.
+   * - **`undefined`** if neither fits, such as for `+proj=tmerc +approx`, which
+   *   only works in a narrow strip.
+   *
+   * It is measured when it is asked for the first time, which takes up to about
+   * 30 milliseconds.
+   *
+   * @example
+   * ```ts
+   * import { cutArea } from "@mapez/geometry";
+   *
+   * const projection = new Proj4Projection("EPSG:3413");
+   * const parts = projection.edge ? cutArea(area, projection.edge) : [area];
+   * const shapes = parts.map(({ lngLats, ringEnds }) => projection.projectShape(lngLats, ringEnds));
+   * ```
+   */
+  get edge(): MapEdge | undefined {
+    this.#edge ??= {
+      found: edgeOf(
+        this.#parsed,
+        { ...this.#conversion, tolerance: this.#checkTolerance },
+        this.worldWidth !== undefined,
+      ),
+    };
+    return this.#edge.found;
   }
 
   /**
@@ -293,6 +360,11 @@ export class Proj4Projection {
    * For data without the way along the edge, there is
    * {@link ProjectShapeOptions.isArea}.
    *
+   * In a projection that does not repeat the world, cut the shape at
+   * {@link Proj4Projection.edge} first. What is at the edge then stays on its
+   * side. On a conic map with a pole that is infinitely far away, a shape with
+   * that pole ends 5 degrees before it.
+   *
    * @param lngLats - The positions of all rings after each other: longitude,
    * latitude, longitude, latitude and so on. The first ring is the outline.
    * @param ringEnds - The number of positions up to the end of each ring.
@@ -312,6 +384,23 @@ export class Proj4Projection {
     const points = this.#scratchFor(lngLats.length);
     if (this.worldWidth === undefined) {
       points.set(lngLats);
+      const positions = points.subarray(0, lngLats.length);
+      const shape = this.#projectPositions({ lngLats: positions, ringEnds }, out);
+      if (shape) {
+        return shape;
+      }
+      points.set(lngLats);
+      let isFar = false;
+      for (let i = 1; i < lngLats.length; i += 2) {
+        const lat = points[i] ?? 0;
+        if (Math.abs(lat) > NEARLY_A_FAR_POLE) {
+          points[i] = Math.sign(lat) * NEARLY_A_FAR_POLE;
+          isFar = true;
+        }
+      }
+      if (!isFar || this.edge?.type !== "meridian") {
+        return undefined;
+      }
     } else {
       unwrapRings({ lngLats, ringEnds }, points);
       const filled = isArea
@@ -360,8 +449,9 @@ export class Proj4Projection {
     const { length } = lngLats;
     const points = this.#scratchFor(length);
     let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+    const middle = this.worldWidth === undefined ? 0 : middleLongitude(lngLats);
     for (let i = 0; i < length; i += 2) {
-      const [x, y] = this.#projectUnwrapped(lngLats[i] ?? 0, lngLats[i + 1] ?? 0);
+      const [x, y] = this.#projectUnwrapped(lngLats[i] ?? 0, lngLats[i + 1] ?? 0, middle);
       if (!(Math.abs(x) < TOO_FAR && Math.abs(y) < TOO_FAR)) {
         return undefined;
       }
@@ -379,19 +469,52 @@ export class Proj4Projection {
     return { points: out, ringEnds, bounds: [minX, minY, maxX, maxY] };
   }
 
-  /** Projects a longitude into the copy of the world that it is in, such as 190 into the next. */
-  #projectUnwrapped(lng: number, lat: number): Pair {
+  /**
+   * Projects a longitude into the copy of the world that it is in, such as 190
+   * into the next. One between two of them is in that where most of the shape
+   * is: only on the equator, all projections have both edges at the same point.
+   */
+  #projectUnwrapped(lng: number, lat: number, middle: number): Pair {
     const { worldWidth } = this;
     const { forward } = this.#conversion;
     if (worldWidth === undefined) {
-      return forward(lat, lng);
+      return this.#projectOnSide(lat, lng);
     }
-    const world = Math.round((lng - this.#lng0) / 360);
+    const world = Math.round((lng - this.#lng0) / 360 - Math.sign(lng - middle) * ROUNDING);
     const inWorld = lng - world * 360;
-    let [x, y] = forward(lat, inWorld);
+    let [x, y] = this.#projectOnSide(lat, inWorld);
     if (!Number.isFinite(x) || !Number.isFinite(y)) {
       [x, y] = forward(Math.sign(lat) * NEARLY_A_POLE, inWorld);
     }
     return [x + world * worldWidth, y];
+  }
+
+  /**
+   * Projects a position. One at the edge of the map stays on its side: another
+   * datum can move it over the edge, and proj4 then puts it on the other side.
+   */
+  #projectOnSide(lat: number, lng: number): Pair {
+    const { forward } = this.#conversion;
+    const point = forward(lat, lng);
+    const beside = lng - this.#lng0;
+    const toEdge = Math.abs(Math.abs(beside) - 180);
+    if (!(toEdge < FURTHEST_SHIFT)) {
+      return point;
+    }
+    const near = Math.min(FURTHEST_SHIFT, DATUM_SHIFT / Math.cos(lat * RADIANS));
+    if (toEdge >= near) {
+      return point;
+    }
+    // The way goes on from two positions that are too far from the edge for that.
+    const side = Math.sign(beside);
+    const inner = forward(lat, this.#lng0 + side * (180 - near));
+    const before = forward(lat, this.#lng0 + side * (180 - 2 * near));
+    const step = [inner[0] - before[0], inner[1] - before[1]] as const;
+    const jump = Math.hypot(point[0] - inner[0], point[1] - inner[1]);
+    if (!(jump > 4 * Math.hypot(...step) + this.#checkTolerance)) {
+      return point;
+    }
+    const part = (Math.abs(beside) - 180 + near) / near;
+    return [inner[0] + step[0] * part, inner[1] + step[1] * part];
   }
 }
