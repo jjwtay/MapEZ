@@ -1,5 +1,20 @@
 # @mapez/mapi-proj4
 
+## 0.4.0
+
+### Minor Changes
+
+- 14ded5a: `projectPositions` of a `Proj4Projection` projects many positions into one array, and can write into an array that you give it.
+
+  Everything else that projects is faster too, in all systems without a datum shift: the definition is looked at once, and not for each position. The numbers are the same as before, to the last digit.
+
+### Patch Changes
+
+- 14ded5a: Fix errors that proj4 throws for some positions and points that are off the map. `unproject` now gives `undefined` for them, such as beside a map in Bonne (`+proj=bonne`) or far from one in oblique Mercator (`+proj=omerc`). `project` gives numbers that are not finite for a place that is infinitely far away in oblique Mercator, and `projectShape` gives `undefined`.
+- 14ded5a: Fix the place in the exact middle of a Van der Grinten map (`+proj=vandg`), which proj4 does not find.
+- @mapez/geometry@0.4.0
+  - @mapez/mapi@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
