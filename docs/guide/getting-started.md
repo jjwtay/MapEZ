@@ -82,7 +82,7 @@ const mapi = new Proj4Mapi({
 placeMarker(mapi, marker);
 ```
 
-It uses Web Mercator (`EPSG:3857`) unless you pass `projection`: a PROJ string, WKT, or the code of [a system that it knows](/packages/mapi-proj4#systems), such as `EPSG:3413` for the Arctic. In projections that wrap, such as Web Mercator, bounds may cross the antimeridian (`west` greater than `east`), and each position is placed in the copy of the world nearest the viewport. To go from points of the map back to degrees, use `unproject` of a `Proj4Projection`. See the [`@mapez/mapi-proj4` page](/packages/mapi-proj4) for details.
+It uses Web Mercator (`EPSG:3857`) unless you pass `projection`: a PROJ string, WKT, or the code of [a system that it knows](/packages/mapi-proj4#systems), such as `EPSG:3413` for the Arctic. In projections that wrap, such as Web Mercator, bounds may cross the antimeridian (`west` greater than `east`), and each position is placed in the copy of the world nearest the viewport. To project many positions at once, use `projectPositions` of a `Proj4Projection`, and `unproject` to go from points of the map back to degrees. See the [`@mapez/mapi-proj4` page](/packages/mapi-proj4) for details.
 
 ## Next steps
 

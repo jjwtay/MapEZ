@@ -78,6 +78,16 @@ describe("a view of one side of the earth", () => {
     },
   );
 
+  it("has the right place in the middle of Van der Grinten too", () => {
+    const { projection } = crsOf("vandg +lon_0=10");
+    const middle = projection.unproject(new Point(0, 0));
+    expect(middle.lat).toBeCloseTo(0, 5);
+    expect(middle.lng).toBeCloseTo(10, 5);
+    const place = projection.unproject(projection.project(new LatLng(10, 150)));
+    expect(place.lat).toBeCloseTo(10, 5);
+    expect(place.lng).toBeCloseTo(150, 5);
+  });
+
   it("can have its middle somewhere else than at 0, 0", () => {
     const { projection } = crsOf("gnom +lat_0=40 +x_0=5000 +y_0=-7000", [
       [-3e6 + 5000, -3e6 - 7000],

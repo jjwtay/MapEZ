@@ -23,10 +23,10 @@ const QUARTER_TURN = 1e-10;
  */
 const MIDDLE = 2e-10;
 
-/** A projection that shows one side of the earth, in units of the projection. */
+/** What proj4 needs help with for a projection, in units of the projection. */
 interface View {
-  /** The cosine of the angle from the middle of the map to the horizon. */
-  readonly horizon: number;
+  /** The cosine of the angle from the middle of the map to the horizon, if there is one. */
+  readonly horizon?: number;
   /** Where the sky begins on a tilted map. */
   readonly skyY: number;
   readonly middle: Pair;
@@ -45,6 +45,9 @@ function viewOf(projection: object, unit: number): View | undefined {
       middle: [read("x0") / unit, read("y0") / unit],
     };
   }
+  if (names.includes("vandg")) {
+    return { skyY: Infinity, middle: [read("x0") / unit, read("y0") / unit] };
+  }
   if (names.includes("tpers")) {
     // proj4 has the sine of the tilt as sw, and the radius of the earth as a part of the distance
     // from its middle to the camera as rp. It does not use x_0 and y_0.
@@ -62,9 +65,9 @@ function viewOf(projection: object, unit: number): View | undefined {
  * Corrects proj4 for the projections that show one side of the earth and have
  * no check for it: the gnomonic one, and the tilted perspective of a satellite.
  * In them, proj4 also gives a point to what is behind the horizon or behind the
- * camera, and does not find the place in the middle of the map. All other
- * projections stay as they are, also the orthographic and the geostationary
- * one, which have such a check.
+ * camera, and does not find the place in the middle of the map. It does not find
+ * that in Van der Grinten either. All other projections stay as they are, also
+ * the orthographic and the geostationary one, which have such a check.
  *
  * `@mapez/leaflet-proj4` has the same in its `one-sided.ts`: change both.
  */
@@ -79,6 +82,13 @@ export function correctOneSided(projection: object, conversion: Conversion): Con
   const [sin0, cos0] = [Math.sin(lat0), Math.cos(lat0)];
   const lng0 = centralMeridian(projection);
   const beside = (MIDDLE * (numberOf(projection, "a") ?? 6378137)) / unit;
+  const inverse = (x: number, y: number): Pair => {
+    const isMiddle = Math.hypot(x - middle[0], y - middle[1]) < beside;
+    return isMiddle ? conversion.inverse(middle[0] + beside, middle[1]) : conversion.inverse(x, y);
+  };
+  if (horizon === undefined) {
+    return { forward: conversion.forward, inverse };
+  }
   return {
     forward: (lat, lng) => {
       const [sin, cos] = [Math.sin(lat * RADIANS), Math.cos(lat * RADIANS)];
@@ -88,11 +98,6 @@ export function correctOneSided(projection: object, conversion: Conversion): Con
       const point = conversion.forward(lat, lng);
       return point[1] < skyY ? point : NOWHERE;
     },
-    inverse: (x, y) => {
-      const isMiddle = Math.hypot(x - middle[0], y - middle[1]) < beside;
-      return isMiddle
-        ? conversion.inverse(middle[0] + beside, middle[1])
-        : conversion.inverse(x, y);
-    },
+    inverse,
   };
 }

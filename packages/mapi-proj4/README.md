@@ -176,6 +176,21 @@ const shapes = parts.map(({ lngLats, ringEnds }) => projection.projectShape(lngL
 - **A pole that is infinitely far away,** such as the south pole on a conformal conic map of the United States, is drawn 5 degrees before it.
 - **A rotated pole** (`+proj=ob_tran`) has an edge that is neither a meridian nor a circle. It gets the half of the earth around its middle, also if the map could show all of it.
 
+## Many positions
+
+`projectPositions` projects positions that do not belong together, such as weather stations, or the corners of a grid:
+
+```ts
+const projection = new Proj4Projection("EPSG:3857");
+// Longitude, latitude, longitude, latitude and so on become x, y, x, y.
+const points = projection.projectPositions([10, 50, -170, -20]);
+```
+
+- **The numbers** are those of `project`, and so those of proj4, to the last digit. In systems without a datum shift, it takes less time than proj4 does, since the definition is only looked at once.
+- **The output** is a `Float64Array`. The second argument is an array to write into, which can be that of the positions.
+- **Without a place on the map,** a position gets numbers that are not finite. So does one that is not finite itself, for which `project` throws the `TypeError` of proj4.
+- **Lines and areas** need [`projectShape`](#shapes-and-many-viewports), which keeps their positions together across the 180° line.
+
 ## Back to degrees
 
 `Proj4Projection` also finds the place of a point, given in the units of the projection:
@@ -211,4 +226,4 @@ The constructor and `setViewport` throw:
 
 A failed `setViewport` keeps the previous viewport. Altitude is ignored.
 
-A position that the projection has no place for does not throw: its `x` and `y` are not finite. That is so for the far side of the earth in an orthographic, geostationary, gnomonic (`gnom`) or satellite (`tpers`) projection.
+A position that the projection has no place for does not throw: its `x` and `y` are not finite. That is so for the far side of the earth in an orthographic, geostationary, gnomonic (`gnom`) or satellite (`tpers`) projection, and for a place that is infinitely far away in an oblique Mercator one (`omerc`).

@@ -142,6 +142,17 @@ describe("The middle of a map that shows one side of the earth", () => {
     }
   });
 
+  it("is found in Van der Grinten too, which shows all of the earth", () => {
+    const projection = new Proj4Projection(`+proj=vandg +lon_0=10 +x_0=500 +y_0=70 ${WGS84}`);
+    for (const beside of [0, 1e-4, 1e-2]) {
+      const found = projection.unproject({ x: 500 + beside, y: 70 });
+      expect(found && angle(found.lat, found.lng, 0, 10)).toBeLessThan(1e-5);
+    }
+    const { x, y } = projection.project({ lat: 10, lng: -160 });
+    const place = projection.unproject({ x, y });
+    expect(place && angle(place.lat, place.lng, 10, -160)).toBeLessThan(1e-5);
+  });
+
   it("is right in feet", () => {
     const feet = new Proj4Projection("+proj=gnom +lat_0=40 +x_0=304.8 +datum=WGS84 +units=ft");
     const found = feet.unproject({ x: 1000, y: 0 });
