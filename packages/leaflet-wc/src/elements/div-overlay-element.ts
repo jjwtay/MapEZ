@@ -32,7 +32,10 @@ interface OverlayEvents {
  *
  * The element's children are the overlay's content. They move into the
  * overlay while it exists, so changes to them show, and come back when it is
- * removed.
+ * removed. To replace the content, use {@link replaceChildren},
+ * {@link textContent}, {@link innerHTML} or {@link innerText}, and `append` to
+ * add to it. Other members of the element, such as `firstChild`, `children`
+ * and `querySelector`, do not find the content while it is in the overlay.
  *
  * The `open` attribute opens the overlay and its removal closes it, like
  * `<details open>`. When Leaflet opens or closes the overlay, such as on a
@@ -140,6 +143,65 @@ export abstract class DivOverlayElement<
    */
   protected abstract openOnLayer(layer: Layer, latLng: LatLngExpression | undefined): void;
 
+  /**
+   * Replaces the content, also while it is in the overlay.
+   *
+   * @param nodes - The new content: nodes, or strings for text.
+   */
+  override replaceChildren(...nodes: (Node | string)[]): void {
+    if (this.#content) {
+      this.#dropAdded();
+      this.#content.replaceChildren(...nodes);
+    } else {
+      super.replaceChildren(...nodes);
+    }
+  }
+
+  /** The text of the content, also while it is in the overlay. Setting it replaces the content. */
+  override get textContent(): string {
+    return (this.#content?.textContent ?? "") + super.textContent;
+  }
+
+  override set textContent(text: string | null) {
+    if (this.#content) {
+      this.#dropAdded();
+      this.#content.textContent = text;
+    } else {
+      super.textContent = text;
+    }
+  }
+
+  /** The HTML of the content, also while it is in the overlay. Setting it replaces the content. */
+  override get innerHTML(): string {
+    return (this.#content?.innerHTML ?? "") + super.innerHTML;
+  }
+
+  override set innerHTML(html: string) {
+    if (this.#content) {
+      this.#dropAdded();
+      this.#content.innerHTML = html;
+    } else {
+      super.innerHTML = html;
+    }
+  }
+
+  /**
+   * The text of the content as it is shown, also while it is in the overlay.
+   * Setting it replaces the content, with a `<br>` for each line break.
+   */
+  override get innerText(): string {
+    return (this.#content?.innerText ?? "") + super.innerText;
+  }
+
+  override set innerText(text: string) {
+    if (this.#content) {
+      this.#dropAdded();
+      this.#content.innerText = text;
+    } else {
+      super.innerText = text;
+    }
+  }
+
   /** Starts watching for new children. Called by the browser. */
   override connectedCallback(): void {
     this.#childObserver.observe(this, { childList: true });
@@ -229,7 +291,8 @@ export abstract class DivOverlayElement<
       this.unbindFrom(source);
     }
     if (this.#content) {
-      this.append(...this.#content.childNodes);
+      // Before what was added just now, and is not in the overlay yet.
+      this.prepend(...this.#content.childNodes);
     }
     this.#source = undefined;
     this.#content = undefined;
@@ -243,6 +306,11 @@ export abstract class DivOverlayElement<
    */
   protected override isCurrent(): boolean {
     return this.#parentSource() === this.#source;
+  }
+
+  /** Removes children that were added just now, and are not in the overlay yet. */
+  #dropAdded(): void {
+    super.replaceChildren();
   }
 
   #applyOpen(overlay: T): void {

@@ -260,6 +260,15 @@ Put a `<leaflet-popup>` or `<leaflet-tooltip>` inside a layer element to bind it
 
 The content stays the element's own nodes, moved into the overlay while it exists, so you can change them like any other DOM and the overlay updates. They move back when the overlay is removed.
 
+To replace all of the content, use `replaceChildren()`, `textContent`, `innerHTML` or `innerText` of the element, which also read it. `append()` adds to it:
+
+```js
+popup.replaceChildren("Loading…");
+popup.innerHTML = "<b>Hello again!</b>";
+```
+
+Other members, such as `firstChild`, `querySelector()`, `removeChild()` and `insertBefore()`, do not find the content while it is in the overlay. In React, that means that the text of a popup can change, but adding a child before others, or removing one, throws an error. Put such children into one `<div>` that stays, or give the popup a new `key`.
+
 The `open` attribute works like `<details open>`: set it, or the `open` property, to open the overlay, and remove it to close the overlay. When Leaflet opens or closes the overlay itself, such as on a click, with the close button, or when another popup auto-closes it, the element sets or removes `open` to match, so you can watch the attribute. An overlay keeps its `open` state when its layer or map is replaced, including when a change such as `permanent` replaces the overlay itself.
 
 Popups close others when they open, as in Leaflet; set `auto-close="false"` to keep several open.
