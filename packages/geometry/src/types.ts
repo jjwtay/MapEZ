@@ -33,8 +33,29 @@ export interface MeridianEdge {
   readonly longitude: number;
 }
 
+/**
+ * A circle on the earth where a map ends, such as the horizon of one that shows
+ * the earth from space. The map is what is inside of it.
+ */
+export interface CircleEdge {
+  /** That it is a circle. */
+  readonly type: "circle";
+  /** The place in its middle. */
+  readonly center: {
+    /** Its longitude. */
+    readonly lng: number;
+    /** Its latitude, from -90 to 90. */
+    readonly lat: number;
+  };
+  /**
+   * How far it is from there, in degrees along the earth: more than 0, and less
+   * than 180. With 90, it is around half of the earth.
+   */
+  readonly radius: number;
+}
+
 /** Where a map ends, and shapes are cut. */
-export type MapEdge = MeridianEdge;
+export type MapEdge = MeridianEdge | CircleEdge;
 
 /** A map that repeats the world to the left and right. */
 export interface RepeatingMap {

@@ -14,7 +14,7 @@ npm install @mapez/geometry
 | ------------- | ------------------------------------------------------------------- | ------------------------------------------ |
 | `unwrapRings` | Lets longitudes go on past 180 degrees, instead of jumping to -180  | Maps that repeat the world                 |
 | `aroundPoles` | Adds the way along the edge of the map to an area with a pole in it | Maps that repeat the world                 |
-| `cutLines`    | Cuts lines where the map ends                                       | GeoJSON, and maps that show the world once |
+| `cutLines`    | Cuts lines where the map ends: at a meridian or a circle            | GeoJSON, and maps that show the world once |
 | `cutArea`     | Cuts an area with its holes where the map ends, into one or more    | GeoJSON, and maps that show the world once |
 
 A map that repeats the world to the left and right, such as one of Leaflet, does not need shapes to be cut. GeoJSON does: it wants none across 180 degrees ([RFC 7946](https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.9)).
@@ -53,6 +53,26 @@ parts[1].lngLats; // 180, 10, 170, 10, 170, 0, 180, 0, 180, 10
 - **Around a pole**, a ring gets the way along the edge of the map and the pole. The pole is the one on whose side the ring is.
 - **Somewhere else:** `cutArea(area, { type: "meridian", longitude: -30 })` is for a map with 150 degrees in its middle. The longitudes then are from -30 to 330.
 - **A tiny bit beside the edge** is on it: 180.00000000000009 is 180. That is so for up to a millionth of a degree, a tenth of a meter.
+
+### At a circle
+
+Some maps end at a circle, such as one that shows the earth from space: only half of it can be seen. Others show places far away from their middle very large, or not at all.
+
+```ts
+import { type CircleEdge, cutArea } from "@mapez/geometry";
+
+const horizon: CircleEdge = { type: "circle", center: { lng: -100, lat: 40 }, radius: 90 };
+const visible = cutArea(area, horizon);
+```
+
+- **`radius`** is in degrees along the earth, more than 0 and less than 180. A degree is about 111 kilometers.
+- **Only what is inside** is in the result. It is empty if no part of the area is, and `cutLines` works the same way.
+- **Along the circle**, there is a position each degree, and more of them close to a pole. An area around all of the circle becomes the circle.
+- **Longitudes go on past 180 degrees** instead of jumping, and are near those of the middle. The result is for a projection, not for GeoJSON.
+- **A pole in the circle** is a place like any other. A ring around it stays as it is, and ends 360 degrees from where it began.
+- **What is a hole** is as on the map: on one around the south pole, the border of an area around the north pole is a hole, and the circle its outline.
+
+Between two positions, lines are straight in degrees, as in GeoJSON. In most projections with such an edge they are curves, so long ones need more positions before they are projected.
 
 ### The outline
 
