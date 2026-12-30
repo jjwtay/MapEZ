@@ -34,8 +34,10 @@ interface OverlayEvents {
  * overlay while it exists, so changes to them show, and come back when it is
  * removed. To replace the content, use {@link replaceChildren},
  * {@link textContent}, {@link innerHTML} or {@link innerText}, and `append` to
- * add to it. Other members of the element, such as `firstChild`, `children`
- * and `querySelector`, do not find the content while it is in the overlay.
+ * add to it. {@link removeChild}, {@link insertBefore} and
+ * {@link replaceChild} change single children, as React does. Members that
+ * look for children, such as `firstChild`, `children` and `querySelector`, do
+ * not find the content while it is in the overlay.
  *
  * The `open` attribute opens the overlay and its removal closes it, like
  * `<details open>`. When Leaflet opens or closes the overlay, such as on a
@@ -155,6 +157,41 @@ export abstract class DivOverlayElement<
     } else {
       super.replaceChildren(...nodes);
     }
+  }
+
+  /**
+   * Removes a child, also while it is in the overlay.
+   *
+   * @param child - The child to remove.
+   * @returns The child.
+   */
+  override removeChild<C extends Node>(child: C): C {
+    const content = this.#contentWith(child);
+    return content ? content.removeChild(child) : super.removeChild(child);
+  }
+
+  /**
+   * Puts a node before a child, also while that is in the overlay.
+   *
+   * @param node - The node to add.
+   * @param child - The child after it, or `null` to add the node at the end.
+   * @returns The node.
+   */
+  override insertBefore<C extends Node>(node: C, child: Node | null): C {
+    const content = this.#contentWith(child);
+    return content ? content.insertBefore(node, child) : super.insertBefore(node, child);
+  }
+
+  /**
+   * Replaces a child, also while it is in the overlay.
+   *
+   * @param node - The new child.
+   * @param child - The child to replace.
+   * @returns The replaced child.
+   */
+  override replaceChild<C extends Node>(node: Node, child: C): C {
+    const content = this.#contentWith(child);
+    return content ? content.replaceChild(node, child) : super.replaceChild(node, child);
   }
 
   /** The text of the content, also while it is in the overlay. Setting it replaces the content. */
@@ -306,6 +343,11 @@ export abstract class DivOverlayElement<
    */
   protected override isCurrent(): boolean {
     return this.#parentSource() === this.#source;
+  }
+
+  /** The content in the overlay, if a node is a child of it. */
+  #contentWith(child: Node | null): HTMLDivElement | undefined {
+    return child?.parentNode === this.#content ? this.#content : undefined;
   }
 
   /** Removes children that were added just now, and are not in the overlay yet. */
