@@ -1,6 +1,6 @@
 {
   "name": "@mapez/mapi-leaflet",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "@mapez/mapi implementation backed by a Leaflet map.",
   "license": "MIT",
   "repository": {
@@ -30,7 +30,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mapez/mapi": "^0.2.0"
+    "@mapez/mapi": "^0.3.0"
   },
   "devDependencies": {
     "leaflet": "2.0.0-beta.6"
