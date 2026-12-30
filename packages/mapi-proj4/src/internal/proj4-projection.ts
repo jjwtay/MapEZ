@@ -233,11 +233,24 @@ export class Proj4Projection {
     if (check) {
       // proj4 gives a place at the edge of the map for many points that are beside it.
       const [againX, againY] = this.#conversion.forward(place[1], lng);
-      if (!(Math.hypot(againX - inWorld, againY - y) <= this.#checkTolerance)) {
+      if (!(Math.hypot(this.#apart(againX, inWorld), againY - y) <= this.#checkTolerance)) {
         return NOWHERE;
       }
     }
     return place;
+  }
+
+  /**
+   * How far apart two x are. In a projection that repeats the world, the two
+   * edges of the map are the same meridian, and proj4 projects it to one of
+   * them. So the x on the opposite side counts too. It is not one `worldWidth`
+   * away where the edge is a curve, such as in Mollweide.
+   */
+  #apart(again: number, x: number): number {
+    const apart = Math.abs(again - x);
+    return this.worldWidth === undefined
+      ? apart
+      : Math.min(apart, Math.abs(2 * this.#centerX - again - x));
   }
 
   /** Moves the x of a point in another copy of the world to the first one. */
