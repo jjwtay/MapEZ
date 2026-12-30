@@ -2,6 +2,12 @@
   "name": "@mapez/cesium-overlay",
   "version": "0.1.0",
   "description": "A canvas over a CesiumJS viewer that is drawn again when the camera stops.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jjwtay/MapEZ.git",
+    "directory": "packages/cesium-overlay"
+  },
   "files": [
     "dist",
     "src"
@@ -15,6 +21,9 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

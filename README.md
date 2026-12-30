@@ -51,3 +51,13 @@ npm run docs:dev    # preview the documentation site
 npm run demo -w @mapez/leaflet-wc   # run the leaflet-wc demo page
 npm run demo -w @mapez/leaflet-proj4   # run the demo of polar maps
 ```
+
+`npm run check` runs all of these checks at once, and builds the documentation site.
+
+## Releases
+
+All packages have the same version, and are released together with [changesets](https://github.com/changesets/changesets): describe a change with `npm run changeset`, and commit the file that it writes. `npm run version` then raises the versions and writes the changelogs, and `npm run release` runs all checks and publishes the packages to npm.
+
+## License
+
+[MIT](LICENSE)

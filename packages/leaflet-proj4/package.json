@@ -2,6 +2,12 @@
   "name": "@mapez/leaflet-proj4",
   "version": "0.1.0",
   "description": "Leaflet 2 maps in any projection that proj4js knows.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jjwtay/MapEZ.git",
+    "directory": "packages/leaflet-proj4"
+  },
   "files": [
     "dist",
     "src"
@@ -15,6 +21,9 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
