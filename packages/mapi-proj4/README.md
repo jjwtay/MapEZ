@@ -39,9 +39,40 @@ mapi.setViewport({
 | `projectedBounds` | `[minX, minY, maxX, maxY]`      | The area in the units of the projection instead of `bounds`, such as the `BBOX` of a WMS request. |
 | `width`           | `number`                        | Container width in pixels, greater than 0.                                                        |
 | `height`          | `number`                        | Container height in pixels, greater than 0.                                                       |
-| `projection`      | `string`, default `"EPSG:3857"` | Any definition proj4 accepts: a registered code, a PROJ string or WKT. Or a `Proj4Projection`.    |
+| `projection`      | `string`, default `"EPSG:3857"` | A [code](#systems), a PROJ string or WKT. Or a `Proj4Projection`.                                 |
 
 The bounds' four corners are projected and their bounding box is stretched to fill the container, so in cylindrical projections such as Web Mercator the north-west corner lands at `(0, 0)` and the south-east corner at `(width, height)`.
+
+## Systems
+
+proj4 knows web mercator, `EPSG:4326`, `EPSG:4269`, UTM and the poles in `EPSG:5041` and `EPSG:5042` by their code. This package adds:
+
+| Code                       | What it is                                                      |
+| -------------------------- | --------------------------------------------------------------- |
+| `CRS:84`                   | Another name of `EPSG:4326`                                     |
+| `EPSG:102100`              | Another name of `EPSG:3857`                                     |
+| `EPSG:3395`                | Mercator                                                        |
+| `EPSG:3832`                | Mercator with the Pacific in the middle                         |
+| `EPSG:32661`, `EPSG:32761` | The poles, with the same numbers as `EPSG:5041` and `EPSG:5042` |
+| `EPSG:3413`, `EPSG:3031`   | The Arctic and the Antarctic, as in the maps of NASA            |
+| `EPSG:3995`                | The Arctic                                                      |
+| `EPSG:5070`                | The USA                                                         |
+| `EPSG:3978`                | Canada                                                          |
+| `EPSG:3035`                | Europe                                                          |
+
+- **For all others,** give the definition, such as the PROJ string on [epsg.io](https://epsg.io), or register it with `proj4.defs`.
+- **Nothing is registered with proj4,** so other code that uses it does not change. What you register yourself for one of these codes goes first.
+- **x grows to the right and y upwards,** also where EPSG lists the axes of a code in another order. So in degrees, x is the longitude.
+
+`metersPerUnit` of a `Proj4Projection` is the size of a unit, such as for the scale of a map:
+
+```ts
+new Proj4Projection("EPSG:3857").metersPerUnit; // 1
+new Proj4Projection("+proj=utm +zone=10 +datum=NAD83 +units=us-ft").metersPerUnit; // 0.3048006…
+new Proj4Projection("EPSG:4326").metersPerUnit; // 111319.49…
+```
+
+For degrees, it is that of one at the equator, as OGC defines it, whatever the ellipsoid. How much the map itself stretches the earth, as Web Mercator does far from the equator, is not in it.
 
 ## Wrapping and the antimeridian
 
@@ -142,7 +173,7 @@ projection.unprojectPositions(points, points, { check: false });
 The constructor and `setViewport` throw:
 
 - a `RangeError` for an invalid `width` or `height`, `north` not greater than `south`, `east` equal to `west`, bounds that cross the antimeridian in a projection that does not wrap, or bounds the projection cannot represent (such as the poles in Web Mercator);
-- an `Error` for a projection proj4 does not recognise.
+- an `Error` for a projection that is neither [one of these systems](#systems) nor anything proj4 recognises.
 
 A failed `setViewport` keeps the previous viewport. Altitude is ignored.
 
