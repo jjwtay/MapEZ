@@ -2,14 +2,13 @@ import { aroundPoles, type MapEdge, type Rings, unwrapRings } from "@mapez/geome
 import type { ContainerPoint, LatLngAlt } from "@mapez/mapi";
 import proj4 from "proj4";
 import type { ProjectedShape, ProjectShapeOptions, UnprojectOptions } from "../types.js";
+import { conversionOf } from "./conversion.js";
 import { centralMeridian, metersPerUnit, numberOf } from "./definition.js";
 import { edgeOf } from "./edge.js";
 import { definitionFor } from "./known-systems.js";
 import { type Conversion, correctOneSided, NOWHERE, type Pair } from "./one-sided.js";
 
 const RADIANS = Math.PI / 180;
-
-const WGS84 = "EPSG:4326";
 
 /** Where a repeating projection puts a pole that is infinitely far away: well off the map. */
 const NEARLY_A_POLE = 89.9;
@@ -76,17 +75,6 @@ function middleLongitude(lngLats: ArrayLike<number>): number {
     if (lng > max) max = lng;
   }
   return (min + max) / 2;
-}
-
-const pair = ([a = Number.NaN, b = Number.NaN]: readonly number[]): Pair => [a, b];
-
-/** Converts with proj4, from WGS 84 and back. */
-function conversionOf(projection: InstanceType<typeof proj4.Proj>): Conversion {
-  const converter = proj4(WGS84, projection);
-  return correctOneSided(projection, {
-    forward: (lat, lng) => pair(converter.forward([lng, lat])),
-    inverse: (x, y) => pair(converter.inverse([x, y])),
-  });
 }
 
 /** Where a projection is looked at to see if it repeats: degrees from its central meridian. */
@@ -184,7 +172,7 @@ export class Proj4Projection {
     const parsed = parseProjection(definition);
     this.definition = definition;
     this.#parsed = parsed;
-    this.#conversion = conversionOf(parsed);
+    this.#conversion = correctOneSided(parsed, conversionOf(parsed));
     this.metersPerUnit = metersPerUnit(parsed);
     this.#lng0 = centralMeridian(parsed);
     this.worldWidth = measureWorldWidth(this.#conversion, this.#lng0);
@@ -241,6 +229,40 @@ export class Proj4Projection {
   project({ lat, lng }: LatLngAlt): ContainerPoint {
     const [x, y] = this.#conversion.forward(lat, lng);
     return { x, y };
+  }
+
+  /**
+   * Projects many positions, as {@link Proj4Projection.project} does for one.
+   * Each is on its own: to keep the parts of a line or an area together, there
+   * is {@link Proj4Projection.projectShape}.
+   *
+   * @param lngLats - The positions: longitude, latitude, longitude, latitude and
+   * so on.
+   * @param out - An array to write the points into, as long as `lngLats`. It can
+   * be `lngLats` itself. Without it, a new one is made.
+   * @returns `out`, with x, y, x, y and so on in the units of the projection.
+   * Not finite for a position that the projection has no place for, or that is
+   * not finite itself.
+   *
+   * @example
+   * ```ts
+   * const projection = new Proj4Projection("EPSG:3413");
+   * projection.projectPositions([-45, 80, 0, 75]); // Float64Array: x, y, x, y
+   * ```
+   */
+  projectPositions(
+    lngLats: ArrayLike<number>,
+    out: Float64Array = new Float64Array(lngLats.length),
+  ): Float64Array {
+    const { forward } = this.#conversion;
+    for (let i = 0; i < lngLats.length; i += 2) {
+      const [lng, lat] = [lngLats[i] ?? Number.NaN, lngLats[i + 1] ?? Number.NaN];
+      // proj4 throws for these.
+      const point = Number.isFinite(lng) && Number.isFinite(lat) ? forward(lat, lng) : NOWHERE;
+      out[i] = point[0];
+      out[i + 1] = point[1];
+    }
+    return out;
   }
 
   /**
