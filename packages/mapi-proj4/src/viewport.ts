@@ -29,9 +29,10 @@ export type Proj4Viewport = Proj4ViewportArea & {
   /** Container height in pixels. Must be a finite number greater than zero. */
   readonly height: number;
   /**
-   * The map projection: any definition proj4 accepts, such as a registered
-   * code (`"EPSG:3857"`), a PROJ string or WKT. Or a {@link Proj4Projection},
-   * which saves reading the definition again for each viewport.
+   * The map projection: any definition that {@link Proj4Projection} accepts,
+   * such as a code (`"EPSG:3857"`), a PROJ string or WKT. Or a
+   * {@link Proj4Projection} itself, which saves reading the definition again
+   * for each viewport.
    *
    * @defaultValue `"EPSG:3857"` (Web Mercator)
    */

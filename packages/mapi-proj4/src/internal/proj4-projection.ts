@@ -2,7 +2,8 @@ import type { ContainerPoint, LatLngAlt } from "@mapez/mapi";
 import proj4 from "proj4";
 import type { ProjectedShape, ProjectShapeOptions, UnprojectOptions } from "../types.js";
 import { aroundPoles, type Rings } from "./around-poles.js";
-import { centralMeridian, numberOf } from "./definition.js";
+import { centralMeridian, metersPerUnit, numberOf } from "./definition.js";
+import { definitionFor } from "./known-systems.js";
 import { type Conversion, correctOneSided, NOWHERE, type Pair } from "./one-sided.js";
 import { unwrapRing } from "./unwrap.js";
 
@@ -30,7 +31,7 @@ const ROUNDING = 1e-9;
 /** Parses a projection, turning the bare strings proj4 throws into `Error`s. */
 function parseProjection(projection: string): InstanceType<typeof proj4.Proj> {
   try {
-    return new proj4.Proj(projection);
+    return new proj4.Proj(definitionFor(projection));
   } catch (cause) {
     throw new Error(`Unknown projection "${projection}"`, { cause });
   }
@@ -126,6 +127,15 @@ export class Proj4Projection {
    * repeats it to the left and right. Otherwise `undefined`.
    */
   readonly worldWidth: number | undefined;
+  /**
+   * How many meters a unit of the projection has, such as for the scale of a
+   * map: `1` for meters, and `0.3048…` for feet. For degrees, it is that of one
+   * at the equator, `111319.49…`, as OGC defines it.
+   *
+   * It is the size on the map. How much the map itself stretches the earth, as
+   * Web Mercator does far from the equator, is not in it.
+   */
+  readonly metersPerUnit: number;
   readonly #conversion: Conversion;
   readonly #lng0: number;
   /** The x of the central meridian, in the middle of the world. */
@@ -136,13 +146,18 @@ export class Proj4Projection {
 
   /**
    * @param definition - Any definition proj4 accepts: a registered code
-   * (`"EPSG:3857"`), a PROJ string or WKT.
+   * (`"EPSG:3857"`), a PROJ string or WKT. Some more systems are known by their
+   * code: `CRS:84`, `EPSG:102100`, `EPSG:3395`, `EPSG:3832`, `EPSG:32661`,
+   * `EPSG:32761`, `EPSG:3413`, `EPSG:3031`, `EPSG:3995`, `EPSG:5070`,
+   * `EPSG:3978` and `EPSG:3035`. They are not registered with proj4, and what
+   * you register for such a code goes first.
    * @throws Error if proj4 does not recognise it.
    */
   constructor(definition: string) {
     const parsed = parseProjection(definition);
     this.definition = definition;
     this.#conversion = conversionOf(parsed);
+    this.metersPerUnit = metersPerUnit(parsed);
     this.#lng0 = centralMeridian(parsed);
     this.worldWidth = measureWorldWidth(this.#conversion, this.#lng0);
     [this.#centerX] = this.#conversion.forward(0, this.#lng0);
