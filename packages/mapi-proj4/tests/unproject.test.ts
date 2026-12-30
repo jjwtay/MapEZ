@@ -158,6 +158,47 @@ describe("Proj4Projection.unproject", () => {
     }
   });
 
+  describe.each(["merc", "eqc", "mill", "cea", "moll", "robin", "sinu", "eqearth", "eck6"])(
+    "at the edges of %s",
+    (name) => {
+      describe.each([0, 10, 150, 180, -10, -96, -180])("with %s in the middle", (lng0) => {
+        const projection = new Proj4Projection(`+proj=${name} +lon_0=${lng0} ${WGS84}`);
+        const { x: middle } = projection.project({ lat: 0, lng: lng0 });
+        const world = projection.worldWidth ?? 0;
+        // The edge is a curve in some of them, so it depends on the latitude.
+        const edges = [-80, -45, 0, 30, 60].flatMap((lat) => {
+          const { x, y } = projection.project({ lat, lng: lng0 + 90 });
+          return [-1, 1].map((side) => ({ lat, side, x: middle + side * 2 * (x - middle), y }));
+        });
+
+        it("finds the same place at both, in each copy of the world", () => {
+          for (const { lat, x, y } of edges) {
+            for (const worlds of [0, -1, 2]) {
+              const point = { x: x + worlds * world, y };
+              const found = projection.unproject(point);
+              expect(found && apart(found, { lat, lng: lng0 + 180 })).toBeLessThan(1e-4);
+              const [lng = Number.NaN] = projection.unprojectPositions([point.x, point.y]);
+              expect(lng).toBe(found?.lng);
+            }
+          }
+        });
+
+        it("still finds nothing beside the map", () => {
+          // Without a gap, the next copy of the world begins there.
+          const beside = edges
+            .map(({ side, x, y }) => ({ side, x, y, gap: world - 2 * Math.abs(x - middle) }))
+            .filter(({ gap }) => gap > 4000)
+            .flatMap(({ side, x, y, gap }) => [
+              { x: x + side * 1000, y },
+              { x: x + (side * gap) / 2, y },
+            ]);
+          expect(beside.filter((point) => projection.unproject(point) !== undefined)).toEqual([]);
+          expect(beside).toHaveLength(["merc", "eqc", "mill", "cea"].includes(name) ? 0 : 16);
+        });
+      });
+    },
+  );
+
   it("reads the WKT of a shapefile, in feet and with another prime meridian", () => {
     const california = new Proj4Projection(
       'PROJCS["NAD_1983_StatePlane_California_III_FIPS_0403_Feet",GEOGCS["GCS_North_American_1983",DATUM["D_North_American_1983",SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],PROJECTION["Lambert_Conformal_Conic"],PARAMETER["False_Easting",6561666.666666666],PARAMETER["False_Northing",1640416.666666667],PARAMETER["Central_Meridian",-120.5],PARAMETER["Standard_Parallel_1",37.06666666666667],PARAMETER["Standard_Parallel_2",38.43333333333333],PARAMETER["Latitude_Of_Origin",36.5],UNIT["Foot_US",0.3048006096012192]]',
