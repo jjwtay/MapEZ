@@ -65,6 +65,7 @@ const horizon: CircleEdge = { type: "circle", center: { lng: -100, lat: 40 }, ra
 const visible = cutArea(area, horizon);
 ```
 
+- **For a projection of proj4js,** `edge` of a `Proj4Projection` from [`@mapez/mapi-proj4`](https://jjwtay.github.io/MapEZ/packages/mapi-proj4#where-the-map-ends) says where its map ends, whether at a meridian or a circle.
 - **`radius`** is in degrees along the earth, more than 0 and less than 180. A degree is about 111 kilometers.
 - **Only what is inside** is in the result. It is empty if no part of the area is, and `cutLines` works the same way.
 - **Along the circle**, there is a position each degree, and more of them close to a pole. An area around all of the circle becomes the circle.
