@@ -83,3 +83,87 @@ export const lengthOf = (edges: readonly (readonly Position[])[]): number =>
 /** A ring around the earth with a position each 30 degrees. */
 export const parallel = (lat: number, start = 0, direction = 1): readonly Position[] =>
   Array.from({ length: 13 }, (_, i) => [start + direction * 30 * i, lat]);
+
+const RADIANS = Math.PI / 180;
+
+/** The degrees between two places on the earth. */
+export function distance([aLng, aLat]: Position, [bLng, bLat]: Position): number {
+  const [x, y] = onDisc([aLng, aLat], [bLng, bLat]);
+  return Math.hypot(x, y);
+}
+
+/** Where a place is on a map with `center` in its middle, in degrees from there. */
+export function onDisc([lng0, lat0]: Position, [lng, lat]: Position): readonly [number, number] {
+  const [sin0, cos0] = [Math.sin(lat0 * RADIANS), Math.cos(lat0 * RADIANS)];
+  const [sin, cos] = [Math.sin(lat * RADIANS), Math.cos(lat * RADIANS)];
+  const [sinLng, cosLng] = [Math.sin((lng - lng0) * RADIANS), Math.cos((lng - lng0) * RADIANS)];
+  const [x, y, z] = [
+    cos * sinLng,
+    cos0 * sin - sin0 * cos * cosLng,
+    sin0 * sin + cos0 * cos * cosLng,
+  ];
+  const beside = Math.hypot(x, y);
+  const angle = Math.atan2(beside, z) / RADIANS;
+  return beside === 0 ? [0, 0] : [(x / beside) * angle, (y / beside) * angle];
+}
+
+/** The place that is `radius` degrees from another one, `angle` degrees from its east to its north. */
+export function onCircle([lng0, lat0]: Position, radius: number, angle: number): Position {
+  const [sin0, cos0] = [Math.sin(lat0 * RADIANS), Math.cos(lat0 * RADIANS)];
+  const [x, y, z] = [
+    Math.sin(radius * RADIANS) * Math.cos(angle * RADIANS),
+    Math.sin(radius * RADIANS) * Math.sin(angle * RADIANS),
+    Math.cos(radius * RADIANS),
+  ];
+  const along = cos0 * z - sin0 * y;
+  return [
+    lng0 + Math.atan2(x, along) / RADIANS,
+    Math.atan2(sin0 * z + cos0 * y, Math.hypot(x, along)) / RADIANS,
+  ];
+}
+
+/** The rings of an area on a map with `center` in its middle. Its edges are straight in degrees. */
+export function discOf(area: Rings, center: Position): Rings {
+  return ringsOf(
+    ...positionsOf(area).map((ring) =>
+      ring.flatMap(([lng, lat], i) => {
+        const [toLng, toLat] = ring[i + 1] ?? [lng, lat];
+        const steps = Math.max(1, Math.ceil(Math.hypot(toLng - lng, toLat - lat)));
+        return Array.from({ length: steps }, (_, step) =>
+          onDisc(center, [
+            lng + ((toLng - lng) * step) / steps,
+            lat + ((toLat - lat) * step) / steps,
+          ]),
+        );
+      }),
+    ),
+  );
+}
+
+/** Tells whether places of {@link onDisc} are in rings of {@link discOf}, with the rule "evenodd". */
+export function onDiscTester(disc: Rings): (place: Position) => boolean {
+  const edges = positionsOf(disc).flatMap((ring) =>
+    ring.map(([ax, ay], i) => {
+      const [bx, by] = ring[i + 1] ?? ring[0] ?? [ax, ay];
+      return { ax, ay, bx, by };
+    }),
+  );
+  return ([px, py]) => {
+    let isInside = false;
+    for (const { ax, ay, bx, by } of edges) {
+      if (ay > py !== by > py && px < ((bx - ax) * (py - ay)) / (by - ay) + ax) {
+        isInside = !isInside;
+      }
+    }
+    return isInside;
+  };
+}
+
+/** Numbers that are the same each time. */
+export function random(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 48271) % 2147483647;
+    return state / 2147483647;
+  };
+}

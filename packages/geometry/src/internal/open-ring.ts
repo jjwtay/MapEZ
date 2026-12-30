@@ -1,5 +1,4 @@
 import type { Rings } from "../types.js";
-import { snapped } from "./strips.js";
 import { nearestTurn, poleOf, startOf, TURN } from "./turns.js";
 
 export type Position = readonly [lng: number, lat: number];
@@ -37,19 +36,19 @@ const isCounterclockwise = ({ positions, turns }: OpenRing): boolean =>
  * counterclockwise, and holes clockwise.
  *
  * @param positions - The positions of all rings, which go on past 180 degrees.
- * @param east - Where the map ends. What is almost there is put there.
+ * @param snap - Puts a longitude that is almost where the map ends there.
  * @returns The ring, or `undefined` if it has no area.
  */
 export function openRing(
   positions: ArrayLike<number>,
   ringEnds: Rings["ringEnds"],
   ring: number,
-  east: number,
+  snap: (lng: number) => number = (lng) => lng,
 ): OpenRing | undefined {
   const [start, end] = [startOf(ringEnds, ring), ringEnds[ring] ?? 0];
   const all: Position[] = [];
   for (let i = start; i < end; i += 1) {
-    const [lng, lat] = [snapped(positions[2 * i] ?? 0, east), positions[2 * i + 1] ?? 0];
+    const [lng, lat] = [snap(positions[2 * i] ?? 0), positions[2 * i + 1] ?? 0];
     const last = all.at(-1);
     if (last?.[0] !== lng || last[1] !== lat) {
       all.push([lng, lat]);

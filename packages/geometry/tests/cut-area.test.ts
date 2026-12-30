@@ -9,6 +9,7 @@ import {
   parallel,
   type Position,
   positionsOf,
+  random,
   reversed,
   ringsOf,
   sorted,
@@ -291,15 +292,6 @@ describe("cutArea", () => {
     expect(() => cut([box(0, 0, 1, 1)], Number.NaN)).toThrow(RangeError);
   });
 });
-
-/** Numbers that are the same each time. */
-function random(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state * 48271) % 2147483647;
-    return state / 2147483647;
-  };
-}
 
 /** A ring like a star, or around a pole, with some positions exactly on the edge of the map. */
 function star(next: () => number, lng: number, lat: number, size: number): readonly Position[] {

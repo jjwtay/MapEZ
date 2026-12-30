@@ -14,10 +14,14 @@ describe("cutLines", () => {
   it("takes lines and where to cut them", () => {
     expectTypeOf(cutLines).parameters.toEqualTypeOf<[lines: Rings, edge?: MapEdge | undefined]>();
     expectTypeOf(cutLines).returns.toEqualTypeOf<RingArrays>();
-    expectTypeOf<MapEdge>().toEqualTypeOf<{
-      readonly type: "meridian";
-      readonly longitude: number;
-    }>();
+    expectTypeOf<MapEdge>().toEqualTypeOf<
+      | { readonly type: "meridian"; readonly longitude: number }
+      | {
+          readonly type: "circle";
+          readonly center: { readonly lng: number; readonly lat: number };
+          readonly radius: number;
+        }
+    >();
   });
 
   it("cuts a line at 180 degrees, where it is not said otherwise", () => {

@@ -10,6 +10,7 @@ export { cutArea } from "./internal/cut-area.js";
 export { cutLines } from "./internal/cut-lines.js";
 export { unwrapRings } from "./internal/unwrap.js";
 export type {
+  CircleEdge,
   MapEdge,
   MarkedRings,
   MeridianEdge,

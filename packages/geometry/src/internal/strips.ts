@@ -1,4 +1,4 @@
-import type { MapEdge } from "../types.js";
+import type { MeridianEdge } from "../types.js";
 import { TURN } from "./turns.js";
 
 /**
@@ -9,7 +9,7 @@ import { TURN } from "./turns.js";
 const TOLERANCE = 1e-6;
 
 /** The longitude in the east where the map ends, from 0 to 360. In the west it ends one turn before. */
-export function eastOf({ longitude }: MapEdge): number {
+export function eastOf({ longitude }: MeridianEdge): number {
   if (!Number.isFinite(longitude)) {
     throw new RangeError(`edge.longitude must be a finite number, got ${longitude}`);
   }
