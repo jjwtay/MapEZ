@@ -88,6 +88,7 @@ export default defineConfig({
           { text: "@mapez/cesium-overlay", link: "/packages/cesium-overlay" },
           { text: "@mapez/leaflet-wc", link: "/packages/leaflet-wc" },
           { text: "@mapez/leaflet-proj4", link: "/packages/leaflet-proj4" },
+          { text: "@mapez/geometry", link: "/packages/geometry" },
         ],
       },
       { text: "API", link: "/api/", items: typedocSidebar },

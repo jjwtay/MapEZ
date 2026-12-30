@@ -1,26 +1,14 @@
-import { nearestTurn } from "./unwrap.js";
+import type { MarkedRings, RepeatingMap, Rings } from "../types.js";
+import { isOnPole, nearestTurn, poleOf, startOf, TURN } from "./turns.js";
 
 /** How far beside the edge of the map its positions are, in degrees, to be on the right side of it. */
 const BESIDE_EDGE = 1e-9;
 
-/** The degrees between two positions on the way along the edge, which is a curve in some projections. */
+/** The degrees between two positions on the way along the edge, which is a curve on some maps. */
 const STEP = 1;
 
-/** Shapes in degrees: the positions of all rings after each other, and where each ring ends. */
-export interface Rings {
-  readonly lngLats: ArrayLike<number>;
-  readonly ringEnds: ArrayLike<number>;
-}
-
-/** The map that rings are filled on. */
-export interface RepeatingMap {
-  /** The longitude of its edge. */
-  readonly edge: number;
-  /** The latitude at a part of the straight line between two others on the map. */
-  readonly latitudeBetween: (from: number, to: number, part: number) => number;
-}
-
-type Position = readonly [lng: number, lat: number];
+/** A position, and whether the edge from there to the next one is no border. */
+type Position = readonly [lng: number, lat: number, isCut: boolean];
 
 /** Where a ring crosses the edge of the map. */
 interface Crossing {
@@ -33,14 +21,16 @@ interface Crossing {
 /** How many turns to the east a ring goes around the earth, from its two ends. */
 function turnsOf({ lngLats }: Rings, start: number, end: number): number {
   const [first, last] = [lngLats[2 * start] ?? 0, lngLats[2 * end - 2] ?? 0];
-  return end > start ? Math.round((nearestTurn(first, last) - first) / 360) : 0;
+  return end > start ? Math.round((nearestTurn(first, last) - first) / TURN) : 0;
 }
 
 function positionsOf({ lngLats }: Rings, start: number, end: number): readonly Position[] {
-  return Array.from({ length: end - start }, (_, i): Position => [
-    lngLats[2 * (start + i)] ?? 0,
-    lngLats[2 * (start + i) + 1] ?? 0,
-  ]);
+  return Array.from({ length: end - start }, (_, i): Position => {
+    const at = 2 * (start + i);
+    const lat = lngLats[at + 1] ?? 0;
+    const isAlongPole = i + 1 < end - start && isOnPole(lat) && isOnPole(lngLats[at + 3] ?? 0);
+    return [lngLats[at] ?? 0, lat, isAlongPole];
+  });
 }
 
 /** A ring without its last position, if that is the first one again. */
@@ -63,12 +53,12 @@ function crossingNear(
   pole: number,
   ring: readonly Position[],
   turn: number,
-  { edge, latitudeBetween }: RepeatingMap,
+  { edge, latitudeBetween }: Required<RepeatingMap>,
 ): Crossing | undefined {
   let nearest: Crossing | undefined;
   for (const [i, [from, fromLat]] of ring.entries()) {
-    const [to, toLat] = ring[i + 1] ?? [(ring[0]?.[0] ?? 0) + turn * 360, ring[0]?.[1] ?? 0];
-    const lng = edge + 360 * Math.ceil((Math.min(from, to) - edge) / 360);
+    const [to, toLat] = ring[i + 1] ?? [(ring[0]?.[0] ?? 0) + turn * TURN, ring[0]?.[1] ?? 0];
+    const lng = edge + TURN * Math.ceil((Math.min(from, to) - edge) / TURN);
     if ((to - from) * turn > 0 && lng <= Math.max(from, to)) {
       const lat = latitudeBetween(fromLat, toLat, (lng - from) / (to - from));
       if (nearest === undefined || Math.abs(pole - lat) < Math.abs(pole - nearest.lat)) {
@@ -80,29 +70,33 @@ function crossingNear(
 }
 
 /** Starts a ring at the edge of the map, and goes from its end along that to the pole and back. */
-function withPole(ring: readonly Position[], turn: number, map: RepeatingMap): readonly Position[] {
-  const pole = ring.reduce((sum, [, lat]) => sum + lat, 0) < 0 ? -90 : 90;
+function withPole(
+  ring: readonly Position[],
+  turn: number,
+  map: Required<RepeatingMap>,
+): readonly Position[] {
+  const pole = 90 * poleOf(ring.map(([, lat]) => lat));
   const crossing = crossingNear(pole, ring, turn, map);
   if (crossing === undefined) {
     return ring;
   }
   const { after, lng: start, lat } = crossing;
-  const end = start + turn * 360;
+  const end = start + turn * TURN;
   const [atStart, atEnd] = [start + turn * BESIDE_EDGE, end - turn * BESIDE_EDGE];
   const onward = [
     ...ring.slice(after + 1),
-    ...ring.slice(0, after + 1).map(([lng, y]): Position => [lng + turn * 360, y]),
-  ].map(([lng, y]): Position => {
-    if (Math.abs(lng - start) < BESIDE_EDGE) return [atStart, y];
-    return Math.abs(lng - end) < BESIDE_EDGE ? [atEnd, y] : [lng, y];
+    ...ring.slice(0, after + 1).map(([lng, y, isCut]): Position => [lng + turn * TURN, y, isCut]),
+  ].map(([lng, y, isCut]): Position => {
+    if (Math.abs(lng - start) < BESIDE_EDGE) return [atStart, y, isCut];
+    return Math.abs(lng - end) < BESIDE_EDGE ? [atEnd, y, isCut] : [lng, y, isCut];
   });
   const steps = Math.max(1, Math.ceil(Math.abs(pole - lat) / STEP));
   const toPole = Array.from({ length: steps + 1 }, (_, i) => lat + ((pole - lat) * i) / steps);
   return [
-    [atStart, lat],
+    [atStart, lat, false],
     ...onward,
-    ...toPole.map((y): Position => [atEnd, y]),
-    ...toPole.map((_, i): Position => [atStart, toPole[steps - i] ?? lat]),
+    ...toPole.map((y): Position => [atEnd, y, true]),
+    ...toPole.map((_, i): Position => [atStart, toPole[steps - i] ?? lat, i < steps]),
   ];
 }
 
@@ -117,20 +111,37 @@ function movedTo(target: number | undefined, ring: readonly Position[]) {
   const by = target === undefined ? 0 : nearestTurn(middle, target) - middle;
   return {
     middle: middle + by,
-    ring: by === 0 ? ring : ring.map(([lng, lat]): Position => [lng + by, lat]),
+    ring: by === 0 ? ring : ring.map(([lng, lat, isCut]): Position => [lng + by, lat, isCut]),
   };
 }
+
+const inDegrees = (from: number, to: number, part: number): number => from + (to - from) * part;
 
 /**
  * Adds the way along the edge of the map and the pole to each ring that goes
  * around a pole, so that it has an area on a map that repeats the world. The
- * pole is the one on whose side the ring is.
+ * area stays in one piece. To get one for a map that shows the world once, or
+ * for GeoJSON, use {@link cutArea}.
  *
- * @param rings - Rings with longitudes that go on past 180°.
+ * The pole is the one on whose side the ring is.
+ *
+ * @param rings - The rings of an area, with longitudes that go on past 180
+ * degrees, as {@link unwrapRings} writes them.
+ * @param map - Where the map ends, and how a line goes on it.
  * @returns The rings, or `undefined` if none of them goes around a pole.
+ *
+ * @example
+ * ```ts
+ * // Everything to the north of 70 degrees.
+ * const ring = { lngLats: [0, 70, 90, 70, 180, 70, -90, 70, 0, 70], ringEnds: [5] };
+ * const area = aroundPoles({ ...ring, lngLats: unwrapRings(ring) }) ?? ring;
+ * ```
  */
-export function aroundPoles(rings: Rings, map: RepeatingMap): Rings | undefined {
-  const starts = Array.from(rings.ringEnds, (_, i) => (i === 0 ? 0 : (rings.ringEnds[i - 1] ?? 0)));
+export function aroundPoles(
+  rings: Rings,
+  { edge = 180, latitudeBetween = inDegrees }: RepeatingMap = {},
+): MarkedRings | undefined {
+  const starts = Array.from(rings.ringEnds, (_, i) => startOf(rings.ringEnds, i));
   const turns = starts.map((start, i) => turnsOf(rings, start, rings.ringEnds[i] ?? start));
   // Most areas are not around a pole, so they are left without a copy.
   if (!turns.some((turn) => Math.abs(turn) === 1)) {
@@ -139,19 +150,25 @@ export function aroundPoles(rings: Rings, map: RepeatingMap): Rings | undefined 
   const all = starts.map((start, i) => {
     const ring = positionsOf(rings, start, rings.ringEnds[i] ?? start);
     const turn = turns[i] ?? 0;
-    return Math.abs(turn) === 1 ? withPole(opened(ring), turn, map) : ring;
+    return Math.abs(turn) === 1 ? withPole(opened(ring), turn, { edge, latitudeBetween }) : ring;
   });
   let middle: number | undefined;
   let count = 0;
   const lngLats: number[] = [];
+  const cuts: number[] = [];
   const ringEnds = all.map((positions) => {
     const moved = movedTo(middle, positions);
     middle ??= moved.middle;
-    for (const [lng, lat] of moved.ring) {
+    for (const [lng, lat, isCut] of moved.ring) {
       lngLats.push(lng, lat);
+      cuts.push(isCut ? 1 : 0);
     }
     count += positions.length;
     return count;
   });
-  return { lngLats, ringEnds };
+  return {
+    lngLats: Float64Array.from(lngLats),
+    ringEnds: Uint32Array.from(ringEnds),
+    cuts: Uint8Array.from(cuts),
+  };
 }

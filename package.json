@@ -3,6 +3,7 @@
   "private": true,
   "license": "MIT",
   "workspaces": [
+    "packages/geometry",
     "packages/mapi",
     "packages/mapi-*",
     "packages/*"
