@@ -41,6 +41,12 @@ function shown(element: DivOverlayElement): string {
   return content instanceof HTMLElement ? content.innerHTML : String(content);
 }
 
+/** The texts of the `<i>` elements that Leaflet shows. */
+const textsOf = (element: DivOverlayElement): readonly string[] =>
+  shown(element)
+    .split(/<\/?i>/)
+    .filter((text) => text !== "");
+
 const REPLACEMENTS: Readonly<Record<string, (element: HTMLElement, text: string) => void>> = {
   replaceChildren: (element, text) => element.replaceChildren(text),
   textContent: (element, text) => {
@@ -131,6 +137,60 @@ describe.each(ELEMENTS)("the content of <%s>", (tag, type) => {
     expect(shown(element)).toBe("before <b>old</b> after");
   });
 
+  describe("its children", () => {
+    const [first, second, added] = ["first", "second", "added"].map((name) => {
+      const child = document.createElement("i");
+      child.append(name);
+      return child;
+    }) as [HTMLElement, HTMLElement, HTMLElement];
+
+    it.each(["open", ""])("can be removed, replaced and put before others (%s)", async (open) => {
+      const element = overlayIn(tag, type, open);
+      element.replaceChildren(first, second);
+      expect(element.insertBefore(added, second)).toBe(added);
+      expect(textsOf(element)).toEqual(["first", "added", "second"]);
+      expect(element.removeChild(first)).toBe(first);
+      expect(first.parentNode).toBeNull();
+      expect(textsOf(element)).toEqual(["added", "second"]);
+      expect(element.replaceChild(first, second)).toBe(second);
+      await settle();
+      expect(textsOf(element)).toEqual(["added", "first"]);
+    });
+
+    it("can be those that were added just now", async () => {
+      const element = overlayIn(tag, type, "open");
+      element.replaceChildren(first);
+      element.append(second);
+      element.insertBefore(added, second);
+      expect(element.removeChild(second)).toBe(second);
+      await settle();
+      expect(textsOf(element)).toEqual(["first", "added"]);
+      element.append(first);
+      element.insertBefore(second, null);
+      await settle();
+      expect(textsOf(element)).toEqual(["added", "first", "second"]);
+    });
+
+    it("are found without an overlay too", () => {
+      const element = overlayIn(tag, type, "open");
+      element.replaceChildren(first, second);
+      element.remove();
+      element.insertBefore(added, second);
+      element.removeChild(first);
+      element.replaceChild(first, second);
+      expect(element.textContent).toBe("addedfirst");
+    });
+
+    it("have to be its own", () => {
+      const element = overlayIn(tag, type, "open");
+      first.remove();
+      expect(() => element.removeChild(first)).toThrow(/not a child/);
+      expect(() => element.insertBefore(second, first)).toThrow(/child/);
+      expect(() => element.replaceChild(second, first)).toThrow(/child/);
+      expect(shown(element)).toBe("<b>old</b>");
+    });
+  });
+
   it("keeps its order when it is removed right after an append", () => {
     const element = overlayIn(tag, type, "open");
     element.append("new");
@@ -147,11 +207,13 @@ describe.each(ELEMENTS)("the content of <%s>", (tag, type) => {
   });
 });
 
-/** An element of React with a child for each name. */
-const list = (...names: readonly string[]): ReactNode =>
-  createElement("div", null, ...names.map((name) => createElement("p", { key: name }, name)));
+/** Elements of React, one for each name. */
+const paragraphs = (...names: readonly string[]): readonly ReactNode[] =>
+  names.map((name) => createElement("p", { key: name }, name));
 
-describe("a popup in React 19", () => {
+const htmlOf = (names: readonly string[]): string => names.map((name) => `<p>${name}</p>`).join("");
+
+describe.each(ELEMENTS)("<%s> in React 19", (tag, type) => {
   let host: HTMLElement;
   let root: Root;
 
@@ -167,18 +229,18 @@ describe("a popup in React 19", () => {
     vi.unstubAllGlobals();
   });
 
-  /** Renders a popup, and gives the HTML that it shows. */
-  const render = async (content: ReactNode): Promise<string> => {
+  /** Renders the element, and gives the HTML that it shows. */
+  const render = async (...content: readonly ReactNode[]): Promise<string> => {
     await act(async () => {
       root.render(
         createElement(
           "leaflet-map",
           { center: [0, 0], zoom: 2 },
-          createElement("leaflet-popup", { latLng: [0, 0], open: true }, content),
+          createElement(tag, { latLng: [0, 0], open: true }, ...content),
         ),
       );
     });
-    return shown(query(host, "leaflet-popup", PopupElement));
+    return shown(query<DivOverlayElement>(host, tag, type));
   };
 
   it("shows its text when only that changes", async () => {
@@ -188,10 +250,40 @@ describe("a popup in React 19", () => {
     expect(await render(createElement("b", null, "bold"))).toBe("<b>bold</b>");
   });
 
+  it.each([
+    ["one before others", ["b"], ["a", "b"]],
+    ["one at the end", ["a"], ["a", "b"]],
+    ["another order", ["a", "b", "c"], ["c", "a", "b"]],
+    ["one less", ["a", "b"], ["b"]],
+    ["another one", ["a"], ["b"]],
+    ["some of each", ["a", "b", "c"], ["b", "d", "c", "e"]],
+    ["none", ["a", "b"], []],
+    ["the first ones", [], ["a", "b"]],
+  ])("shows its children after a change to %s", async (_, before, after) => {
+    expect(await render(...paragraphs(...before))).toBe(htmlOf(before));
+    expect(await render(...paragraphs(...after))).toBe(htmlOf(after));
+    expect(await render(...paragraphs(...before))).toBe(htmlOf(before));
+  });
+
+  it("shows a child that depends on a condition", async () => {
+    const details = createElement("p", null, "Details");
+    const loading = createElement("p", null, "Loading");
+    expect(await render(loading, details)).toBe("<p>Loading</p><p>Details</p>");
+    expect(await render(false, details)).toBe("<p>Details</p>");
+    expect(await render(loading, details)).toBe("<p>Loading</p><p>Details</p>");
+    expect(await render("Text ", details)).toBe("Text <p>Details</p>");
+    expect(await render(null, null)).toBe("");
+  });
+
   it("can have children that come and go in an element that stays", async () => {
-    expect(await render(list("b"))).toBe("<div><p>b</p></div>");
-    expect(await render(list("a", "b"))).toBe("<div><p>a</p><p>b</p></div>");
-    expect(await render(list("a"))).toBe("<div><p>a</p></div>");
-    expect(await render(list("c"))).toBe("<div><p>c</p></div>");
+    expect(await render(createElement("div", null, ...paragraphs("b")))).toBe(
+      "<div><p>b</p></div>",
+    );
+    expect(await render(createElement("div", null, ...paragraphs("a", "b")))).toBe(
+      "<div><p>a</p><p>b</p></div>",
+    );
+    expect(await render(createElement("div", null, ...paragraphs("c")))).toBe(
+      "<div><p>c</p></div>",
+    );
   });
 });

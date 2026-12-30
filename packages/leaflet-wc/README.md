@@ -267,7 +267,7 @@ popup.replaceChildren("Loading…");
 popup.innerHTML = "<b>Hello again!</b>";
 ```
 
-Other members, such as `firstChild`, `querySelector()`, `removeChild()` and `insertBefore()`, do not find the content while it is in the overlay. In React, that means that the text of a popup can change, but adding a child before others, or removing one, throws an error. Put such children into one `<div>` that stays, or give the popup a new `key`.
+Single children can be changed with `removeChild()`, `insertBefore()` and `replaceChild()`, so the children of a popup can come and go in React as well. Members that look for children, such as `firstChild`, `children` and `querySelector()`, do not find the content while it is in the overlay.
 
 The `open` attribute works like `<details open>`: set it, or the `open` property, to open the overlay, and remove it to close the overlay. When Leaflet opens or closes the overlay itself, such as on a click, with the close button, or when another popup auto-closes it, the element sets or removes `open` to match, so you can watch the attribute. An overlay keeps its `open` state when its layer or map is replaced, including when a change such as `permanent` replaces the overlay itself.
 
