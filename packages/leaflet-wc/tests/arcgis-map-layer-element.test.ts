@@ -589,14 +589,14 @@ describe("the errors of an ArcGIS map layer", () => {
 
   it("reports an image that fails, and shows nothing in its place", async () => {
     const { map, errors } = await setup();
-    answers["export"] = () => ({ error });
+    answers["export"] = () => ({ error: { code: 500, message: "Too busy", details: [] } });
     map.panBy([30, 0], { animate: false });
     await wait();
     drawImage.mockReset();
     map.fire("moveend");
     await wait();
     expect(drawImage).not.toHaveBeenCalled();
-    expect(errors).toEqual([expect.stringContaining("Token Required (499)")]);
+    expect(errors).toEqual([expect.stringContaining("Too busy (500)")]);
     answers["export"] = () => new Response("Gone", { status: 503 });
     map.panBy([30, 0], { animate: false });
     await wait();

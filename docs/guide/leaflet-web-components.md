@@ -132,6 +132,25 @@ layer.addEventListener("click", (event) => console.log(event.hit));
 
 With several such layers, the topmost one with a hit gets the click. The [package page](/packages/leaflet-wc#clicks-on-tile-layers) tells how long a slow server is waited for, and how to tell all layers instead.
 
+## Let users log in to a server
+
+A service of ArcGIS can be only for users who log in. Its layer then shows nothing and says so with an event, and the rest of the map works as usual. Show your login form when it suits your app, and pass on what the user enters:
+
+```ts
+import { logIn } from "@mapez/leaflet-wc";
+
+mapElement.addEventListener("leaflet-login-needed", (event) => {
+  event.preventDefault();
+  loginButton.hidden = false;
+  loginButton.onclick = () => openLoginForm(event.detail.server);
+});
+
+// when the user submits the form
+await logIn(server, { username, password });
+```
+
+All layers on that server then load, and those that you add later have the login too. The [package page](/packages/leaflet-wc#logins-for-arcgis-servers) has the other ways to log in, such as with a token, and tells what happens to the password.
+
 ## Draw your own data
 
 For a lot of data, draw it yourself on a canvas that covers all of the map:

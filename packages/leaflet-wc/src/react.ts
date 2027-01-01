@@ -35,6 +35,7 @@ import type { TooltipElement } from "./elements/tooltip-element.js";
 import type { VideoOverlayElement } from "./elements/video-overlay-element.js";
 import type { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 import type { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
+import type { LoginNeeded } from "./internal/logins/logins.js";
 import type { LayerElementEventMap, LayerHitEventMap } from "./internal/pointer-events.js";
 
 /**
@@ -54,6 +55,7 @@ export type LeafletElementOptions<E extends HTMLElement> = Partial<
       | "mapAt"
       | "featuresAt"
       | "valueAt"
+      | "loginNeeded"
     >
   >
 >;
@@ -70,12 +72,22 @@ type PointerHandlers<Events extends LayerElementEventMap> = {
  *
  * @typeParam E - The element's class.
  */
-export type LeafletElementHandlers<E extends HTMLElement> = (E extends LeafletElement<infer T>
+export type LeafletElementHandlers<E extends HTMLElement> = (E extends
+  | MapElement
+  | PaneElement
+  | ArcGISMapLayerElement
+  | ArcGISImageLayerElement
   ? {
-      /** Called with each Leaflet object the element creates, as `event.detail`. */
-      "onleaflet-ready"?: ((event: CustomEvent<T>) => void) | undefined;
+      /** Called when the server of this layer, or of one inside this element, wants a login. */
+      "onleaflet-login-needed"?: ((event: CustomEvent<LoginNeeded>) => void) | undefined;
     }
   : unknown) &
+  (E extends LeafletElement<infer T>
+    ? {
+        /** Called with each Leaflet object the element creates, as `event.detail`. */
+        "onleaflet-ready"?: ((event: CustomEvent<T>) => void) | undefined;
+      }
+    : unknown) &
   (E extends LayerElement
     ? (E extends InteractiveLayerElement<Layer, infer Hit>
         ? PointerHandlers<LayerHitEventMap<Hit>>

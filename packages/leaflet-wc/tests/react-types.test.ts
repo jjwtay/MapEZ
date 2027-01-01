@@ -7,6 +7,7 @@ import type {
   CanvasLayerView,
   LayerPointerEvent,
   LayerFeature,
+  LoginNeeded,
   MarkerElement,
 } from "../src/index.js";
 import type { LeafletElementProps, LeafletElements } from "../src/react.js";
@@ -118,6 +119,21 @@ describe("the types of the tags in React", () => {
       .toHaveProperty("onleaflet-ready")
       .toEqualTypeOf<((event: CustomEvent<LeafletMap>) => void) | undefined>();
     expectTypeOf<Tags["leaflet-pane"]>().not.toHaveProperty("onleaflet-ready");
+  });
+
+  it("types leaflet-login-needed where it can come from", () => {
+    type Handler = ((event: CustomEvent<LoginNeeded>) => void) | undefined;
+    expectTypeOf<Tags["leaflet-map"]>()
+      .toHaveProperty("onleaflet-login-needed")
+      .toEqualTypeOf<Handler>();
+    expectTypeOf<Tags["leaflet-pane"]>()
+      .toHaveProperty("onleaflet-login-needed")
+      .toEqualTypeOf<Handler>();
+    expectTypeOf<Tags["leaflet-arcgis-image-layer"]>()
+      .toHaveProperty("onleaflet-login-needed")
+      .toEqualTypeOf<Handler>();
+    expectTypeOf<Tags["leaflet-arcgis-map-layer"]>().not.toHaveProperty("loginNeeded");
+    expectTypeOf<Tags["leaflet-marker"]>().not.toHaveProperty("onleaflet-login-needed");
   });
 
   it("rejects React's own handlers on layers, which never run", () => {

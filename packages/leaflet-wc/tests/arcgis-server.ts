@@ -6,11 +6,13 @@ import { mount, query } from "./helpers.js";
 /** The size of a pixel at zoom 3, in meters. */
 export const PIXEL = 20037508.342789244 / 1024;
 
-interface Ask {
+export interface Ask {
   readonly url: URL;
   readonly path: string;
   readonly signal: AbortSignal | null | undefined;
   readonly parameters: Record<string, string>;
+  /** What else the request has, such as headers. */
+  readonly init: RequestInit;
 }
 
 /** What the server answers, by the end of the path. */
@@ -70,10 +72,11 @@ export function useArcGIS(first: Answers): void {
       bitmaps.push(bitmap);
       return bitmap;
     });
-    vi.stubGlobal("fetch", async (address: string, { signal }: RequestInit = {}) => {
+    vi.stubGlobal("fetch", async (address: string, init: RequestInit = {}) => {
+      const { signal } = init;
       const url = new URL(address);
       const path = url.pathname.split("/").at(-1) ?? "";
-      const ask = { url, path, signal, parameters: Object.fromEntries(url.searchParams) };
+      const ask = { url, path, signal, parameters: Object.fromEntries(url.searchParams), init };
       asks.push(ask);
       const stopped = new Promise((_, reject) => {
         signal?.addEventListener("abort", () => reject(signal.reason));

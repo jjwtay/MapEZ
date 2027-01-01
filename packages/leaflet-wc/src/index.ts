@@ -15,6 +15,15 @@ export { DivOverlayElement } from "./elements/div-overlay-element.js";
 export { GridLayerElement } from "./elements/grid-layer-element.js";
 export { ImageOverlayElement } from "./elements/image-overlay-element.js";
 export type { PixelValue } from "./internal/arcgis/image-layer.js";
+export {
+  type BrowserLogin,
+  type Login,
+  logIn,
+  logOut,
+  type PasswordLogin,
+  type TokenLogin,
+} from "./internal/logins/log-in.js";
+export type { LoginNeeded, LoginReason } from "./internal/logins/logins.js";
 export type { FeaturesAtOptions, LayerFeature, ReadInfo } from "./internal/feature-info.js";
 export { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 export { LayerElement } from "./elements/layer-element.js";
