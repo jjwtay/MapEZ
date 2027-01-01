@@ -103,6 +103,7 @@ export default defineConfig({
           { text: "@mapez/wmts-client", link: "/packages/wmts-client" },
           { text: "@mapez/arcgis-client", link: "/packages/arcgis-client" },
           { text: "@mapez/client-core", link: "/packages/client-core" },
+          { text: "@mapez/feature-canvas", link: "/packages/feature-canvas" },
         ],
       },
       { text: "API", link: "/api/", items: typedocSidebar },

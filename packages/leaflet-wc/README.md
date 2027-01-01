@@ -105,31 +105,32 @@ Only [`<leaflet-wmts-tile-layer>`](#tiles-of-a-wmts-server) has an import of its
 
 Each element class follows Leaflet's class hierarchy:
 
-| Element                        | Class                     | Leaflet class  | Extends                   | Needs                               |
-| ------------------------------ | ------------------------- | -------------- | ------------------------- | ----------------------------------- |
-| `<leaflet-map>`                | `MapElement`              | `Map`          | `LeafletElement`          | a size                              |
-| `<leaflet-pane>`               | `PaneElement`             | a map pane     | `HTMLElement`             |                                     |
-| `<leaflet-tile-layer>`         | `TileLayerElement`        | `TileLayer`    | `GridLayerElement`        | `url`                               |
-| `<leaflet-wms-tile-layer>`     | `WMSTileLayerElement`     | `WMSTileLayer` | `TileLayerElement`        | `url`                               |
-| `<leaflet-wmts-tile-layer>`    | `WMTSTileLayerElement`    | `TileLayer`    | `TileLayerElement`        | `url`, `layer`                      |
-| `<leaflet-wms-worker-layer>`   | `WMSWorkerLayerElement`   | `GridLayer`    | `WorkerLayerElement`      | `client`, `layers`                  |
-| `<leaflet-wmts-worker-layer>`  | `WMTSWorkerLayerElement`  | `GridLayer`    | `WorkerLayerElement`      | `client`, `layers`                  |
-| `<leaflet-arcgis-map-layer>`   | `ArcGISMapLayerElement`   | `Layer`        | `ArcGISLayerElement`      | `url`                               |
-| `<leaflet-arcgis-image-layer>` | `ArcGISImageLayerElement` | `Layer`        | `ArcGISLayerElement`      | `url`                               |
-| `<leaflet-canvas-layer>`       | `CanvasLayerElement`      | `Layer`        | `InteractiveLayerElement` | `draw`                              |
-| `<leaflet-image-overlay>`      | `ImageOverlayElement`     | `ImageOverlay` | `LayerElement`            | `url`, `bounds`                     |
-| `<leaflet-video-overlay>`      | `VideoOverlayElement`     | `VideoOverlay` | `ImageOverlayElement`     | `url` or `<video>`, `bounds`        |
-| `<leaflet-svg-overlay>`        | `SVGOverlayElement`       | `SVGOverlay`   | `ImageOverlayElement`     | a child `<svg>`, `bounds`           |
-| `<leaflet-marker>`             | `MarkerElement`           | `Marker`       | `LayerElement`            | `latlng`                            |
-| `<leaflet-polyline>`           | `PolylineElement`         | `Polyline`     | `PathElement`             | `latlngs`                           |
-| `<leaflet-polygon>`            | `PolygonElement`          | `Polygon`      | `PolylineElement`         | `latlngs`                           |
-| `<leaflet-rectangle>`          | `RectangleElement`        | `Rectangle`    | `PolygonElement`          | `bounds`                            |
-| `<leaflet-circle-marker>`      | `CircleMarkerElement`     | `CircleMarker` | `PathElement`             | `latlng`                            |
-| `<leaflet-circle>`             | `CircleElement`           | `Circle`       | `CircleMarkerElement`     | `latlng`                            |
-| `<leaflet-popup>`              | `PopupElement`            | `Popup`        | `DivOverlayElement`       | a layer element parent, or `latlng` |
-| `<leaflet-tooltip>`            | `TooltipElement`          | `Tooltip`      | `DivOverlayElement`       | a layer element parent, or `latlng` |
+| Element                          | Class                       | Leaflet class  | Extends                     | Needs                               |
+| -------------------------------- | --------------------------- | -------------- | --------------------------- | ----------------------------------- |
+| `<leaflet-map>`                  | `MapElement`                | `Map`          | `LeafletElement`            | a size                              |
+| `<leaflet-pane>`                 | `PaneElement`               | a map pane     | `HTMLElement`               |                                     |
+| `<leaflet-tile-layer>`           | `TileLayerElement`          | `TileLayer`    | `GridLayerElement`          | `url`                               |
+| `<leaflet-wms-tile-layer>`       | `WMSTileLayerElement`       | `WMSTileLayer` | `TileLayerElement`          | `url`                               |
+| `<leaflet-wmts-tile-layer>`      | `WMTSTileLayerElement`      | `TileLayer`    | `TileLayerElement`          | `url`, `layer`                      |
+| `<leaflet-wms-worker-layer>`     | `WMSWorkerLayerElement`     | `GridLayer`    | `WorkerLayerElement`        | `client`, `layers`                  |
+| `<leaflet-wmts-worker-layer>`    | `WMTSWorkerLayerElement`    | `GridLayer`    | `WorkerLayerElement`        | `client`, `layers`                  |
+| `<leaflet-arcgis-map-layer>`     | `ArcGISMapLayerElement`     | `Layer`        | `ArcGISServiceLayerElement` | `url`                               |
+| `<leaflet-arcgis-image-layer>`   | `ArcGISImageLayerElement`   | `Layer`        | `ArcGISServiceLayerElement` | `url`                               |
+| `<leaflet-arcgis-feature-layer>` | `ArcGISFeatureLayerElement` | `Layer`        | `ArcGISLayerElement`        | `url`                               |
+| `<leaflet-canvas-layer>`         | `CanvasLayerElement`        | `Layer`        | `InteractiveLayerElement`   | `draw`                              |
+| `<leaflet-image-overlay>`        | `ImageOverlayElement`       | `ImageOverlay` | `LayerElement`              | `url`, `bounds`                     |
+| `<leaflet-video-overlay>`        | `VideoOverlayElement`       | `VideoOverlay` | `ImageOverlayElement`       | `url` or `<video>`, `bounds`        |
+| `<leaflet-svg-overlay>`          | `SVGOverlayElement`         | `SVGOverlay`   | `ImageOverlayElement`       | a child `<svg>`, `bounds`           |
+| `<leaflet-marker>`               | `MarkerElement`             | `Marker`       | `LayerElement`              | `latlng`                            |
+| `<leaflet-polyline>`             | `PolylineElement`           | `Polyline`     | `PathElement`               | `latlngs`                           |
+| `<leaflet-polygon>`              | `PolygonElement`            | `Polygon`      | `PolylineElement`           | `latlngs`                           |
+| `<leaflet-rectangle>`            | `RectangleElement`          | `Rectangle`    | `PolygonElement`            | `bounds`                            |
+| `<leaflet-circle-marker>`        | `CircleMarkerElement`       | `CircleMarker` | `PathElement`               | `latlng`                            |
+| `<leaflet-circle>`               | `CircleElement`             | `Circle`       | `CircleMarkerElement`       | `latlng`                            |
+| `<leaflet-popup>`                | `PopupElement`              | `Popup`        | `DivOverlayElement`         | a layer element parent, or `latlng` |
+| `<leaflet-tooltip>`              | `TooltipElement`            | `Tooltip`      | `DivOverlayElement`         | a layer element parent, or `latlng` |
 
-`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement` and `DivOverlayElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path` and `DivOverlay`. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of both ArcGIS layers, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
+`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement` and `DivOverlayElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path` and `DivOverlay`. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of all three ArcGIS layers, with `ArcGISServiceLayerElement` for the two whose server makes the images, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
 
 ## Maps and panes
 
@@ -177,6 +178,7 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | worker layers        | `layers`, `styles`, `info-format`, `query-layers`, `feature-count`                                                                                                                                                                                  |
 | ArcGIS map layer     | `layers`, `format`, `transparent`, `params`, `opacity`, `z-index`, `query-layers`, `tolerance`, `hitTest`                                                                                                                                           |
 | ArcGIS image layer   | `raster-function`, `bands`, `format`, `params`, `opacity`, `z-index`, `query-raster-function`, `hitTest`                                                                                                                                            |
+| ArcGIS feature layer | `where`, `fields`, `params`, `styleOf`, `opacity`, `tolerance`, `hitTest`                                                                                                                                                                           |
 | canvas layer         | `draw`, `hitTest`                                                                                                                                                                                                                                   |
 | image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
 | video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
@@ -245,7 +247,7 @@ For TypeScript, import the types of the tags once, anywhere in your project. The
 import "@mapez/leaflet-wc/react";
 ```
 
-They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a WMS, WMTS or ArcGIS map layer is a list of `LayerFeature`, and that of an ArcGIS image layer is a `PixelValue`. That of another tile layer or a canvas layer is `unknown`, unless the handler says what it is, as in `onclick={(event: LayerHitEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
+They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a WMS, WMTS or ArcGIS map layer is a list of `LayerFeature`, that of an ArcGIS feature layer a list of `ShapeFeature`, and that of an ArcGIS image layer a `PixelValue`. That of another tile layer or a canvas layer is `unknown`, unless the handler says what it is, as in `onclick={(event: LayerHitEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
 
 ```tsx
 import type { MarkerElement } from "@mapez/leaflet-wc";
@@ -340,7 +342,7 @@ If the grid does not fit to the map, the error is in the console, and says what 
 
 ## Clicks on tile layers
 
-Tiles are images, so Leaflet does not know what is on them. Often a server does. [WMS layers](#clicks-on-wms-layers), [WMTS layers](#clicks-on-wmts-layers) and ArcGIS layers, for [maps](#map-services-of-arcgis) and [images](#image-services-of-arcgis), ask theirs by themselves. Give any other tile layer a `hitTest` that asks it, and listen to the element as to any other:
+Tiles are images, so Leaflet does not know what is on them. Often a server does. [WMS layers](#clicks-on-wms-layers), [WMTS layers](#clicks-on-wmts-layers) and ArcGIS layers, for [maps](#map-services-of-arcgis) and [images](#image-services-of-arcgis), ask theirs by themselves, and the one for [features](#feature-layers-of-arcgis) needs no question. Give any other tile layer a `hitTest` that asks it, and listen to the element as to any other:
 
 ```js
 const layer = document.querySelector("#parcels");
@@ -379,7 +381,7 @@ With many layers on a map, most clicks are on nothing for most of them. `drawn-w
 
 Where the layer is transparent, there is no request, and the layers below do not wait. Where it has something, the pointer is a hand, if the element has a listener for `click`. That needs no answer of a server either.
 
-It works for all tile layers, those of WMS, of WMTS and of a worker, and both [ArcGIS layers](#map-services-of-arcgis), with the server or with a `hitTest` of your own. By default, a layer is asked everywhere.
+It works for all tile layers, those of WMS, of WMTS and of a worker, and the ArcGIS layers for [maps](#map-services-of-arcgis) and [images](#image-services-of-arcgis), with the server or with a `hitTest` of your own. By default, a layer is asked everywhere. The [feature layer](#feature-layers-of-arcgis) does not need it: it knows what is where.
 
 - **The images need to be transparent** where there is nothing, such as PNG with `transparent` for a WMS. A JPEG has something everywhere.
 - **Areas without a fill are empty inside,** as they are on the screen. A click in the middle of one is no hit then, also when the server has it. Leave `drawn-within` out for such layers.
@@ -636,6 +638,70 @@ heights.addEventListener("click", (event) => {
 - **To choose what is a hit,** use `valueAt` in a [`hitTest` of your own](#choose-what-is-a-hit).
 
 Errors go where [those of the map layer](#clicks-on-arcgis-layers) go.
+
+## Feature layers of ArcGIS
+
+`<leaflet-arcgis-feature-layer>` loads the points, lines or areas of a layer, and draws them in the browser. Its address ends in the number of the layer, in a feature service or a map service:
+
+```html
+<leaflet-arcgis-feature-layer
+  url="https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/USA_Counties_Generalized_Boundaries/FeatureServer/0"
+  where="POPULATION > 100000"
+  fields="NAME, POPULATION"
+></leaflet-arcgis-feature-layer>
+```
+
+Take it rather than the [map layer](#map-services-of-arcgis) when you want to choose how things look, or to react to the pointer at once. Take the map layer for very many features, or for labels.
+
+It loads what the map shows, one part after the other, and keeps it. Shapes come with the details that can be seen at the zoom, and again with more when the map zooms in. Until they are there, it shows what it has.
+
+| Attribute               | Default |                                                                                                                                                                |
+| ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `where`                 |         | Which features to show, as a condition of SQL. By default, all of them                                                                                         |
+| `fields`                |         | The fields that features have as `properties`, separated by commas. Fewer load faster. By default, all of them                                                 |
+| `max-features`          | 5000    | How many features to load at most for a part of the map, which is 256 to 512 pixels wide. With more, some are missing, and the layer has an error that says so |
+| `tolerance`             | 3       | How close the pointer has to be to a point or a line, in pixels                                                                                                |
+| `params`                |         | Other parameters for the service, as a JSON object, such as `{"time": "1735689600000"}`                                                                        |
+| `opacity`               | 1       | As for tiles                                                                                                                                                   |
+| `min-zoom`, `max-zoom`  |         | The zooms that the layer is shown at. Without them, the service decides                                                                                        |
+| `padding`, `continuous` | 0.1     | As for a [canvas](#a-canvas-for-your-own-data)                                                                                                                 |
+
+### How features look
+
+They look as the service says: a symbol for all, for each value or for each range, with colors, outlines, dashes, markers and pictures, and sizes, colors and angles that depend on a number. Labels are not shown. What cannot be drawn in the same way has a simpler form, so that no feature is missing: a hatched area has a light color, and a heat map has plain points.
+
+To choose yourself, set `styleOf`. It gets each feature along with the style of the service, and gives a style, or `undefined` to leave the feature out:
+
+```js
+const counties = document.querySelector("leaflet-arcgis-feature-layer");
+
+counties.styleOf = ({ properties }, style) => ({
+  ...style,
+  fill: properties.POPULATION > 1_000_000 ? "#d7301f" : "#fdcc8a",
+});
+```
+
+It is called for each feature in each drawing, so keep it short. Set it again when something else has changed that it depends on. [`@mapez/feature-canvas`](https://jjwtay.github.io/MapEZ/packages/feature-canvas#styles) lists all that a style can have.
+
+### Events of features
+
+The layer knows what is under the pointer without a question to the server. So it has all [events](#layers-of-your-own-that-share-clicks) at once, also `pointermove` and `dblclick`:
+
+```js
+counties.addEventListener("click", (event) => {
+  const [topmost] = event.hit;
+  console.log(topmost.properties.NAME, topmost.geometry);
+});
+counties.addEventListener("pointermove", (event) => showName(event.hit[0].properties.NAME));
+counties.addEventListener("pointerout", () => hideName());
+```
+
+The `hit` is a list of features, the topmost first, as for [clicks on the other ArcGIS layers](#clicks-on-arcgis-layers), with a `geometry` in degrees like that of GeoJSON. Where there is none, the event goes on to the layers below. The pointer is a hand over features when the element has a listener for `click`.
+
+- **`featuresAt(latlng)`** gives the features at a place, at once.
+- **`refresh()`** loads all again, such as after a change on the server.
+- **The geometry is that of the drawing,** without the details that cannot be seen. For an exact one, ask the service for it with the `id`.
+- **A service that needs a login** is shown after a [login](#logins-for-arcgis-servers), and **errors** go where [those of the map layer](#clicks-on-arcgis-layers) go.
 
 ## Logins for ArcGIS servers
 

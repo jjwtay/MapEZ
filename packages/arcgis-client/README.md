@@ -1,6 +1,6 @@
 # @mapez/arcgis-client
 
-Map services and image services of ArcGIS: what they have, their tiles and images, what is at a place, and logins. It knows no map library, so it works with Leaflet, CesiumJS and any other.
+Map services, image services and feature layers of ArcGIS: what they have, their tiles, images and features, what is at a place, and logins. It knows no map library, so it works with Leaflet, CesiumJS and any other.
 
 For Leaflet, [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) has elements that do all of this.
 
@@ -69,6 +69,33 @@ const height = (await heights.valueAt(place))?.value;
 ```
 
 Both give `undefined` at once when there is nothing to ask, such as for a service that cannot be asked. `queryLayers` of `featuresAt` are the layers that are `"visible"` at the scale of the map, only the `"top"` one that has something, or a list of your own.
+
+## Load the features of a layer
+
+A layer of a feature service, or of a map service, can give its points, lines or areas themselves. `ArcGISFeatures` loads them, and knows how the service draws them. The `FeatureStore` of [`@mapez/client-core`](https://jjwtay.github.io/MapEZ/packages/client-core) asks for what your map shows, and keeps it:
+
+```ts
+import { FeatureStore } from "@mapez/client-core";
+import { ArcGISFeatures, loadFeatureLayer } from "@mapez/arcgis-client";
+
+const layer = await loadFeatureLayer(
+  "https://example.com/arcgis/rest/services/Roads/FeatureServer/0",
+);
+const features = new ArcGISFeatures(layer, { where: "lanes > 2", fields: ["name"] });
+const store = new FeatureStore(features);
+
+const view = { box: [4, 51, 6, 53], resolution: 0.005 } as const; // degrees, and those of a pixel
+await store.load(view);
+for (const feature of store.within(view)) {
+  console.log(feature.properties, feature.geometry, features.styleOf(feature));
+}
+```
+
+- **`styleOf`** gives a `FeatureStyle`: the colors, lines, markers and pictures of the service, also those that depend on a value. [`@mapez/feature-canvas`](https://jjwtay.github.io/MapEZ/packages/feature-canvas) draws them. What it does not know, such as a heat map or a rule in Arcade, has a plain style. Labels are left out.
+- **All pages are loaded.** A service gives only so many features at once, often 1,000 or 2,000.
+- **Lines and areas are simplified** to what can be seen at the `resolution`.
+- **`isShownAt(scale)`** says whether the service shows the layer at the scale of your map.
+- **`params`** has other parameters, such as `time`.
 
 ## Logins
 

@@ -5,9 +5,11 @@
  * @module @mapez/leaflet-wc
  */
 export { defineLeafletElements } from "./define-leaflet-elements.js";
+export { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 export { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 export { ArcGISLayerElement } from "./elements/arcgis-layer-element.js";
 export { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
+export { ArcGISServiceLayerElement } from "./elements/arcgis-service-layer-element.js";
 export { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 export { CircleElement } from "./elements/circle-element.js";
 export { CircleMarkerElement } from "./elements/circle-marker-element.js";
@@ -25,7 +27,16 @@ export {
   type PixelValue,
   type TokenLogin,
 } from "@mapez/arcgis-client";
-export type { GridLevel, LayerFeature, ReadInfo, TileGrid } from "@mapez/client-core";
+export type {
+  FeatureGeometry,
+  FeatureStyle,
+  GeometryPosition,
+  GridLevel,
+  LayerFeature,
+  ReadInfo,
+  ShapeFeature,
+  TileGrid,
+} from "@mapez/client-core";
 export type { FeaturesAtOptions } from "./internal/feature-info.js";
 export { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 export { LayerElement } from "./elements/layer-element.js";

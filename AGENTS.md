@@ -33,7 +33,7 @@ This repository houses a monolithic TypeScript library organized within `package
 
 - **All Packages in `packages/*`:** Every workspace package must reside inside `packages/*`. Do not place source packages at the repository root.
 - **Monolithic Architecture:** Keep cohesive modules together inside the primary library package under `packages/` rather than fragmenting features across separate packages unless explicitly requested.
-- **Clients of Map Servers:** `client-core`, `wms-client`, `wmts-client` and `arcgis-client` are separate on purpose, so that each map library can use them. They must not import a map library (a test checks this), and they take and give plain numbers, names of reference systems and the types of `@mapez/mapi`. Code that talks to a server belongs in them, and code that draws belongs in the packages for a map library.
+- **Clients of Map Servers:** `client-core`, `wms-client`, `wmts-client` and `arcgis-client` are separate on purpose, so that each map library can use them. They must not import a map library (a test checks this), and they take and give plain numbers, names of reference systems and the types of `@mapez/mapi`. Code that talks to a server belongs in them, and code that draws belongs in the packages for a map library. What draws features through a `Mapi` is in `feature-canvas`, which has the same rules.
 - **Public Entry Points:** Re-export all public APIs explicitly from each package's `src/index.ts` and avoid deep relative imports across package boundaries.
 - **No Circular Dependencies:** Prevent circular imports both within a package's `src/` and between packages in `packages/*`.
 

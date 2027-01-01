@@ -61,6 +61,7 @@
   "dependencies": {
     "@mapez/arcgis-client": "^0.4.1",
     "@mapez/client-core": "^0.4.1",
+    "@mapez/feature-canvas": "^0.4.1",
     "@mapez/wms-client": "^0.4.1",
     "@mapez/wmts-client": "^0.4.1"
   },

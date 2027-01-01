@@ -15,10 +15,19 @@ export {
   WEB_MERCATOR,
 } from "./internal/grids.js";
 export { imageAround, isSameCrs, metersPerUnit, pixelAt, pointIn } from "./internal/places.js";
+export { PLAIN_STYLE } from "./internal/plain-style.js";
+export { FeatureStore } from "./internal/store.js";
 export type {
   Box,
+  FeatureGeometry,
+  FeatureRequest,
+  FeatureSource,
+  FeatureStoreOptions,
+  FeatureStyle,
+  FeatureView,
   FittingGrid,
   FittingTiles,
+  GeometryPosition,
   GridLevel,
   GridTile,
   LayerFeature,
@@ -33,6 +42,7 @@ export type {
   PointInCrs,
   ReadInfo,
   RequestParameters,
+  ShapeFeature,
   ShownImage,
   TileGrid,
 } from "./types.js";

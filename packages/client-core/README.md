@@ -21,6 +21,39 @@ Each client gives what a server has at a place as a list of `LayerFeature`, what
 | `properties` | What the server says about it, by name                                                                  |
 | `source`     | The feature as the server gave it. Its geometry is there, often in the reference system of the question |
 
+## Features with a shape
+
+A `ShapeFeature` is a `LayerFeature` with a `geometry` in degrees, like that of GeoJSON. A `FeatureStore` loads those that a map shows, and keeps them:
+
+```ts
+import { FeatureStore } from "@mapez/client-core";
+
+const store = new FeatureStore(source, { onChange: () => draw(store.within(view)) });
+
+const view = { box: [4, 51, 6, 53], resolution: 0.005 } as const; // degrees, and those of a pixel
+await store.load(view); // again each time that the map has moved
+```
+
+- **The world is in parts,** which are smaller the closer the map is. Each one is loaded once, and only as far as the map shows it. What is not needed any more is stopped.
+- **`within(view)`** has what there is, also while the rest is on its way: then it has what is known from other zooms.
+- **`maxFeatures`** is the limit for a part, `5000` by default. `hasMore(view)` says whether it was too low.
+
+The `source` is a `FeatureSource`. `ArcGISFeatures` of [`@mapez/arcgis-client`](https://jjwtay.github.io/MapEZ/packages/arcgis-client) is one. One of your own loads the features in a box, in one or more pages:
+
+```ts
+import type { FeatureSource } from "@mapez/client-core";
+
+const source: FeatureSource = {
+  isSimplified: false, // true when it uses `detail`, to load again for a closer zoom
+  async *load({ box, signal }) {
+    const response = await fetch(`/trees?box=${box.join()}`, { signal });
+    yield await response.json();
+  },
+};
+```
+
+[`@mapez/feature-canvas`](https://jjwtay.github.io/MapEZ/packages/feature-canvas) draws features on any map, each with a `FeatureStyle`, and says which one is under the pointer.
+
 ## Places
 
 A place is `{ lat, lng, alt? }`, as in [`@mapez/mapi`](https://jjwtay.github.io/MapEZ/packages/mapi). Servers want it in the units of a reference system, with x first:

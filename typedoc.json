@@ -13,6 +13,7 @@
     "packages/wms-client/src/gml.ts",
     "packages/wmts-client/src/index.ts",
     "packages/arcgis-client/src/index.ts",
+    "packages/feature-canvas/src/index.ts",
     "packages/leaflet-proj4/src/index.ts",
     "packages/leaflet-wc/src/index.ts",
     "packages/leaflet-wc/src/define.ts",
@@ -49,6 +50,7 @@
     "@mapez/wms-client",
     "@mapez/wmts-client",
     "@mapez/arcgis-client",
+    "@mapez/feature-canvas",
     "@mapez/leaflet-proj4",
     "@mapez/leaflet-wc"
   ]

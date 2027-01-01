@@ -4,7 +4,7 @@ import type { LayerFeature } from "@mapez/client-core";
 import type { FeaturesAtOptions } from "../internal/feature-info.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseBoolean, parseNumber, parseString } from "../internal/parsers.js";
-import { ArcGISLayerElement } from "./arcgis-layer-element.js";
+import { ArcGISServiceLayerElement } from "./arcgis-service-layer-element.js";
 
 /**
  * `<leaflet-arcgis-map-layer>`: a map service of ArcGIS, whose address ends in
@@ -27,7 +27,7 @@ import { ArcGISLayerElement } from "./arcgis-layer-element.js";
  * ></leaflet-arcgis-map-layer>
  * ```
  */
-export class ArcGISMapLayerElement<Hit = readonly LayerFeature[]> extends ArcGISLayerElement<
+export class ArcGISMapLayerElement<Hit = readonly LayerFeature[]> extends ArcGISServiceLayerElement<
   ArcGISMapLayer,
   Hit
 > {
