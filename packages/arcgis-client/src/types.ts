@@ -1,4 +1,4 @@
-import type { RequestParameters, TileGrid } from "@mapez/client-core";
+import type { MapPoint, RequestParameters, TileGrid } from "@mapez/client-core";
 
 // Services -----------------------------------------------------------------
 
@@ -47,6 +47,50 @@ export interface ArcGISService {
   readonly bands: readonly string[];
   /** Its ready-made tiles, if it has some that a browser can show. */
   readonly tiles: TileGrid | undefined;
+}
+
+/** What a feature service, or a layer of a map service, says about one of its layers. */
+export interface ArcGISFeatureLayer {
+  /** Its address. */
+  readonly url: string;
+  /** Its name. */
+  readonly name: string;
+  /** What its features are. */
+  readonly shapes: "points" | "lines" | "areas";
+  /** Where its data is from, as text. */
+  readonly copyright: string;
+  /** The name of the field with the id of a feature. */
+  readonly idField: string | undefined;
+  /** It is shown up to this scale, such as 50000 for 1:50000. `0` is without a limit. */
+  readonly minScale: number;
+  /** It is shown from this scale on. `0` is without a limit. */
+  readonly maxScale: number;
+  /** Whether it gives its features page by page, when there are too many for one answer. */
+  readonly hasPages: boolean;
+  /** How to draw it, as the service has it. */
+  readonly drawingInfo: Readonly<Record<string, unknown>>;
+}
+
+/** How large a map shows the world. */
+export type MapScale = Pick<MapPoint, "crs" | "resolution" | "metersPerUnit">;
+
+/** The options of {@link ArcGISFeatures}. */
+export interface ArcGISFeatureOptions {
+  /**
+   * Which features, as a condition of SQL, such as `population > 1000`.
+   *
+   * @defaultValue All
+   */
+  readonly where?: string | undefined;
+  /**
+   * The names of the fields that features have as their properties. Those with the id, and those that the
+   * symbols depend on, are always there.
+   *
+   * @defaultValue All
+   */
+  readonly fields?: readonly string[] | undefined;
+  /** Other parameters of the requests, such as `time`. */
+  readonly params?: RequestParameters | undefined;
 }
 
 // What is shown ------------------------------------------------------------

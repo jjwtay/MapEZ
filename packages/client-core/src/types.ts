@@ -48,6 +48,167 @@ export interface LoadFeaturesOptions {
 /** Parameters of a request by name, such as a time or a key. */
 export type RequestParameters = Readonly<Record<string, string | number | boolean>>;
 
+// Shapes -------------------------------------------------------------------
+
+/** A place in degrees, as GeoJSON has it. A height can follow, and is not used. */
+export type GeometryPosition = readonly [lng: number, lat: number, ...more: readonly number[]];
+
+/** A shape, as GeoJSON has it. */
+export type FeatureGeometry =
+  | {
+      /** One point. */
+      readonly type: "Point";
+      /** Where it is. */
+      readonly coordinates: GeometryPosition;
+    }
+  | {
+      /** Several points, or one line. */
+      readonly type: "MultiPoint" | "LineString";
+      /** The points, or the corners of the line. */
+      readonly coordinates: readonly GeometryPosition[];
+    }
+  | {
+      /** Several lines, or one area. */
+      readonly type: "MultiLineString" | "Polygon";
+      /** The corners of each line, or those around the area and then those around each hole in it. */
+      readonly coordinates: readonly (readonly GeometryPosition[])[];
+    }
+  | {
+      /** Several areas. */
+      readonly type: "MultiPolygon";
+      /** What a `Polygon` has, for each area. */
+      readonly coordinates: readonly (readonly (readonly GeometryPosition[])[])[];
+    };
+
+/** A feature with its shape, which can be drawn. */
+export interface ShapeFeature extends LayerFeature {
+  /** Where it is, in degrees. */
+  readonly geometry: FeatureGeometry;
+}
+
+/** How a feature is drawn. Colors are those of CSS, and lengths are pixels of the page. */
+export interface FeatureStyle {
+  /**
+   * The color inside of an area or the symbol of a point.
+   *
+   * @defaultValue None. An area without it is there only at its edge, also for the pointer. Use
+   * `"transparent"` for one that is there but not seen.
+   */
+  readonly fill?: string | undefined;
+  /**
+   * The color of a line, or of the edge of an area or a symbol.
+   *
+   * @defaultValue None
+   */
+  readonly stroke?: string | undefined;
+  /**
+   * How wide the `stroke` is.
+   *
+   * @defaultValue `1`
+   */
+  readonly width?: number | undefined;
+  /**
+   * The lengths of the dashes of the `stroke` and the gaps between them.
+   *
+   * @defaultValue None: it has no gaps.
+   */
+  readonly dash?: readonly number[] | undefined;
+  /**
+   * How much of all of it is seen, from `0` to `1`.
+   *
+   * @defaultValue `1`
+   */
+  readonly opacity?: number | undefined;
+  /**
+   * The form of the symbol of a point. A `cross` and an `x` are only lines, which have the color of the
+   * `stroke` or else of the `fill`.
+   *
+   * @defaultValue `"circle"`
+   */
+  readonly shape?: "circle" | "square" | "diamond" | "triangle" | "cross" | "x" | undefined;
+  /**
+   * The address of a picture for a point, in place of a `shape`. It can be a `data:` address. When it
+   * cannot be loaded, the point has its `shape`.
+   */
+  readonly picture?: string | undefined;
+  /**
+   * How large the symbol of a point is, without its `stroke`. One number is for both sides.
+   *
+   * @defaultValue `10`
+   */
+  readonly size?: number | readonly [width: number, height: number] | undefined;
+  /**
+   * How far the symbol of a point is turned to the right, in degrees.
+   *
+   * @defaultValue `0`
+   */
+  readonly angle?: number | undefined;
+  /**
+   * How far the middle of a symbol is from its point, to the right and down. It does not turn with the
+   * `angle`.
+   *
+   * @defaultValue `[0, 0]`
+   */
+  readonly offset?: readonly [x: number, y: number] | undefined;
+}
+
+// Features by area ---------------------------------------------------------
+
+/** What a {@link FeatureStore} asks its source for. */
+export interface FeatureRequest {
+  /** The part of the world, in degrees. */
+  readonly box: Box;
+  /** Details of shapes that are smaller than this are not seen, in degrees. */
+  readonly detail: number;
+  /** Tells when the features are not needed any more. */
+  readonly signal: AbortSignal;
+}
+
+/**
+ * Something that has features, such as a layer on a server.
+ *
+ * @typeParam F - Its features.
+ */
+export interface FeatureSource<F extends ShapeFeature = ShapeFeature> {
+  /**
+   * Whether shapes have fewer details for a larger `detail`. They are loaded again when the map zooms in
+   * then. That is not needed for points.
+   */
+  readonly isSimplified: boolean;
+  /**
+   * Loads the features that touch a part of the world.
+   *
+   * @param request - Which part, and how exact.
+   * @returns The features, one page after the other. Each feature is whole, and should have an `id`, since
+   * the next part can have it too.
+   */
+  readonly load: (request: FeatureRequest) => AsyncIterable<readonly F[]>;
+}
+
+/** What a map shows of the world, for a {@link FeatureStore}. */
+export interface FeatureView {
+  /**
+   * The part of the world, in degrees. It can go on beyond 180 degrees, for a map that shows the world
+   * again there.
+   */
+  readonly box: Box;
+  /** How large a pixel is in the middle of the map, in degrees of longitude. */
+  readonly resolution: number;
+}
+
+/** The options of a {@link FeatureStore}. */
+export interface FeatureStoreOptions {
+  /**
+   * How many features to load at most for a part of the map, which is a square of 256 to 512 pixels on
+   * most maps. It can be a few more, since pages are not cut.
+   *
+   * @defaultValue `5000`
+   */
+  readonly maxFeatures?: number | undefined;
+  /** Is called when there is something new to show. */
+  readonly onChange?: (() => void) | undefined;
+}
+
 // Places -------------------------------------------------------------------
 
 /**

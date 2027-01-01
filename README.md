@@ -28,12 +28,14 @@ MapEZ also includes [`@mapez/leaflet-wc`](packages/leaflet-wc): web components f
 
 Four packages talk to map servers, and work with any map library:
 
-| Package                                          | Use it for                                                            |
-| ------------------------------------------------ | --------------------------------------------------------------------- |
-| [`@mapez/wms-client`](packages/wms-client)       | Asking a WMS what is at a place                                       |
-| [`@mapez/wmts-client`](packages/wmts-client)     | The tiles of a WMTS that fit to a map, and asking what is at a place  |
-| [`@mapez/arcgis-client`](packages/arcgis-client) | Map and image services of ArcGIS: images, tiles, questions and logins |
-| [`@mapez/client-core`](packages/client-core)     | What the three share: features, places and grids                      |
+| Package                                          | Use it for                                                           |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| [`@mapez/wms-client`](packages/wms-client)       | Asking a WMS what is at a place                                      |
+| [`@mapez/wmts-client`](packages/wmts-client)     | The tiles of a WMTS that fit to a map, and asking what is at a place |
+| [`@mapez/arcgis-client`](packages/arcgis-client) | Services of ArcGIS: images, tiles, features, questions and logins    |
+| [`@mapez/client-core`](packages/client-core)     | What the three share: features, places and grids                     |
+
+[`@mapez/feature-canvas`](packages/feature-canvas) draws points, lines and areas on a canvas over any map, and says which one is under the pointer.
 
 ```ts
 import type { Mapi } from "@mapez/mapi";

@@ -81,8 +81,14 @@ type HitEvents = Record<
  *
  * It is not a `BlanketOverlay` of Leaflet, which puts its element to the new place at the end of a
  * move at once. Here that waits for the drawing, so that the old one never shows at the new place.
+ *
+ * @typeParam O - Its options.
+ * @typeParam E - The events that it has beside those of each layer.
  */
-export class CanvasLayer extends Layer<CanvasLayerOptions, LayerEventMap & HitEvents> {
+export class CanvasLayer<
+  O extends CanvasLayerOptions = CanvasLayerOptions,
+  E extends object = object,
+> extends Layer<O, LayerEventMap & HitEvents & E> {
   static override defaultOptions = { padding: 0.1, continuous: false };
 
   readonly #host: CanvasLayerHost;
@@ -95,9 +101,9 @@ export class CanvasLayer extends Layer<CanvasLayerOptions, LayerEventMap & HitEv
   /** What is on the canvas. */
   #drawn: CanvasLayerView | undefined;
 
-  constructor(host: CanvasLayerHost, options: CanvasLayerOptions) {
+  constructor(host: CanvasLayerHost, options: O) {
     super();
-    Util.setOptions(this, options);
+    Util.setOptions<O>(this, options);
     this.#host = host;
     // The stylesheet of Leaflet animates this class along with the zoom.
     this.#canvas.classList.add("leaflet-zoom-animated");

@@ -9,6 +9,7 @@ const TAGS = {
   "leaflet-wms-tile-layer": api.WMSTileLayerElement,
   "leaflet-wms-worker-layer": api.WMSWorkerLayerElement,
   "leaflet-wmts-worker-layer": api.WMTSWorkerLayerElement,
+  "leaflet-arcgis-feature-layer": api.ArcGISFeatureLayerElement,
   "leaflet-arcgis-image-layer": api.ArcGISImageLayerElement,
   "leaflet-arcgis-map-layer": api.ArcGISMapLayerElement,
   "leaflet-canvas-layer": api.CanvasLayerElement,

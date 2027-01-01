@@ -5,6 +5,7 @@
  * @module @mapez/arcgis-client
  */
 export { ArcGISDrawing, wkidOf } from "./internal/drawing.js";
+export { ArcGISFeatures, loadFeatureLayer } from "./internal/features.js";
 export { ArcGISImage } from "./internal/image.js";
 export { hasLogin, logIn, logOut, watchLogin } from "./internal/logins/log-in.js";
 export { RefusedError } from "./internal/logins/request.js";
@@ -12,6 +13,8 @@ export { ArcGISMap } from "./internal/map.js";
 export { loadFile, loadImage, serverOf } from "./internal/requests.js";
 export { loadService } from "./internal/service.js";
 export type {
+  ArcGISFeatureLayer,
+  ArcGISFeatureOptions,
   ArcGISImageOptions,
   ArcGISMapOptions,
   ArcGISOptions,
@@ -24,6 +27,7 @@ export type {
   Login,
   LoginNeeded,
   LoginReason,
+  MapScale,
   PasswordLogin,
   PixelValue,
   TokenLogin,

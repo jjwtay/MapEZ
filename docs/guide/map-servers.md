@@ -1,13 +1,14 @@
 # Map servers in any map library
 
-WMS, WMTS and ArcGIS servers can do more than give images: they say what is at a place, which zooms and layers they have, and who may see them. Four packages do this without any map library:
+WMS, WMTS and ArcGIS servers can do more than give images: they say what is at a place, which zooms and layers they have, and who may see them. Five packages do this without any map library:
 
-| Package                                           | Use it for                                                         |
-| ------------------------------------------------- | ------------------------------------------------------------------ |
-| [`@mapez/wms-client`](/packages/wms-client)       | Clicks on the layers of a WMS                                      |
-| [`@mapez/wmts-client`](/packages/wmts-client)     | The tiles of a WMTS, and clicks on them                            |
-| [`@mapez/arcgis-client`](/packages/arcgis-client) | Map and image services of ArcGIS, with clicks and logins           |
-| [`@mapez/client-core`](/packages/client-core)     | What they share: features, places in a reference system, and grids |
+| Package                                             | Use it for                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| [`@mapez/wms-client`](/packages/wms-client)         | Clicks on the layers of a WMS                                       |
+| [`@mapez/wmts-client`](/packages/wmts-client)       | The tiles of a WMTS, and clicks on them                             |
+| [`@mapez/arcgis-client`](/packages/arcgis-client)   | Services of ArcGIS, with clicks, features and logins                |
+| [`@mapez/client-core`](/packages/client-core)       | What they share: features, places in a reference system, and grids  |
+| [`@mapez/feature-canvas`](/packages/feature-canvas) | Drawing features on a canvas, and finding the one under the pointer |
 
 For Leaflet, there are ready-made elements on top of them: see [Leaflet web components](/guide/leaflet-web-components). The rest of this page is for other libraries, with CesiumJS as the example.
 
@@ -92,6 +93,69 @@ Images of an ArcGIS server that wants a login cannot be loaded by their address 
 ```ts
 const image = await loadImage(url, { bitmap: { imageOrientation: "flipY" } });
 ```
+
+## Draw features
+
+Some servers give the features themselves, with their shapes. Load those that the map shows, and draw them on a canvas over it. Here is a feature layer of ArcGIS over CesiumJS:
+
+```ts
+import { ArcGISFeatures, loadFeatureLayer } from "@mapez/arcgis-client";
+import { FeatureStore, type FeatureView } from "@mapez/client-core";
+import { FeatureCanvas } from "@mapez/feature-canvas";
+import { CesiumMapi } from "@mapez/mapi-cesium";
+import {
+  Cartesian3,
+  Ellipsoid,
+  EllipsoidalOccluder,
+  Math as CesiumMath,
+  type Viewer,
+} from "cesium";
+
+async function addCounties(viewer: Viewer, context: CanvasRenderingContext2D) {
+  const counties = new ArcGISFeatures(
+    await loadFeatureLayer("https://example.com/…/FeatureServer/0"),
+  );
+  const store = new FeatureStore(counties, { onChange: draw });
+  const canvas = new FeatureCanvas({ onChange: draw });
+  const mapi = new CesiumMapi(viewer);
+
+  function viewOf(): FeatureView {
+    const { camera } = viewer;
+    const { west, south, east, north } = camera.computeViewRectangle()!;
+    const meters = camera.positionCartographic.height / context.canvas.height;
+    return {
+      box: [west, south, east, north].map(CesiumMath.toDegrees) as [number, number, number, number],
+      resolution: meters / 111_320, // about how many degrees a pixel has
+    };
+  }
+
+  function draw(): void {
+    const { width, height } = context.canvas;
+    const globe = new EllipsoidalOccluder(Ellipsoid.WGS84, viewer.camera.positionWC);
+    context.clearRect(0, 0, width, height);
+    canvas.draw(context, store.within(viewOf()), {
+      area: [0, 0, width, height],
+      styleOf: (feature) => counties.styleOf(feature),
+      mapi: {
+        // What is on the far side of the globe cannot be seen.
+        latLngAltToContainerPoint: (place) =>
+          globe.isPointVisible(Cartesian3.fromDegrees(place.lng, place.lat))
+            ? mapi.latLngAltToContainerPoint(place)
+            : { x: NaN, y: NaN },
+      },
+    });
+  }
+
+  viewer.camera.moveEnd.addEventListener(() => {
+    draw();
+    void store.load(viewOf());
+  });
+  await store.load(viewOf());
+  return (x: number, y: number) => canvas.featuresAt({ x, y });
+}
+```
+
+[`@mapez/cesium-overlay`](/packages/cesium-overlay) has such a canvas, which hides while the camera moves.
 
 ## Other reference systems
 

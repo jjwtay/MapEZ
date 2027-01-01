@@ -14,6 +14,7 @@
 import type { LoginNeeded } from "@mapez/arcgis-client";
 import type { Layer } from "leaflet";
 import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
+import type { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 import type { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 import type { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import type { CanvasLayerElement } from "./elements/canvas-layer-element.js";
@@ -79,6 +80,7 @@ export type LeafletElementHandlers<E extends HTMLElement> = (E extends
   | PaneElement
   | ArcGISMapLayerElement
   | ArcGISImageLayerElement
+  | ArcGISFeatureLayerElement
   ? {
       /** Called when the server of this layer, or of one inside this element, wants a login. */
       "onleaflet-login-needed"?: ((event: CustomEvent<LoginNeeded>) => void) | undefined;
@@ -140,6 +142,8 @@ export interface LeafletElements {
   "leaflet-wmts-tile-layer": LeafletElementProps<WMTSTileLayerElement>;
   /** The props of {@link WMTSWorkerLayerElement}. */
   "leaflet-wmts-worker-layer": LeafletElementProps<WMTSWorkerLayerElement>;
+  /** The props of {@link ArcGISFeatureLayerElement}. */
+  "leaflet-arcgis-feature-layer": LeafletElementProps<ArcGISFeatureLayerElement>;
   /** The props of {@link ArcGISImageLayerElement}. */
   "leaflet-arcgis-image-layer": LeafletElementProps<ArcGISImageLayerElement>;
   /** The props of {@link ArcGISMapLayerElement}. */

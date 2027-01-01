@@ -1,12 +1,15 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from "vitest";
 
-/** What the clients may use. Nothing of it knows a map library. */
+/** What they may use. Nothing of it knows a map library. */
 const ALLOWED = /^(\.|@mapez\/(client-core|mapi)$|@(gml|wms|wmts)-ts\/|@xmlez\/)/;
 
-/** All files of the clients. A library that is missing in `package.json` could still be found. */
+/** All files of them. A library that is missing in `package.json` could still be found. */
 const files: Readonly<Record<string, string>> = import.meta.glob(
-  ["/packages/{client-core,*-client}/src/**/*.ts", "/packages/{client-core,*-client}/package.json"],
+  [
+    "/packages/{client-core,*-client,feature-canvas}/src/**/*.ts",
+    "/packages/{client-core,*-client,feature-canvas}/package.json",
+  ],
   { query: "?raw", import: "default", eager: true },
 );
 
@@ -20,8 +23,8 @@ const importsOf = (text: string): readonly string[] =>
     ([, from = ""]) => from,
   );
 
-describe("the clients of map servers", () => {
-  it.each(["client-core", "arcgis-client", "wms-client", "wmts-client"])(
+describe("the packages for any map library", () => {
+  it.each(["client-core", "arcgis-client", "wms-client", "wmts-client", "feature-canvas"])(
     "%s uses no map library",
     (name) => {
       const used = filesOf(name, ".ts").flatMap(importsOf);

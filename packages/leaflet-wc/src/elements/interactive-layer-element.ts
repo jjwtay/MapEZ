@@ -1,6 +1,11 @@
 import type { LatLng, Layer, Point } from "leaflet";
 import { isDrawnNear } from "../internal/drawn-pixels.js";
-import type { HitTestContext, InteractionTimes, NoHit } from "../internal/interactions/types.js";
+import type {
+  HitTestContext,
+  InteractionPosition,
+  InteractionTimes,
+  NoHit,
+} from "../internal/interactions/types.js";
 import { addHits, type HitSource } from "../internal/layer-hits.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseNumber } from "../internal/parsers.js";
@@ -68,6 +73,17 @@ export abstract class InteractiveLayerElement<
    * read has an option for it.
    */
   declare protected readonly drawnWithin?: number | undefined;
+
+  /**
+   * Says whether the layer has something at a place, for an element that knows
+   * it at once. The pointer is a hand there when the element has a listener for
+   * `click`.
+   *
+   * @param layer - The layer.
+   * @param position - The place.
+   * @returns Whether it has, or `undefined` when it cannot tell.
+   */
+  protected isThereAt?(layer: T, position: InteractionPosition): boolean | undefined;
 
   /**
    * What the layer is drawn on, whose place on the page decides what is above
@@ -148,15 +164,16 @@ export abstract class InteractiveLayerElement<
     );
   }
 
-  /** Says whether the layer has drawn something at a place, if the element has the option for it. */
+  /** Says whether the layer has drawn something at a place, if the element can tell. */
   #drawnAt(layer: T): HitSource["isDrawnAt"] {
     const { drawnWithin } = this;
-    return drawnWithin === undefined
-      ? undefined
-      : ({ originalEvent }) => {
-          const element = this.drawnOn(layer);
-          return element ? isDrawnNear(element, originalEvent, drawnWithin) : undefined;
-        };
+    if (drawnWithin === undefined) {
+      return this.isThereAt && ((position) => this.isThereAt?.(layer, position));
+    }
+    return ({ originalEvent }) => {
+      const element = this.drawnOn(layer);
+      return element ? isDrawnNear(element, originalEvent, drawnWithin) : undefined;
+    };
   }
 
   /** Takes part in the events of the map, once something says what is where. */

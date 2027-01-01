@@ -4,7 +4,7 @@ import { ArcGISImageLayer, type ArcGISImageLayerOptions } from "../internal/arcg
 import type { FeaturesAtOptions } from "../internal/feature-info.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseString } from "../internal/parsers.js";
-import { ArcGISLayerElement } from "./arcgis-layer-element.js";
+import { ArcGISServiceLayerElement } from "./arcgis-service-layer-element.js";
 
 /**
  * `<leaflet-arcgis-image-layer>`: an image service of ArcGIS, such as for
@@ -25,7 +25,7 @@ import { ArcGISLayerElement } from "./arcgis-layer-element.js";
  * ></leaflet-arcgis-image-layer>
  * ```
  */
-export class ArcGISImageLayerElement<Hit = PixelValue> extends ArcGISLayerElement<
+export class ArcGISImageLayerElement<Hit = PixelValue> extends ArcGISServiceLayerElement<
   ArcGISImageLayer,
   Hit
 > {

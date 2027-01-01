@@ -1,3 +1,4 @@
+import { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 import { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 import { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import { CanvasLayerElement } from "./elements/canvas-layer-element.js";
@@ -27,6 +28,7 @@ const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: str
   WMSTileLayerElement,
   WMSWorkerLayerElement,
   WMTSWorkerLayerElement,
+  ArcGISFeatureLayerElement,
   ArcGISImageLayerElement,
   ArcGISMapLayerElement,
   CanvasLayerElement,

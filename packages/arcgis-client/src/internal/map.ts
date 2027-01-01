@@ -1,10 +1,4 @@
-import {
-  featureOf,
-  imageAround,
-  type LayerFeature,
-  type MapPoint,
-  metersPerUnit,
-} from "@mapez/client-core";
+import { featureOf, imageAround, type LayerFeature, type MapPoint } from "@mapez/client-core";
 import type {
   ArcGISMapOptions,
   ArcGISService,
@@ -13,7 +7,7 @@ import type {
 } from "../types.js";
 import { ArcGISDrawing, wkidOf } from "./drawing.js";
 import { isRecord } from "./is-record.js";
-import { isShownAt } from "./service.js";
+import { isShownAt, scaleOf } from "./service.js";
 
 /** The ids of layers that are given by id or name. */
 const idsOf = (
@@ -48,16 +42,6 @@ function drawnAt(
   });
   return [...new Set(drawn)];
 }
-
-/** How many inches there are in a meter, as ArcGIS counts them. */
-const INCHES = 39.37;
-
-/** The scale that ArcGIS shows layers by, such as 50000 for 1:50000. */
-const scaleOf = ({
-  crs,
-  resolution,
-  metersPerUnit: length = metersPerUnit(crs),
-}: MapPoint): number => resolution * length * 96 * INCHES;
 
 /** The names that the id of a feature most often has. */
 const ID_NAME = /^(objectid|fid|oid)$/i;

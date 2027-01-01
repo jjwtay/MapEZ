@@ -1,16 +1,8 @@
-import type { TileGrid } from "@mapez/client-core";
-import type { ArcGISService, ArcGISSublayer, LoadOptions } from "../types.js";
+import { metersPerUnit, type TileGrid } from "@mapez/client-core";
+import type { ArcGISService, ArcGISSublayer, LoadOptions, MapScale } from "../types.js";
 import { isRecord } from "./is-record.js";
 import { loadJson, serviceUrl } from "./requests.js";
-
-const numberOf = (value: unknown, otherwise: number): number =>
-  typeof value === "number" ? value : otherwise;
-
-const recordOf = (value: unknown): Readonly<Record<string, unknown>> =>
-  isRecord(value) ? value : {};
-
-const recordsOf = (value: unknown): readonly Readonly<Record<string, unknown>>[] =>
-  Array.isArray(value) ? value.filter(isRecord) : [];
+import { numberOf, recordOf, recordsOf, textOf } from "./values.js";
 
 /** Web mercator has had several numbers. */
 const WEB_MERCATOR = new Set([102100, 102113, 900913]);
@@ -22,6 +14,16 @@ const wkidOf = (system: Readonly<Record<string, unknown>>): number => {
 
 /** How far two scales can be apart and still be the same, since servers round them. */
 const SAME_SCALE = 1.01;
+
+/** How many inches there are in a meter, as ArcGIS counts them. */
+const INCHES = 39.37;
+
+/** The scale that ArcGIS shows layers by, such as 50000 for 1:50000. */
+export const scaleOf = ({
+  crs,
+  resolution,
+  metersPerUnit: length = metersPerUnit(crs),
+}: MapScale): number => resolution * length * 96 * INCHES;
 
 /** Whether something with limits is shown at a scale. */
 export const isShownAt = (
@@ -59,12 +61,6 @@ function tilesOf(service: Readonly<Record<string, unknown>>): TileGrid | undefin
       })),
   };
 }
-
-/** The text of HTML, which some services have links in. */
-const textOf = (html: unknown): string =>
-  typeof html === "string"
-    ? new DOMParser().parseFromString(html, "text/html").body.textContent.trim()
-    : "";
 
 /** Reads the description of a service. */
 function describe(url: string, service: Readonly<Record<string, unknown>>): ArcGISService {

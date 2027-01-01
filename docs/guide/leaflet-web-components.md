@@ -129,6 +129,24 @@ const heights = document.querySelector("leaflet-arcgis-image-layer");
 heights.addEventListener("click", (event) => console.log(event.hit.value));
 ```
 
+A layer of a feature service of ArcGIS is drawn by the browser. So it knows what is under the pointer at once, without a question to the server, and you can choose how it looks:
+
+```html
+<leaflet-arcgis-feature-layer
+  url="https://gis.example/arcgis/rest/services/Roads/FeatureServer/0"
+  where="lanes > 2"
+></leaflet-arcgis-feature-layer>
+```
+
+```ts
+const roads = document.querySelector("leaflet-arcgis-feature-layer");
+
+roads.styleOf = ({ properties }, style) => ({ ...style, width: Number(properties.lanes) });
+roads.addEventListener("pointermove", (event) => showName(event.hit[0].properties.name));
+```
+
+It loads only what the map shows. The [package page](/packages/leaflet-wc#feature-layers-of-arcgis) has all about it.
+
 Other tiles need a `hitTest` to know what is where. It can ask a server too:
 
 ```ts

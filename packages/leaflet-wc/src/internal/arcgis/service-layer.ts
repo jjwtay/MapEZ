@@ -5,21 +5,14 @@ import {
   loadFile,
   loadImage,
   loadService,
-  type LoginReason,
   RefusedError,
   watchLogin,
   wkidOf,
 } from "@mapez/arcgis-client";
-import {
-  type FittingTiles,
-  type MapPoint,
-  metersPerUnit,
-  type RequestParameters,
-} from "@mapez/client-core";
+import { type FittingTiles, type MapPoint, type RequestParameters } from "@mapez/client-core";
 import {
   type Coords,
   type DoneCallback,
-  LatLng,
   type LatLngExpression,
   Layer,
   type LayerEventMap,
@@ -32,9 +25,11 @@ import {
 } from "leaflet";
 import { emptyTile } from "../empty-tile.js";
 import { tileAt } from "../feature-info.js";
-import { boxAt, crsOf, gridAt, gridOf } from "../map-grid.js";
+import { boxAt, crsOf, gridOf } from "../map-grid.js";
 import { makeReadable } from "../readable-tiles.js";
 import { type ErrorEvents, reportError } from "../report-error.js";
+import { crsNameOf, scaleAt } from "./map-scale.js";
+import { Refusals } from "./refusals.js";
 import { type ImageRequest, ViewImage } from "./view-image.js";
 
 export interface ServiceLayerOptions extends LayerOptions {
@@ -60,9 +55,6 @@ export interface ShownPlace<D extends ArcGISDrawing> {
   readonly drawing: D;
   readonly place: MapPoint;
 }
-
-/** The name of the reference system of a map. */
-const crsNameOf = (map: LeafletMap): string => crsOf(map).code ?? "";
 
 /** Puts what a layer draws in an element of our own, and not in its pane. */
 const placeIn = <T extends Layer>(layer: T, container: HTMLElement): T =>
@@ -171,10 +163,8 @@ export abstract class ServiceLayer<
   #service: ArcGISService | undefined;
   #drawing: D | undefined;
   #shown: ServiceTiles | ViewImage | undefined;
-  #refusal: LoginReason | undefined;
   #stopWatching: (() => void) | undefined;
-  /** Is told when the server wants a login. Says whether somebody takes care of it. */
-  onRefused: ((reason: LoginReason) => boolean) | undefined;
+  readonly refusals = new Refusals();
 
   constructor(url: string, options: O) {
     super();
@@ -183,11 +173,6 @@ export abstract class ServiceLayer<
     this.#container.classList.add("leaflet-layer");
     this.#container.style.pointerEvents = "none";
     this.#style();
-  }
-
-  /** Why the layer shows nothing, if that is because it needs a login. */
-  get refusal(): LoginReason | undefined {
-    return this.#refusal;
   }
 
   getContainer(): HTMLElement {
@@ -230,20 +215,12 @@ export abstract class ServiceLayer<
     Object.assign(this.#container.style, { opacity: String(opacity), zIndex: String(zIndex) });
   }
 
-  /** Tells that the server wants a login. Says whether somebody takes care of it. */
-  #tellRefusal(error: unknown): boolean {
-    return error instanceof RefusedError && this.onRefused?.(error.reason) === true;
-  }
-
   /** Has nothing to show any more if the server wants a login, until there is another one. */
   #fail(error: unknown): void {
     if (error instanceof RefusedError) {
       this.#clear();
-      this.#refusal = error.reason;
     }
-    if (!this.#tellRefusal(error)) {
-      reportError(this, error);
-    }
+    this.refusals.fail(this, error);
   }
 
   // What is shown --------------------------------------------------------------
@@ -272,7 +249,7 @@ export abstract class ServiceLayer<
   #clear(): void {
     const shown = this.#shown;
     this.#shown = undefined;
-    this.#refusal = undefined;
+    this.refusals.reason = undefined;
     const layer = shown instanceof ViewImage ? shown.layer : shown;
     layer?.remove();
     if (shown instanceof ViewImage) {
@@ -391,19 +368,8 @@ export abstract class ServiceLayer<
     if (!map || !drawing || zoom === undefined) {
       return undefined;
     }
-    const crs = crsOf(map);
-    const { x, y } = crs.project(map.wrapLatLng(latLng));
-    // In degrees, one to the east is 1, whatever the name of the system.
-    const isInDegrees = Math.abs(crs.project(new LatLng(0, 1)).x - 1) < 0.01;
-    return {
-      drawing,
-      place: {
-        crs: crsNameOf(map),
-        point: [x, y],
-        resolution: gridAt(crs, zoom).resolution,
-        metersPerUnit: isInDegrees ? metersPerUnit("EPSG:4326") : 1,
-      },
-    };
+    const { x, y } = crsOf(map).project(map.wrapLatLng(latLng));
+    return { drawing, place: { ...scaleAt(map, zoom), point: [x, y] } };
   }
 
   /** Waits for an answer, or takes another one when the server wants a login and somebody was told. */
@@ -412,7 +378,10 @@ export abstract class ServiceLayer<
       return await asking;
     } catch (error) {
       // When the login has ended, the whole layer loads again, and tells it if it cannot.
-      if (error instanceof RefusedError && (error.reason === "ended" || this.#tellRefusal(error))) {
+      if (
+        error instanceof RefusedError &&
+        (error.reason === "ended" || this.refusals.tell(error))
+      ) {
         return otherwise;
       }
       throw error;
