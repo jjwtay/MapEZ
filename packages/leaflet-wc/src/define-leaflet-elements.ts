@@ -17,6 +17,7 @@ import { TooltipElement } from "./elements/tooltip-element.js";
 import { VideoOverlayElement } from "./elements/video-overlay-element.js";
 import { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 import { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
+import { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
 
 /** Every element class this package defines; each has its tag name as `elementName`. */
 const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: string })[] = [
@@ -25,6 +26,7 @@ const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: str
   TileLayerElement,
   WMSTileLayerElement,
   WMSWorkerLayerElement,
+  WMTSWorkerLayerElement,
   ArcGISImageLayerElement,
   ArcGISMapLayerElement,
   CanvasLayerElement,
@@ -42,8 +44,9 @@ const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: str
 ];
 
 /**
- * Registers every element in this package under its tag name, such as
- * `<leaflet-map>`. Tags that are already registered are skipped, so calling
+ * Registers the elements in this package under their tag names, such as
+ * `<leaflet-map>`. Only `<leaflet-wmts-tile-layer>` is not among them, which
+ * needs other packages: see `@mapez/leaflet-wc/wmts`. Tags that are already registered are skipped, so calling
  * it more than once is safe.
  *
  * To register them by importing a module instead, import

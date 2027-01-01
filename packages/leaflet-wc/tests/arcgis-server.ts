@@ -122,7 +122,7 @@ export async function mountLayer<E extends LayerWithErrors>(
 ) {
   const tag = elementClass.elementName;
   const root = mount(
-    `<leaflet-map ${view}><leaflet-pane name="p"><${tag} ${attributes}>${inside}</${tag}></leaflet-pane></leaflet-map>`,
+    `<leaflet-map fade-animation="false" ${view}><leaflet-pane name="p"><${tag} ${attributes}>${inside}</${tag}></leaflet-pane></leaflet-map>`,
   );
   const element = root.querySelector("leaflet-map");
   if (!element || !("leaflet" in element)) throw new Error("Expected a map");

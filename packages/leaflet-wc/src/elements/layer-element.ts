@@ -151,7 +151,7 @@ export abstract class LayerElement<
 
   /**
    * The options to pass to Leaflet, with `pane` set to the parent pane's name
-   * when the element is in a {@link PaneElement}.
+   * when the element is in a `<leaflet-pane>`.
    *
    * @typeParam O - The Leaflet options type.
    * @returns The options.

@@ -92,12 +92,14 @@ Register the elements, and load Leaflet's stylesheet:
 
 ```ts
 import "leaflet/dist/leaflet.css";
-import "@mapez/leaflet-wc/define"; // registers every element
+import "@mapez/leaflet-wc/define"; // registers the elements
 
 // or, to choose when:
 import { defineLeafletElements } from "@mapez/leaflet-wc";
 defineLeafletElements();
 ```
+
+Only [`<leaflet-wmts-tile-layer>`](#tiles-of-a-wmts-server) has an import of its own, because it needs other packages.
 
 ## Elements
 
@@ -109,7 +111,9 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-pane>`               | `PaneElement`             | a map pane     | `HTMLElement`             |                                     |
 | `<leaflet-tile-layer>`         | `TileLayerElement`        | `TileLayer`    | `GridLayerElement`        | `url`                               |
 | `<leaflet-wms-tile-layer>`     | `WMSTileLayerElement`     | `WMSTileLayer` | `TileLayerElement`        | `url`                               |
-| `<leaflet-wms-worker-layer>`   | `WMSWorkerLayerElement`   | `GridLayer`    | `GridLayerElement`        | `client`, `layers`                  |
+| `<leaflet-wmts-tile-layer>`    | `WMTSTileLayerElement`    | `TileLayer`    | `TileLayerElement`        | `url`, `layer`                      |
+| `<leaflet-wms-worker-layer>`   | `WMSWorkerLayerElement`   | `GridLayer`    | `WorkerLayerElement`      | `client`, `layers`                  |
+| `<leaflet-wmts-worker-layer>`  | `WMTSWorkerLayerElement`  | `GridLayer`    | `WorkerLayerElement`      | `client`, `layers`                  |
 | `<leaflet-arcgis-map-layer>`   | `ArcGISMapLayerElement`   | `Layer`        | `ArcGISLayerElement`      | `url`                               |
 | `<leaflet-arcgis-image-layer>` | `ArcGISImageLayerElement` | `Layer`        | `ArcGISLayerElement`      | `url`                               |
 | `<leaflet-canvas-layer>`       | `CanvasLayerElement`      | `Layer`        | `InteractiveLayerElement` | `draw`                              |
@@ -125,7 +129,7 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-popup>`              | `PopupElement`            | `Popup`        | `DivOverlayElement`       | a layer element parent, or `latlng` |
 | `<leaflet-tooltip>`            | `TooltipElement`          | `Tooltip`      | `DivOverlayElement`       | a layer element parent, or `latlng` |
 
-`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement` and `DivOverlayElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path` and `DivOverlay`. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of both ArcGIS layers. An element without what it needs adds nothing until it gets it.
+`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement` and `DivOverlayElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path` and `DivOverlay`. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of both ArcGIS layers, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
 
 ## Maps and panes
 
@@ -169,7 +173,8 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | map                  | `center`, `zoom` (no animation), `min-zoom`, `max-zoom`, `max-bounds`, interaction handlers (`dragging`, `scroll-wheel-zoom`, …), `zoom-control`, `attribution-control`, and options Leaflet reads on use (`zoom-snap`, `zoom-delta`, `inertia`, …) |
 | grid and tile layers | `url`, `opacity`, `z-index`, `hitTest`                                                                                                                                                                                                              |
 | WMS tile layer       | WMS parameters (`layers`, `styles`, `format`, `transparent`, `version`, …), `params`, and `info-format`, `query-layers`, `feature-count`, `readInfo`                                                                                                |
-| WMS worker layer     | `layers`, `styles`, `info-format`, `query-layers`, `feature-count`                                                                                                                                                                                  |
+| WMTS tile layer      | `layer-style`, `format`, `dimensions`, and `info-format`, `wms-url`, `query-layers`, `feature-count`, `readInfo`                                                                                                                                    |
+| worker layers        | `layers`, `styles`, `info-format`, `query-layers`, `feature-count`                                                                                                                                                                                  |
 | ArcGIS map layer     | `layers`, `format`, `transparent`, `params`, `opacity`, `z-index`, `query-layers`, `tolerance`, `hitTest`                                                                                                                                           |
 | ArcGIS image layer   | `raster-function`, `bands`, `format`, `params`, `opacity`, `z-index`, `query-raster-function`, `hitTest`                                                                                                                                            |
 | canvas layer         | `draw`, `hitTest`                                                                                                                                                                                                                                   |
@@ -240,7 +245,7 @@ For TypeScript, import the types of the tags once, anywhere in your project. The
 import "@mapez/leaflet-wc/react";
 ```
 
-They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a WMS layer or an ArcGIS map layer is a list of `LayerFeature`, and that of an ArcGIS image layer is a `PixelValue`. That of another tile layer or a canvas layer is `unknown`, unless the handler says what it is, as in `onclick={(event: LayerHitEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
+They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a WMS, WMTS or ArcGIS map layer is a list of `LayerFeature`, and that of an ArcGIS image layer is a `PixelValue`. That of another tile layer or a canvas layer is `unknown`, unless the handler says what it is, as in `onclick={(event: LayerHitEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
 
 ```tsx
 import type { MarkerElement } from "@mapez/leaflet-wc";
@@ -305,12 +310,37 @@ document.querySelector("leaflet-pane").append(layer);
 ```
 
 - **Updates:** when the worker says that images are outdated, the tiles in that area are drawn again. They show the old image until then.
+- **Errors:** a tile that cannot be drawn is the event `tileerror` of the element's Leaflet layer, as for other tiles.
 - **Sharing:** several elements can have the same client. Removing an element does not close the worker.
 - **Clicks:** with a listener, the element asks the worker what is there, see [Clicks on WMS layers](#clicks-on-wms-layers). To ask in another format, `layer.mapAt(latlng)` has the options of `client.getFeatureInfo` but for `infoFormat`.
 
+### With WMTS
+
+`<leaflet-wmts-worker-layer>` does the same with [`@map-worker/wmts`](https://github.com/jjwtay/map-worker/tree/main/packages/wmts), version 0.20 or later. That one draws whole tiles of a grid, which it can keep and draw ahead of time:
+
+```ts
+import { wmts } from "@map-worker/wmts";
+
+const client = await worker.addProtocol(wmts());
+await client.addLayers(reports);
+
+const layer = document.createElement("leaflet-wmts-worker-layer");
+layer.layers = "reports";
+layer.client = client;
+```
+
+For a map in web mercator, that is all. If you gave `addLayers` other `grids`, set the one to show as the property `grid`. The element finds the levels that fit to the zooms of the map, and the size of the tiles:
+
+```ts
+await client.addLayers(reports, { grids: [dutchGrid] });
+layer.grid = dutchGrid;
+```
+
+If the grid does not fit to the map, the error is in the console, and says what does. The attribute `grid` has just the name of one, which is enough when the first level of the grid is zoom 0 of the map. Set `tile-size` too, if it is not 256. In web mercator, larger tiles are right with `tile-size` alone.
+
 ## Clicks on tile layers
 
-Tiles are images, so Leaflet does not know what is on them. Often a server does. [WMS layers](#clicks-on-wms-layers) and ArcGIS layers, for [maps](#map-services-of-arcgis) and [images](#image-services-of-arcgis), ask theirs by themselves. Give any other tile layer a `hitTest` that asks it, and listen to the element as to any other:
+Tiles are images, so Leaflet does not know what is on them. Often a server does. [WMS layers](#clicks-on-wms-layers), [WMTS layers](#clicks-on-wmts-layers) and ArcGIS layers, for [maps](#map-services-of-arcgis) and [images](#image-services-of-arcgis), ask theirs by themselves. Give any other tile layer a `hitTest` that asks it, and listen to the element as to any other:
 
 ```js
 const layer = document.querySelector("#parcels");
@@ -349,7 +379,7 @@ With many layers on a map, most clicks are on nothing for most of them. `drawn-w
 
 Where the layer is transparent, there is no request, and the layers below do not wait. Where it has something, the pointer is a hand, if the element has a listener for `click`. That needs no answer of a server either.
 
-It works for all tile layers, those of WMS and of a worker, and both [ArcGIS layers](#map-services-of-arcgis), with the server or with a `hitTest` of your own. By default, a layer is asked everywhere.
+It works for all tile layers, those of WMS, of WMTS and of a worker, and both [ArcGIS layers](#map-services-of-arcgis), with the server or with a `hitTest` of your own. By default, a layer is asked everywhere.
 
 - **The images need to be transparent** where there is nothing, such as PNG with `transparent` for a WMS. A JPEG has something everywhere.
 - **Areas without a fill are empty inside,** as they are on the screen. A click in the middle of one is no hit then, also when the server has it. Leave `drawn-within` out for such layers.
@@ -372,7 +402,7 @@ layer.addEventListener("click", (event) => {
 });
 ```
 
-The `hit` is a list of features. When there are none, the click goes on to the layers below, as it does for [all tile layers](#clicks-on-tile-layers). Each feature has the same form for every server, and for `<leaflet-wms-worker-layer>` too:
+The `hit` is a list of features. When there are none, the click goes on to the layers below, as it does for [all tile layers](#clicks-on-tile-layers). Each feature has the same form for every server, and for the [layers of a worker](#layers-drawn-in-a-web-worker) too:
 
 | Property     | What it is                                                                                                         |
 | ------------ | ------------------------------------------------------------------------------------------------------------------ |
@@ -435,6 +465,80 @@ layer.hitTest = async (point, context) => {
 `featuresAt(latlng)` works without a click too, such as in a listener of the map.
 
 With a listener for other events too, such as `pointerover`, look at `context.type` first. Your `hitTest` is then called each time the pointer moves, and would send a request each time.
+
+## Tiles of a WMTS server
+
+`<leaflet-wmts-tile-layer>` shows a layer of a Web Map Tile Service. It needs three packages, which are only for this element:
+
+```sh
+npm install @wmts-ts/parser @wmts-ts/request @xmlez/adapter-domparser
+```
+
+```js
+import "@mapez/leaflet-wc/define";
+import "@mapez/leaflet-wc/define-wmts"; // or defineWMTSElement() of "@mapez/leaflet-wc/wmts"
+```
+
+Say where the server is, and which layer. The element reads the rest from the description that each WMTS has of itself: the addresses of the tiles, their zooms, the format and the area:
+
+```html
+<leaflet-wmts-tile-layer
+  url="https://wmts.geo.admin.ch/EPSG/3857/1.0.0/WMTSCapabilities.xml"
+  layer="ch.swisstopo.pixelkarte-farbe"
+  attribution="© swisstopo"
+></leaflet-wmts-tile-layer>
+```
+
+| Attribute     | Default                      |                                                                                                                 |
+| ------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `url`         |                              | The address of the server, or that of its description, which often ends in `WMTSCapabilities.xml`               |
+| `layer`       |                              | The name of the layer, which is its `ows:Identifier` in the description                                         |
+| `layer-style` | That of the server           | The name of the style                                                                                           |
+| `format`      | The first one of images      | The format, such as `image/png`                                                                                 |
+| `dimensions`  | Those of the server          | Values such as a time, as a JSON object: `{"Time": "2026-01-01"}`                                               |
+| `matrix-set`  | The one that fits to the map | The name of the grid of the tiles                                                                               |
+| `params`      |                              | Other parameters of all requests, such as a key, as a JSON object. They are also in the addresses of the images |
+
+The options of other tile layers work too, such as `opacity`, `min-zoom`, `max-native-zoom`, `bounds` and `detect-retina`. `tile-size`, `subdomains`, `tms`, `zoom-offset` and `zoom-reverse` do nothing, since the description has all of that.
+
+- **The server has to allow other origins to read its description,** which images do not need. If it does not, put a copy of the description on your own server, and take its address as `url`.
+- **The description is loaded once** for all layers of a server that are on the page. Some have several megabytes, and the page stands still for a moment while it is read: about half a second for the 6 MB of NASA.
+- **Each layer has the zooms that the server says.** Above the last one, its tiles are scaled. Below the first one, there is nothing. They do not limit the zoom of the map.
+- **Errors,** such as a layer that the server does not have, are in the console. To have them yourself, listen to `error` of the element's Leaflet layer, as in `layer.leaflet.on("error", ({ error }) => …)`.
+
+### Maps in other reference systems
+
+The tiles have to be in the reference system of the map, and at its zooms. Most servers have web mercator, which is that of a map unless you say another. For a national or polar grid, make a CRS from it with [`@mapez/leaflet-proj4`](https://jjwtay.github.io/MapEZ/packages/leaflet-proj4). If the zooms do not fit, the error says which `resolutions` and `origin` to take:
+
+```js
+import { createProj4CRS } from "@mapez/leaflet-proj4";
+
+document.querySelector("leaflet-map").crs = createProj4CRS("EPSG:3413", {
+  definition: "+proj=stere +lat_0=90 +lat_ts=70 +lon_0=-45 +datum=WGS84 +units=m +no_defs",
+  bounds: [
+    [-4194304, -4194304],
+    [4194304, 4194304],
+  ],
+  resolutions: [8192, 4096, 2048, 1024, 512, 256],
+  origin: [-4194304, 4194304],
+});
+```
+
+### Clicks on WMTS layers
+
+With a listener for `click` or `contextmenu`, the element asks the server what is there, with GetFeatureInfo. The `hit` is a list of features, in the same form as for [WMS layers](#clicks-on-wms-layers), and without any the click goes on to the layers below. `info-format`, `readInfo`, `featuresAt` and [`drawn-within`](#ask-only-where-something-is-drawn) work as there too. By default, the element asks for JSON if the server has it.
+
+Many WMTS servers only have images, so their layers let clicks go on. Some of them have a WMS with the same layers, which can answer instead. Give its address as `wms-url`:
+
+```html
+<leaflet-wmts-tile-layer
+  url="https://wmts.geo.admin.ch/EPSG/3857/1.0.0/WMTSCapabilities.xml"
+  layer="ch.bafu.schutzgebiete-paerke_nationaler_bedeutung"
+  wms-url="https://wms.geo.admin.ch/"
+></leaflet-wmts-tile-layer>
+```
+
+It asks for the same name as `layer`, unless `query-layers` has others, and for `feature-count` features at most, by default 10.
 
 ## Map services of ArcGIS
 

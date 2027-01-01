@@ -1,5 +1,6 @@
 import { Point } from "leaflet";
 import { isRecord } from "../is-record.js";
+import type { TileLevel } from "../map-grid.js";
 import { ServerError, withLogin } from "../logins/request.js";
 
 /** The parameters of a request. */
@@ -17,13 +18,17 @@ export interface Sublayer {
   readonly maxScale: number;
 }
 
+/** Ready-made tiles at one scale. */
+export interface ServiceLevel extends TileLevel {
+  /** The number that the service has for it. */
+  readonly level: number;
+}
+
 /** The ready-made tiles of a service. */
 export interface TileScheme {
   readonly wkid: number;
-  readonly origin: Point;
-  readonly size: Point;
   /** The levels that there are tiles of. */
-  readonly levels: readonly { readonly level: number; readonly resolution: number }[];
+  readonly levels: readonly ServiceLevel[];
 }
 
 /** What a service says about itself. */
@@ -184,13 +189,13 @@ function tilesOf(service: Readonly<Record<string, unknown>>): TileScheme | undef
   };
   return {
     wkid: wkidOf(recordOf(info["spatialReference"])),
-    origin: new Point(numberOf(origin["x"], Number.NaN), numberOf(origin["y"], Number.NaN)),
-    size: new Point(numberOf(info["cols"], 256), numberOf(info["rows"], 256)),
     levels: recordsOf(info["lods"])
       .filter(({ scale }) => isShownAt(limits, numberOf(scale, 0)))
       .map(({ level, resolution }) => ({
         level: numberOf(level, 0),
         resolution: numberOf(resolution, 0),
+        corner: [numberOf(origin["x"], Number.NaN), numberOf(origin["y"], Number.NaN)],
+        tileSize: [numberOf(info["cols"], 256), numberOf(info["rows"], 256)],
       })),
   };
 }
