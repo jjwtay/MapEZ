@@ -5,6 +5,8 @@
  * @module @mapez/leaflet-wc
  */
 export { defineLeafletElements } from "./define-leaflet-elements.js";
+export { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
+export { ArcGISLayerElement } from "./elements/arcgis-layer-element.js";
 export { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 export { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 export { CircleElement } from "./elements/circle-element.js";
@@ -12,6 +14,7 @@ export { CircleMarkerElement } from "./elements/circle-marker-element.js";
 export { DivOverlayElement } from "./elements/div-overlay-element.js";
 export { GridLayerElement } from "./elements/grid-layer-element.js";
 export { ImageOverlayElement } from "./elements/image-overlay-element.js";
+export type { PixelValue } from "./internal/arcgis/image-layer.js";
 export type { FeaturesAtOptions, LayerFeature, ReadInfo } from "./internal/feature-info.js";
 export { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 export { LayerElement } from "./elements/layer-element.js";

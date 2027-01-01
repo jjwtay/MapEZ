@@ -1,28 +1,34 @@
 // @vitest-environment jsdom
-import type { LeafletMap } from "leaflet";
-import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   ArcGISMapLayerElement,
   InteractiveLayerElement,
   type LayerFeature,
   PopupElement,
 } from "../src/index.js";
-import { interactionsOf } from "../src/interactions.js";
+import {
+  PIXEL,
+  TILE_INFO,
+  answers,
+  asked,
+  asks,
+  bitmaps,
+  drawImage,
+  drawnAt,
+  last,
+  levels,
+  log,
+  mountLayer,
+  numbers,
+  png,
+  size,
+  tilesIn,
+  useArcGIS,
+  wait,
+} from "./arcgis-server.js";
 import { mount, query } from "./helpers.js";
 
-/** The size of a pixel at zoom 3, in meters. */
-const PIXEL = 20037508.342789244 / 1024;
 const SERVICE = "https://gis.example/rest/services/Roads/MapServer";
-
-interface Ask {
-  readonly url: URL;
-  readonly path: string;
-  readonly signal: AbortSignal | null | undefined;
-  readonly parameters: Record<string, string>;
-}
-
-/** What the server answers, by the end of the path. */
-type Answers = Record<string, (ask: Ask) => unknown>;
 
 const sublayer = (id: number, name: string, more: object = {}) => ({
   id,
@@ -51,115 +57,16 @@ const DYNAMIC = {
   ],
 };
 
-/** Levels of 256 pixels, of which the first is that of a zoom. */
-const levels = (count: number, zoom = 0) =>
-  Array.from({ length: count }, (_, level) => ({
-    level,
-    resolution: 156543.03392800014 / 2 ** (level + zoom),
-    scale: 591657527.591555 / 2 ** (level + zoom),
-  }));
+const CACHED = { ...DYNAMIC, singleFusedMapCache: true, tileInfo: TILE_INFO };
 
-const CACHED = {
-  ...DYNAMIC,
-  singleFusedMapCache: true,
-  tileInfo: {
-    rows: 256,
-    cols: 256,
-    origin: { x: -20037508.342787, y: 20037508.342787 },
-    spatialReference: { wkid: 102100, latestWkid: 3857 },
-    lods: levels(20),
-  },
-};
+useArcGIS({ MapServer: () => DYNAMIC, export: png, identify: () => ({ results: [] }) });
 
-const asks: Ask[] = [];
-let answers: Answers = {};
-let log: string[] = [];
-let size = { x: 200, y: 100 };
-const bitmaps: { readonly close: ReturnType<typeof vi.fn> }[] = [];
-const drawImage = vi.fn<(image: unknown, ...at: number[]) => void>();
-
-const png = (): Response =>
-  new Response(new Blob(["png"], { type: "image/png" }), {
-    headers: { "content-type": "image/png" },
-  });
-
-beforeEach(() => {
-  asks.length = 0;
-  bitmaps.length = 0;
-  log = [];
-  size = { x: 200, y: 100 };
-  answers = { MapServer: () => DYNAMIC, export: png, identify: () => ({ results: [] }) };
-  drawImage.mockReset();
-  // jsdom gives a map no size, and has neither images nor a canvas.
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => size.x);
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => size.y);
-  const context = { clearRect() {}, save() {}, restore() {}, setTransform() {}, drawImage };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
-  vi.stubGlobal("devicePixelRatio", 1);
-  vi.stubGlobal("createImageBitmap", async () => {
-    const bitmap = { close: vi.fn<() => void>() };
-    bitmaps.push(bitmap);
-    return bitmap;
-  });
-  vi.stubGlobal("fetch", async (address: string, { signal }: RequestInit = {}) => {
-    const url = new URL(address);
-    const path = url.pathname.split("/").at(-1) ?? "";
-    const ask = { url, path, signal, parameters: Object.fromEntries(url.searchParams) };
-    asks.push(ask);
-    const stopped = new Promise((_, reject) => {
-      signal?.addEventListener("abort", () => reject(signal.reason));
-    });
-    const answer = await Promise.race([answers[path]?.(ask), stopped]);
-    return answer instanceof Response ? answer : Response.json(answer);
-  });
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  document.body.innerHTML = "";
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
-const wait = (ms = 50) => vi.advanceTimersByTimeAsync(ms);
-const asked = (path: string) => asks.filter((ask) => ask.path === path);
-const last = (path: string): Record<string, string> => {
-  const ask = asked(path).at(-1);
-  if (!ask) throw new Error(`Expected a request for ${path}`);
-  return ask.parameters;
-};
-const numbers = (text = "") => text.split(",").map(Number);
-/** What is drawn: the left, top, width and height of each image since the last clear. */
-const drawnAt = () => drawImage.mock.calls.map(([, ...at]) => at.map((value) => Math.round(value)));
-
-async function setup(attributes = "", { map: view = `center="0, 0" zoom="3"`, inside = "" } = {}) {
-  const root = mount(
-    `<leaflet-map ${view}><leaflet-pane name="p">
-      <leaflet-arcgis-map-layer url="${SERVICE}" ${attributes}>${inside}</leaflet-arcgis-map-layer>
-    </leaflet-pane></leaflet-map>`,
+const setup = (attributes = "", options = {}) =>
+  mountLayer<ArcGISMapLayerElement>(
+    ArcGISMapLayerElement,
+    `url="${SERVICE}" ${attributes}`,
+    options,
   );
-  const element = root.querySelector("leaflet-map");
-  if (!element || !("leaflet" in element)) throw new Error("Expected a map");
-  const map = element.leaflet as LeafletMap;
-  const layer = query(root, "leaflet-arcgis-map-layer", ArcGISMapLayerElement);
-  const errors: string[] = [];
-  layer.leaflet?.on("error", ({ error }) => errors.push(String(error)));
-  interactionsOf(map, { onError: (error) => errors.push(String(error)) });
-  map.on("click", () => log.push("map"));
-  await wait();
-  return {
-    map,
-    layer,
-    errors,
-    pane: map.getPane("p") as HTMLElement,
-    async click(clientX = 50, clientY = 40) {
-      const at = { bubbles: true, cancelable: true, composed: true, detail: 1, clientX, clientY };
-      map.getContainer().dispatchEvent(new MouseEvent("click", at));
-      await wait();
-    },
-  };
-}
 
 /** Collects the hits of a layer. */
 function hitsOf(layer: ArcGISMapLayerElement): (readonly LayerFeature[])[] {
@@ -278,7 +185,7 @@ describe("<leaflet-arcgis-map-layer>", () => {
   });
 
   it("asks once for the whole world, however often it is on the map, and not beyond the poles", async () => {
-    size = { x: 1000, y: 400 };
+    Object.assign(size, { x: 1000, y: 400 });
     await setup("", { map: `center="0, 0" zoom="0"` });
     const whole = asked("export").filter(({ parameters }) => parameters["size"] === "256,256");
     expect(whole).toHaveLength(1);
@@ -428,16 +335,12 @@ describe("the sublayers of an ArcGIS map layer", () => {
   });
 });
 
-/** The tiles in a pane, without the address of the service. */
-const sources = (pane: HTMLElement) =>
-  [...pane.querySelectorAll("img")].map(({ src }) => src.slice(SERVICE.length));
-
 describe("an ArcGIS map layer with ready-made tiles", () => {
   it("shows the tiles of the service", async () => {
     answers["MapServer"] = () => CACHED;
     const { pane, map, layer } = await setup(`opacity="0.5"`);
     expect(asked("export")).toEqual([]);
-    expect(new Set(sources(pane))).toEqual(
+    expect(new Set(tilesIn(pane))).toEqual(
       new Set(["/tile/3/3/3", "/tile/3/3/4", "/tile/3/4/3", "/tile/3/4/4"]),
     );
     expect(map.attributionControl?.getContainer()?.textContent).toContain("X & Co");
@@ -447,7 +350,7 @@ describe("an ArcGIS map layer with ready-made tiles", () => {
     expect(pane.querySelector("img")).toBe(tile);
     layer.url = `${SERVICE}?token=a b`;
     await wait();
-    expect(sources(pane)[0]).toMatch(/^\/tile\/3\/\d\/\d\?token=a(\+|%20)b$/);
+    expect(tilesIn(pane)[0]).toMatch(/^\/tile\/3\/\d\/\d\?token=a(\+|%20)b$/);
   });
 
   it("finds the level of each zoom, and scales the last one that there is", async () => {
@@ -458,13 +361,13 @@ describe("an ArcGIS map layer with ready-made tiles", () => {
       maxScale: 591657527.591555 / 2 ** 4,
     });
     const { pane, map } = await setup();
-    expect(sources(pane)).toContain("/tile/1/3/3");
+    expect(tilesIn(pane)).toContain("/tile/1/3/3");
     map.setZoom(6, { animate: false });
     await wait(1000);
-    expect(sources(pane).every((source) => source.startsWith("/tile/2/"))).toBe(true);
+    expect(tilesIn(pane).every((source) => source.startsWith("/tile/2/"))).toBe(true);
     map.setZoom(1, { animate: false });
     await wait(1000);
-    expect(sources(pane)).toEqual([]);
+    expect(tilesIn(pane)).toEqual([]);
   });
 
   it("knows the older numbers of web mercator", async () => {
@@ -473,13 +376,13 @@ describe("an ArcGIS map layer with ready-made tiles", () => {
       tileInfo: { ...CACHED.tileInfo, spatialReference: { wkid: 102100 } },
     });
     const { pane } = await setup();
-    expect(sources(pane)).toHaveLength(4);
+    expect(tilesIn(pane)).toHaveLength(4);
   });
 
   it("asks for images when there are tiles only for each sublayer on its own", async () => {
     answers["MapServer"] = () => ({ ...CACHED, singleFusedMapCache: false });
     const { pane } = await setup();
-    expect(sources(pane)).toEqual([]);
+    expect(tilesIn(pane)).toEqual([]);
     expect(asked("export")).toHaveLength(1);
   });
 
@@ -491,7 +394,7 @@ describe("an ArcGIS map layer with ready-made tiles", () => {
   ])("asks for images when the tiles have %s", async (_, info) => {
     answers["MapServer"] = () => ({ ...CACHED, tileInfo: { ...CACHED.tileInfo, ...info } });
     const { pane } = await setup();
-    expect(sources(pane)).toEqual([]);
+    expect(tilesIn(pane)).toEqual([]);
     expect(asked("export")).toHaveLength(1);
   });
 
@@ -500,14 +403,14 @@ describe("an ArcGIS map layer with ready-made tiles", () => {
     const { layer, pane } = await setup();
     layer.layers = "5";
     await wait();
-    expect(sources(pane)).toEqual([]);
+    expect(tilesIn(pane)).toEqual([]);
     expect(last("export")["layers"]).toBe("show:5");
     layer.layers = undefined;
     await wait();
-    expect(sources(pane)).toHaveLength(4);
+    expect(tilesIn(pane)).toHaveLength(4);
     layer.params = { time: "2024" };
     await wait();
-    expect(sources(pane)).toEqual([]);
+    expect(tilesIn(pane)).toEqual([]);
     expect(asked("export")).toHaveLength(2);
   });
 

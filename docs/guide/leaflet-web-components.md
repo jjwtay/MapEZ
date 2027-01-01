@@ -109,6 +109,14 @@ The layer of a map service of ArcGIS does the same. It shows the tiles of the se
 
 The [package page](/packages/leaflet-wc#map-services-of-arcgis) tells how to choose the layers that are shown and asked.
 
+An image service of ArcGIS, such as for heights, gives the value of the pixel:
+
+```ts
+const heights = document.querySelector("leaflet-arcgis-image-layer");
+
+heights.addEventListener("click", (event) => console.log(event.hit.value));
+```
+
 Other tiles need a `hitTest` to know what is where. It can ask a server too:
 
 ```ts

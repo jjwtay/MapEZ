@@ -167,7 +167,7 @@ export class WMSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLaye
     latLng: LatLngExpression,
     { signal }: FeaturesAtOptions = {},
   ): Promise<readonly LayerFeature[]> {
-    return this.askFeatures(latLng, signal) ?? [];
+    return this.askServer(latLng, signal) ?? [];
   }
 
   /**
@@ -177,7 +177,7 @@ export class WMSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLaye
    * @param signal - Tells when the answer is not needed any more.
    * @returns The features, or `undefined` when the layer shows nothing there.
    */
-  protected override askFeatures(
+  protected override askServer(
     latLng: LatLngExpression,
     signal?: AbortSignal,
   ): Promise<readonly LayerFeature[]> | undefined {
