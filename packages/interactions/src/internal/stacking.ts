@@ -1,3 +1,5 @@
+import type { DrawnOnPage } from "../types.js";
+
 /** An element, and those around it up to the map's container, from the outside in. */
 type Path = readonly Element[];
 
@@ -26,20 +28,23 @@ function compare(a: Path, b: Path): number {
 }
 
 /**
- * Sorts what is in a map from top to bottom, as the page shows it.
+ * Sorts what is in a map from top to bottom, as the page shows it: by the z-index, and then by the
+ * order on the page. It is for the `fromTop` of a {@link MapAdapter}.
  *
+ * @typeParam T - What is sorted.
  * @param items - What to sort.
- * @param elementOf - Gives the element of an item.
+ * @param placeOf - Gives the element of an item.
  * @param root - The map's container.
  * @returns The items whose element is in the container.
  */
 export function fromTop<T>(
-  items: Iterable<T>,
-  elementOf: (item: T) => Element | null | undefined,
+  items: readonly T[],
+  placeOf: (item: T) => DrawnOnPage,
   root: Element,
 ): T[] {
-  const found = [...items].flatMap((item) => {
-    const element = elementOf(item);
+  const found = items.flatMap((item) => {
+    const { element: given } = placeOf(item);
+    const element = typeof given === "function" ? given() : given;
     return element && root.contains(element) ? [{ item, path: pathOf(element, root) }] : [];
   });
   found.sort((a, b) => compare(a.path, b.path));

@@ -1,3 +1,4 @@
+import type { InteractionTimes, InteractionType } from "@mapez/interactions";
 import type { LatLng, Layer, LeafletMap, Point } from "leaflet";
 import { interactionsOf } from "./interactions/interactions-of.js";
 import type {
@@ -5,8 +6,6 @@ import type {
   InteractionEvent,
   InteractionHandlers,
   InteractionPosition,
-  InteractionTimes,
-  InteractionType,
 } from "./interactions/types.js";
 
 const TYPES: readonly InteractionType[] = [

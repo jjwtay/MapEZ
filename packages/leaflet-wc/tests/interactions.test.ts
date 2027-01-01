@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { LatLng, Map as LeafletMap } from "leaflet";
+import { type LatLng, Map as LeafletMap } from "leaflet";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   type InteractionEvent,
@@ -268,6 +268,34 @@ describe("the order of the layers", () => {
     expect(log).toEqual(["map click"]);
   });
 
+  it("leaves no listener on the map, and does nothing while the map has no view", () => {
+    const { map } = setup();
+    const listeners = { on: vi.spyOn(map, "on"), off: vi.spyOn(map, "off") };
+    layer(map, "one", "low", "a").remove();
+    expect(listeners.on.mock.calls).toHaveLength(1);
+    expect(listeners.off.mock.calls).toEqual(listeners.on.mock.calls);
+
+    const container = document.createElement("div");
+    document.body.append(container);
+    const bare = new LeafletMap(container);
+    const onError = vi.fn<(error: unknown) => void>();
+    interactionsOf(bare, { onError }).add({
+      element: () => container.querySelector(".leaflet-overlay-pane"),
+      hitTest: () => log.push("asked"),
+      on: { click: () => log.push("bare click") },
+    });
+    const failed = vi.fn<(event: Event) => void>();
+    addEventListener("error", failed);
+    click(container);
+    removeEventListener("error", failed);
+    expect(failed).not.toHaveBeenCalled();
+    expect(log).toEqual([]);
+    bare.setView([0, 0], 3);
+    click(container);
+    expect(log).toEqual(["asked", "bare click"]);
+    bare.remove();
+  });
+
   it("asks only the layers that take the event", () => {
     const { map, ground } = setup();
     layer(map, "high", "high", "a", { types: ["dblclick"] });
@@ -534,6 +562,26 @@ describe("with Leaflet's own layers", () => {
     layer(map, "low", "low", "a");
     click(icon);
     expect(got()).toEqual(["low click"]);
+  });
+
+  it("counts what it does not know, such as a shape of a plugin, as something that listens", () => {
+    const { map } = setup();
+    const shape = document.createElement("div");
+    shape.className = "leaflet-interactive";
+    map.getPane("mid")?.append(shape);
+    layer(map, "low", "low", "a");
+    click(shape);
+    expect(got()).toEqual(["map click"]);
+  });
+
+  it("does not take the map itself for a shape, over one on Leaflet's own canvas", () => {
+    const { map, ground } = setup();
+    ground.classList.add("leaflet-interactive");
+    layer(map, "low", "low", "a");
+    click(ground);
+    // As `element.click()` makes it.
+    click(ground, { detail: 0 });
+    expect(got()).toEqual(["low click", "low click"]);
   });
 
   it("leaves a click from the keyboard to the marker, since it has no position", () => {
@@ -1038,6 +1086,18 @@ describe("presses and drags", () => {
     layer(map, "low", "low", "a");
     drag(ground, 10);
     expect(got()).toEqual(["map pointerdown", "low click"]);
+  });
+
+  it("takes the end of a box for no click", () => {
+    const { map, ground } = setup();
+    layer(map, "low", "low", "a");
+    if (!map.boxZoom) throw new Error("Expected a box zoom");
+    const moved = vi.spyOn(map.boxZoom, "moved").mockReturnValue(true);
+    click(ground);
+    expect(got()).toEqual([]);
+    moved.mockReturnValue(false);
+    click(ground);
+    expect(got()).toEqual(["low click"]);
   });
 
   it("ends a press that the browser cancels, and can pass one on", () => {

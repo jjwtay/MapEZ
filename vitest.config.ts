@@ -12,6 +12,7 @@ export default defineConfig({
       "@mapez/client-core": source("client-core/src/index.ts"),
       "@mapez/feature-canvas": source("feature-canvas/src/index.ts"),
       "@mapez/geometry": source("geometry/src/index.ts"),
+      "@mapez/interactions": source("interactions/src/index.ts"),
       "@mapez/mapi-cesium-worker": source("mapi-cesium-worker/src/index.ts"),
       "@mapez/mapi": source("mapi/src/index.ts"),
       "@mapez/wms-client/gml": source("wms-client/src/gml.ts"),

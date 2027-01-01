@@ -104,6 +104,7 @@ export default defineConfig({
           { text: "@mapez/arcgis-client", link: "/packages/arcgis-client" },
           { text: "@mapez/client-core", link: "/packages/client-core" },
           { text: "@mapez/feature-canvas", link: "/packages/feature-canvas" },
+          { text: "@mapez/interactions", link: "/packages/interactions" },
         ],
       },
       { text: "API", link: "/api/", items: typedocSidebar },

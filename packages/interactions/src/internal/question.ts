@@ -1,31 +1,34 @@
 import type { Hit, Layer } from "./layer.js";
-import type { HitTestContext, InteractionPosition } from "./types.js";
+import type { EventPosition } from "../types.js";
 
 /** What a {@link Question} needs of the registry. */
 export interface QuestionHost {
   readonly yieldAfter: number;
   readonly giveUpAfter: number;
   readonly onError: (error: unknown) => void;
-  /** Called once, when the event has gone to a layer that keeps it, or is free for Leaflet. */
+  /** Called once, when the event has gone to a layer that keeps it, or is free for the library. */
   readonly onDecided: (isTaken: boolean) => void;
   /** Called once, when no layer is waited for any more. That can be later, but not before. */
   readonly onEnd: () => void;
 }
 
 /** A layer that was asked. */
-interface Candidate {
-  readonly layer: Layer;
+interface Candidate<At extends EventPosition> {
+  readonly layer: Layer<At>;
   readonly controller: AbortController;
   readonly timers: Set<ReturnType<typeof setTimeout>>;
   isWaiting: boolean;
   /** Whether it has lost its priority. */
   hasYielded: boolean;
-  hit: Hit | undefined;
+  hit: Hit<At> | undefined;
 }
 
 /** Whether nothing below can have the event before this layer has answered. */
-const isHolding = ({ layer, isWaiting, hasYielded }: Candidate): boolean =>
-  isWaiting && !hasYielded && !layer.passesOn;
+const isHolding = <At extends EventPosition>({
+  layer,
+  isWaiting,
+  hasYielded,
+}: Candidate<At>): boolean => isWaiting && !hasYielded && !layer.passesOn;
 
 /** The longest time that a timer can have. A longer one would be over at once. */
 const MAX_TIME = 2 ** 31 - 1;
@@ -36,16 +39,16 @@ const MAX_TIME = 2 ** 31 - 1;
  * it have answered or taken too long.
  *
  * A layer that lets every event go on holds back none. It is told when it answers, also when the
- * event has gone to a layer below or to Leaflet before that.
+ * event has gone to a layer below or to the library before that.
  */
-export class Question {
+export class Question<At extends EventPosition> {
   readonly #type: "click" | "contextmenu";
-  readonly #at: InteractionPosition;
+  readonly #at: At;
   /** The layers that were not asked yet, from top to bottom. */
-  readonly #rest: Layer[];
+  readonly #rest: Layer<At>[];
   readonly #isWantedBelow: boolean;
   readonly #host: QuestionHost;
-  #asked: Candidate[] = [];
+  #asked: Candidate<At>[] = [];
   /** Whether the event has gone to where it goes. Only layers that let it go on can still get it. */
   #isDecided = false;
   #isOver = false;
@@ -56,13 +59,13 @@ export class Question {
    * @param type - The event.
    * @param at - Where it is.
    * @param layers - The layers to ask, from top to bottom.
-   * @param isWantedBelow - Whether a layer of Leaflet below them wants the event, such as a marker.
+   * @param isWantedBelow - Whether something of the library below them wants the event, such as a marker.
    * @param host - The options, and what to tell.
    */
   constructor(
     type: "click" | "contextmenu",
-    at: InteractionPosition,
-    layers: readonly Layer[],
+    at: At,
+    layers: readonly Layer<At>[],
     isWantedBelow: boolean,
     host: QuestionHost,
   ) {
@@ -94,7 +97,7 @@ export class Question {
   }
 
   /** Goes on without a layer. */
-  leave(layer: Layer): void {
+  leave(layer: Layer<At>): void {
     const index = this.#rest.indexOf(layer);
     if (index >= 0) {
       this.#rest.splice(index, 1);
@@ -119,7 +122,7 @@ export class Question {
         return;
       }
       const controller = new AbortController();
-      const candidate: Candidate = {
+      const candidate: Candidate<At> = {
         layer,
         controller,
         timers: new Set(),
@@ -128,13 +131,9 @@ export class Question {
         hit: undefined,
       };
       this.#asked.push(candidate);
-      const context: HitTestContext = {
-        ...this.#at,
-        type: this.#type,
-        signal: controller.signal,
-      };
       try {
-        const answer = layer.ask(this.#at.containerPoint, context);
+        const { signal } = controller;
+        const answer = layer.ask({ ...this.#at, type: this.#type, signal });
         if (answer instanceof Promise) {
           this.#wait(candidate, answer);
         } else {
@@ -146,9 +145,9 @@ export class Question {
     }
   }
 
-  #wait(candidate: Candidate, answer: Promise<Hit | undefined>): void {
+  #wait(candidate: Candidate<At>, answer: Promise<Hit<At> | undefined>): void {
     candidate.isWaiting = true;
-    const settle = (hit: Hit | undefined): void => {
+    const settle = (hit: Hit<At> | undefined): void => {
       if (candidate.isWaiting) {
         candidate.hit = hit;
         candidate.isWaiting = false;
@@ -178,7 +177,7 @@ export class Question {
     });
   }
 
-  /** Gives the event to the topmost hit that no layer above holds back, and in the end to Leaflet. */
+  /** Gives the event to the topmost hit that no layer above holds back, and in the end to the library. */
   #decide(): void {
     while (!this.#isOver) {
       const holding = this.#asked.findIndex(isHolding);
@@ -233,7 +232,7 @@ export class Question {
   }
 
   /** Stops waiting for a layer. */
-  #drop(candidate: Candidate): void {
+  #drop(candidate: Candidate<At>): void {
     this.#stopTimers(candidate);
     if (candidate.isWaiting) {
       candidate.isWaiting = false;
@@ -241,7 +240,7 @@ export class Question {
     }
   }
 
-  #stopTimers({ timers }: Candidate): void {
+  #stopTimers({ timers }: Candidate<At>): void {
     for (const timer of timers) {
       clearTimeout(timer);
     }

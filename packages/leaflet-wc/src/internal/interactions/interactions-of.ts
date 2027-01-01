@@ -1,12 +1,7 @@
+import { type InteractionOptions, interactionsFor } from "@mapez/interactions";
 import type { Map as LeafletMap } from "leaflet";
-import { Registry } from "./registry.js";
-import type { InteractionOptions, Interactions } from "./types.js";
-
-/** Where a map has its registry. All copies of this library on a page have the same symbol. */
-const KEY: unique symbol = Symbol.for("@mapez/leaflet-wc/interactions");
-
-const isInteractions = (value: unknown): value is Interactions =>
-  typeof value === "object" && value !== null && "add" in value && "setOptions" in value;
+import { leafletAdapter } from "./leaflet-adapter.js";
+import type { Interactions } from "./types.js";
 
 /**
  * Gives the registry of a map, which decides which of its layers gets an event: the topmost one that
@@ -37,13 +32,5 @@ const isInteractions = (value: unknown): value is Interactions =>
  * ```
  */
 export function interactionsOf(map: LeafletMap, options?: InteractionOptions): Interactions {
-  const existing: unknown = Reflect.get(map, KEY);
-  const interactions = isInteractions(existing) ? existing : new Registry(map);
-  if (interactions !== existing) {
-    Object.defineProperty(map, KEY, { value: interactions });
-  }
-  if (options) {
-    interactions.setOptions(options);
-  }
-  return interactions;
+  return interactionsFor(map, () => leafletAdapter(map), options);
 }

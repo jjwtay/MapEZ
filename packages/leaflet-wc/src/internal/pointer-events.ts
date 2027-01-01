@@ -1,5 +1,5 @@
+import { copyEvent } from "@mapez/interactions";
 import { DomEvent, Evented, type LatLng, type Point } from "leaflet";
-import { copyEvent } from "./copy-event.js";
 
 /** What Leaflet adds to the pointer events of a layer. */
 export interface LayerPointerEventProps {

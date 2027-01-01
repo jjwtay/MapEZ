@@ -157,6 +157,18 @@ async function addCounties(viewer: Viewer, context: CanvasRenderingContext2D) {
 
 [`@mapez/cesium-overlay`](/packages/cesium-overlay) has such a canvas, which hides while the camera moves.
 
+## Share clicks between layers
+
+With several layers, a click should go to the topmost one that has something there. [`@mapez/interactions`](/packages/interactions) decides that, and waits for the servers of the layers. Its page has an adapter for CesiumJS:
+
+```ts
+interactionsOf(viewer).add({
+  element: context.canvas,
+  hitTest: ({ x, y }) => countiesAt(x, y)[0],
+  on: { click: ({ hit }) => console.log(hit.properties) },
+});
+```
+
 ## Other reference systems
 
 `pointIn` knows web mercator and degrees. For a national or polar grid, convert the place with [`@mapez/mapi-proj4`](/packages/mapi-proj4), and describe the tiles of your map with `mapGrid`. The clients themselves only pass the name of the system on.

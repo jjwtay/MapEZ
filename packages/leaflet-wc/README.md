@@ -908,6 +908,8 @@ All layers down to the first hit are asked at once, and the order still decides.
 
 `yieldAfter` and `giveUpAfter` can be set for the map, as the second argument of `interactionsOf`, and for each layer. `Infinity` is without a limit.
 
+The rules themselves are in [`@mapez/interactions`](https://jjwtay.github.io/MapEZ/packages/interactions), which works with other map libraries too.
+
 - **`isDrawnAt(point, position)`** can say at once whether the layer has drawn something at a place. Where it gives `false`, the server is not asked, and the layers below do not wait. Where it gives `true`, the pointer is a hand if the layer takes `click`. It is called each time the pointer moves, so it has to be fast. The elements have [`drawn-within`](#ask-only-where-something-is-drawn) for it.
 - A new click ends the wait for the one before it. So does a double click, so that it still zooms.
 - When no layer has a hit, Leaflet gets the event after the wait. It does not when the map has moved meanwhile, since the place is another one then.

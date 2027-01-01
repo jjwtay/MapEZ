@@ -1,63 +1,62 @@
-import type { Map as LeafletMap } from "leaflet";
-import { copyEvent } from "../copy-event.js";
-import { hasView } from "../has-view.js";
-import { layerOf, type Hit, type Layer } from "./layer.js";
-import { Question } from "./question.js";
-import { fromTop } from "./stacking.js";
 import type {
+  EventPosition,
   HitTestContext,
   InteractionOptions,
-  InteractionPosition,
   InteractionRegistration,
-  InteractionType,
   Interactions,
+  InteractionType,
   InteractiveLayer,
-} from "./types.js";
+  MapAdapter,
+} from "../types.js";
+import { copyEvent } from "./copy-event.js";
+import { type Hit, type Layer, layerOf } from "./layer.js";
+import { Question } from "./question.js";
 
-/** How far the pointer can move between press and release for a click, as in Leaflet. */
+/** How far the pointer can move between press and release for a click. */
 const CLICK_TOLERANCE = 3;
-/** Within how many milliseconds two taps are a double tap, as in Leaflet. */
+/** Within how many milliseconds two taps are a double tap. */
 const DOUBLE_TAP_TIME = 200;
 
 const HOVER_TYPES = ["pointerover", "pointermove", "pointerout"] as const;
 
-/** What is in the map, but above all layers. */
-const ABOVE_LAYERS = ".leaflet-control, .leaflet-popup";
-
 /** A press of a button or a finger. */
-interface Press {
+interface Press<At extends EventPosition> {
   readonly pointerId: number;
   readonly pointerType: string;
   readonly x: number;
   readonly y: number;
   /** The hit of the layer that has taken it. */
-  hit: Hit | undefined;
+  hit: Hit<At> | undefined;
   hasMoved: boolean;
   isDown: boolean;
 }
 
 /** The layers of one map. It listens to the map's container only while there are any. */
-export class Registry implements Interactions {
-  readonly #map: LeafletMap;
-  readonly #layers = new Set<Layer>();
+export class Registry<At extends EventPosition, Place extends object> implements Interactions<
+  At,
+  Place
+> {
+  readonly #map: MapAdapter<At, Place>;
+  /** The layers, with what says where they are. */
+  readonly #layers = new Map<Layer<At>, Place>();
   #options: InteractionOptions = {};
   /** The event that is being decided. */
-  #question: Question | undefined;
+  #question: Question<At> | undefined;
   #isWaiting = false;
-  /** Events that are for Leaflet only, so they are not looked at again. */
-  readonly #forLeaflet = new WeakSet<Event>();
+  /** Events that are for the library only, so they are not looked at again. */
+  readonly #forLibrary = new WeakSet<Event>();
   /** The last press. */
-  #press: Press | undefined;
+  #press: Press<At> | undefined;
   /** What the pointer is over. */
-  #hovered: Hit | undefined;
-  /** Whether Leaflet knows that the pointer is over the map, and not over a hit. */
-  #isOverLeaflet = true;
+  #hovered: Hit<At> | undefined;
+  /** Whether the library knows that the pointer is over the map, and not over a hit. */
+  #isOverLibrary = true;
   /** Whether the map has the cursor of a hand from us. */
   #hasHand = false;
-  #lastTap: { readonly time: number; readonly isLeaflets: boolean } | undefined;
+  #lastTap: { readonly time: number; readonly isLibrarys: boolean } | undefined;
   #listening: AbortController | undefined;
 
-  constructor(map: LeafletMap) {
+  constructor(map: MapAdapter<At, Place>) {
     this.#map = map;
   }
 
@@ -69,14 +68,14 @@ export class Registry implements Interactions {
     this.#options = { ...this.#options, ...options };
   }
 
-  add<Value>(layer: InteractiveLayer<Value>): InteractionRegistration {
-    const added = layerOf(layer, (error) => this.#report(error));
-    this.#layers.add(added);
+  add<Value>(layer: InteractiveLayer<Value, At> & Place): InteractionRegistration {
+    const added = layerOf<Value, At>(layer, (error) => this.#report(error));
+    this.#layers.set(added, layer);
     this.#listen();
     return { remove: () => this.#remove(added) };
   }
 
-  #remove(layer: Layer): void {
+  #remove(layer: Layer<At>): void {
     if (!this.#layers.delete(layer)) {
       return;
     }
@@ -101,9 +100,9 @@ export class Registry implements Interactions {
     }
     this.#listening = new AbortController();
     const { signal } = this.#listening;
-    const container = this.#map.getContainer();
-    // Leaflet listens on the container too, but after the capture phase. So it gets nothing that is
-    // stopped here.
+    const { container } = this.#map;
+    // The library can listen on the container too, but after the capture phase. So it gets nothing
+    // that is stopped here.
     const on = <Type extends keyof HTMLElementEventMap>(
       types: readonly Type[],
       listener: (event: HTMLElementEventMap[Type]) => void,
@@ -112,7 +111,7 @@ export class Registry implements Interactions {
         container.addEventListener(
           type,
           (event) => {
-            if (!this.#forLeaflet.has(event) && hasView(this.#map)) {
+            if (!this.#forLibrary.has(event) && (this.#map.isReady?.() ?? true)) {
               listener(event);
             }
           },
@@ -128,19 +127,21 @@ export class Registry implements Interactions {
     on(["pointerup", "pointercancel", "lostpointercapture"], (event) => this.#onRelease(event));
     on(["pointerover"], (event) => this.#onHover(event));
     on(["pointerout"], (event) => this.#onLeave(event));
-    this.#map.on("unload", this.#stop, this);
+    const forget = this.#map.onRemove?.(() => this.#stop());
+    if (forget) {
+      signal.addEventListener("abort", forget, { once: true });
+    }
   }
 
   #stop(): void {
     this.#listening?.abort();
     this.#listening = undefined;
-    this.#map.off("unload", this.#stop, this);
     this.#setHand(false);
     this.#forget();
     this.#press = undefined;
     this.#hovered = undefined;
     this.#lastTap = undefined;
-    this.#isOverLeaflet = true;
+    this.#isOverLibrary = true;
   }
 
   // Asking -------------------------------------------------------------------
@@ -153,68 +154,39 @@ export class Registry implements Interactions {
     }
   }
 
-  #positionOf(originalEvent: MouseEvent): InteractionPosition {
-    const map = this.#map;
-    const containerPoint = map.pointerEventToContainerPoint(originalEvent);
-    const layerPoint = map.containerPointToLayerPoint(containerPoint);
-    const latlng = map.layerPointToLatLng(layerPoint);
-    return { map, latlng, containerPoint, layerPoint, originalEvent };
+  /** Keeps an event from the library, since a layer has it. */
+  #hold(event: Event): void {
+    if (!this.#map.needs?.(event)) {
+      event.stopPropagation();
+    }
   }
 
   /**
-   * The layers to ask for an event, from top to bottom, down to the marker or shape of Leaflet that
-   * the event is on.
+   * The layers to ask for an event, from top to bottom, down to what the library itself has there.
    */
-  #layersAt(target: Element, types: readonly InteractionType[], own: Element | undefined): Layer[] {
-    if (target.closest(ABOVE_LAYERS)) {
+  #layersAt(
+    target: Element,
+    types: readonly InteractionType[],
+    own: Place | undefined,
+  ): Layer<At>[] {
+    if (this.#map.isAboveLayers?.(target)) {
       return [];
     }
-    const layers = [...this.#layers].filter((layer) => types.some((type) => layer.takes(type)));
-    const container = this.#map.getContainer();
-    const sorted = fromTop<Layer | undefined>(
-      own ? [...layers, undefined] : layers,
-      (layer) => (layer ? layer.element() : own),
-      container,
+    const places: [layer: Layer<At> | undefined, place: Place][] = [...this.#layers].filter(
+      ([layer]) => types.some((type) => layer.takes(type)),
     );
+    if (own) {
+      places.push([undefined, own]);
+    }
+    const sorted = this.#map.fromTop(places, ([, place]) => place).map(([layer]) => layer);
     const end = sorted.indexOf(undefined);
     return (end < 0 ? sorted : sorted.slice(0, end)).flatMap((layer) => (layer ? [layer] : []));
   }
 
-  /** The marker or shape of Leaflet that an event is on. */
-  #interactiveAt(target: Element): Element | undefined {
-    const element = target.closest(".leaflet-interactive");
-    // Leaflet gives the container this class too, over a shape on its own canvas.
-    return element && element !== this.#map.getContainer() ? element : undefined;
-  }
-
-  /** As {@link #interactiveAt}, but only when somebody listens to the event there. */
-  #listeningAt(target: Element, type: InteractionType): Element | undefined {
-    const element = this.#interactiveAt(target);
-    if (!element) {
-      return undefined;
-    }
-    let isKnown = false;
-    let isListening = false;
-    this.#map.eachLayer((layer) => {
-      if ("getElement" in layer && typeof layer.getElement === "function") {
-        const own: unknown = layer.getElement();
-        if (own === element) {
-          isKnown = true;
-          isListening = layer.listens(type, true);
-        }
-      }
-    });
-    return isListening || !isKnown ? element : undefined;
-  }
-
   /** Finds a hit for an event that cannot wait. */
-  #hitOf(layer: Layer, type: HitTestContext["type"], at: InteractionPosition): Hit | undefined {
+  #hitOf(layer: Layer<At>, type: HitTestContext["type"], at: At): Hit<At> | undefined {
     try {
-      const answer = layer.ask(at.containerPoint, {
-        ...at,
-        type,
-        signal: new AbortController().signal,
-      });
+      const answer = layer.ask({ ...at, type, signal: new AbortController().signal });
       if (!(answer instanceof Promise)) {
         return answer;
       }
@@ -232,10 +204,10 @@ export class Registry implements Interactions {
   }
 
   #firstHit(
-    layers: readonly Layer[],
+    layers: readonly Layer<At>[],
     type: HitTestContext["type"],
-    at: InteractionPosition,
-  ): Hit | undefined {
+    at: At,
+  ): Hit<At> | undefined {
     for (const layer of layers) {
       const hit = this.#hitOf(layer, type, at);
       if (hit) {
@@ -268,18 +240,18 @@ export class Registry implements Interactions {
     }
     const press = this.#press;
     if (event.detail > 0 && press?.hit && press.hasMoved) {
-      // The end of a drag that a layer has taken, of which Leaflet knows nothing.
-      event.stopPropagation();
+      // The end of a drag that a layer has taken, of which the library knows nothing.
+      this.#hold(event);
       return;
     }
     // Markers turn keys into clicks, which have no position.
-    const isOfKey = event.detail === 0 && this.#interactiveAt(target) !== undefined;
-    if (isOfKey || (event.detail > 0 && this.#endsDrag(target))) {
+    const isOfKey = event.detail === 0 && this.#map.ownAt?.(event) !== undefined;
+    if (isOfKey || (event.detail > 0 && this.#endsDrag(event))) {
       return;
     }
     const isTaken = this.#route("click", event, target);
     if (isTaken) {
-      event.stopPropagation();
+      this.#hold(event);
     }
     this.#countTap(event, target, !isTaken);
   }
@@ -287,40 +259,36 @@ export class Registry implements Interactions {
   #onContextMenu(event: MouseEvent): void {
     const target = targetOf(event);
     if (target && this.#route("contextmenu", event, target)) {
-      event.stopPropagation();
+      this.#hold(event);
       event.preventDefault();
     }
   }
 
-  /** Whether the click is the end of a drag of the map or of a marker. */
-  #endsDrag(target: Element): boolean {
+  /** Whether the click is the end of a drag of the map or of something on it. */
+  #endsDrag(event: MouseEvent): boolean {
     if (this.#press?.hit) {
-      // Leaflet does not know of this press, and still thinks of the one before it.
+      // The library does not know of this press, and still thinks of the one before it.
       return false;
     }
-    const { dragging, boxZoom } = this.#map;
-    return Boolean(
-      dragging?.moved() ||
-      boxZoom?.moved() ||
-      (this.#press?.hasMoved && this.#interactiveAt(target)),
-    );
+    const hasMoved = this.#press?.hasMoved ?? false;
+    return this.#map.endsDrag?.(event, hasMoved) ?? hasMoved;
   }
 
   /**
    * Finds the layer that gets an event.
    *
-   * @returns Whether a layer has it, or may get it later. Otherwise it is for Leaflet.
+   * @returns Whether a layer has it, or may get it later. Otherwise it is for the library.
    */
   #route(type: "click" | "contextmenu", event: MouseEvent, target: Element): boolean {
     this.#forget();
-    const own = this.#listeningAt(target, type);
+    const own = this.#map.ownAt?.(event, type);
     const layers = this.#layersAt(target, [type], own);
     if (layers.length === 0) {
       return false;
     }
-    const at = this.#positionOf(event);
+    const at = this.#map.positionOf(event);
     let isLate = false;
-    let isForLeaflet = false;
+    let isForLibrary = false;
     const { yieldAfter = 500, giveUpAfter = 1000 } = this.#options;
     const question = new Question(type, at, layers, own !== undefined, {
       yieldAfter,
@@ -331,7 +299,7 @@ export class Registry implements Interactions {
         if (!isTaken && isLate) {
           this.#handOver(at, target);
         }
-        isForLeaflet = !isTaken;
+        isForLibrary = !isTaken;
       },
     });
     this.#question = question;
@@ -340,26 +308,25 @@ export class Registry implements Interactions {
     if (question.isOpen) {
       this.#setWaiting(true);
     }
-    return !isForLeaflet;
+    return !isForLibrary;
   }
 
-  /** Gives Leaflet an event that no layer wanted, after it was held back. */
-  #handOver({ latlng, containerPoint, originalEvent }: InteractionPosition, target: Element): void {
+  /** Gives the library an event that no layer wanted, after it was held back. */
+  #handOver(at: At, target: Element): void {
     // When the map has moved, the place of the event is now somewhere else on it.
-    const isSamePlace = this.#map.latLngToContainerPoint(latlng).distanceTo(containerPoint) < 1;
-    if (isSamePlace) {
-      this.#tellLeaflet(originalEvent.type, originalEvent, target);
+    if (this.#map.isStillAt(at)) {
+      this.#tellLibrary(at.originalEvent.type, at.originalEvent, target);
     }
   }
 
-  #tellLeaflet(
+  #tellLibrary(
     type: string,
     original: Event,
     target: Element,
     changes?: Parameters<typeof copyEvent>[2],
   ): void {
     const event = copyEvent(type, original, changes);
-    this.#forLeaflet.add(event);
+    this.#forLibrary.add(event);
     target.dispatchEvent(event);
   }
 
@@ -369,9 +336,9 @@ export class Registry implements Interactions {
       return;
     }
     this.#forget();
-    const own = this.#listeningAt(target, "dblclick");
+    const own = this.#map.ownAt?.(event, "dblclick");
     if (this.#tellTopmost("dblclick", event, this.#layersAt(target, ["dblclick"], own))) {
-      event.stopPropagation();
+      this.#hold(event);
     }
   }
 
@@ -379,12 +346,12 @@ export class Registry implements Interactions {
   #tellTopmost(
     type: "dblclick" | "pointerdown",
     event: MouseEvent,
-    layers: readonly Layer[],
-  ): Hit | undefined {
+    layers: readonly Layer<At>[],
+  ): Hit<At> | undefined {
     if (layers.length === 0) {
       return undefined;
     }
-    const at = this.#positionOf(event);
+    const at = this.#map.positionOf(event);
     for (const layer of layers) {
       const hit = this.#hitOf(layer, type, at);
       if (hit && !hit.tell(type, at)) {
@@ -396,9 +363,9 @@ export class Registry implements Interactions {
 
   /**
    * Makes a double click of two taps in browsers that do not, such as Safari on iOS, where each click
-   * is a first one. Leaflet does that too, but only for clicks that it gets.
+   * is a first one. A library can do that too, but only for clicks that it gets.
    */
-  #countTap(event: MouseEvent, target: Element, isLeaflets: boolean): void {
+  #countTap(event: MouseEvent, target: Element, isLibrarys: boolean): void {
     const pointerType = this.#press?.pointerType;
     if (event.detail !== 1 || pointerType === undefined || pointerType === "mouse") {
       this.#lastTap = undefined;
@@ -407,12 +374,13 @@ export class Registry implements Interactions {
     const time = Date.now();
     const last = this.#lastTap;
     if (!last || time - last.time > DOUBLE_TAP_TIME) {
-      this.#lastTap = { time, isLeaflets };
+      this.#lastTap = { time, isLibrarys };
       return;
     }
     this.#lastTap = undefined;
-    if (!last.isLeaflets || !isLeaflets) {
-      target.dispatchEvent(copyEvent("dblclick", event));
+    if (!this.#map.makesDoubleClicks || !last.isLibrarys || !isLibrarys) {
+      // The library does not have the second click yet, which comes before the double click.
+      setTimeout(() => target.dispatchEvent(copyEvent("dblclick", event)));
     }
   }
 
@@ -423,13 +391,12 @@ export class Registry implements Interactions {
     if (!target || (this.#press?.isDown && this.#press.hit)) {
       return;
     }
-    const own = this.#interactiveAt(target);
-    const layers = this.#layersAt(target, ["pointerdown"], own);
+    const layers = this.#layersAt(target, ["pointerdown"], this.#map.ownAt?.(event));
     const hit = this.#tellTopmost("pointerdown", event, layers);
     const { pointerId, pointerType, clientX: x, clientY: y } = event;
     this.#press = { pointerId, pointerType, x, y, hit, hasMoved: false, isDown: true };
     if (hit) {
-      event.stopPropagation();
+      this.#hold(event);
     }
   }
 
@@ -439,8 +406,8 @@ export class Registry implements Interactions {
       const distance = Math.abs(event.clientX - press.x) + Math.abs(event.clientY - press.y);
       press.hasMoved ||= distance >= CLICK_TOLERANCE;
       if (press.hit) {
-        press.hit.tell("pointermove", this.#positionOf(event));
-        event.stopPropagation();
+        press.hit.tell("pointermove", this.#map.positionOf(event));
+        this.#hold(event);
         return;
       }
     }
@@ -452,14 +419,14 @@ export class Registry implements Interactions {
     if (!press?.isDown || press.pointerId !== event.pointerId) {
       return;
     }
-    // As in Leaflet: the capture can be lost while the button is still down, which is no release.
+    // The capture can be lost while the button is still down, which is no release.
     if (event.type === "lostpointercapture" && event.buttons !== 0) {
       return;
     }
     press.isDown = false;
     if (press.hit) {
-      press.hit.tell("pointerup", this.#positionOf(event));
-      event.stopPropagation();
+      press.hit.tell("pointerup", this.#map.positionOf(event));
+      this.#hold(event);
     }
   }
 
@@ -468,11 +435,11 @@ export class Registry implements Interactions {
   /** Shows a hand where a click is for a layer, as far as the layers can tell that at once. */
   #showHand(event: PointerEvent, target: Element): void {
     // While a button is down, the map can be dragged, which has a cursor of its own.
-    if (event.buttons !== 0 || ![...this.#layers].some(({ canTell }) => canTell)) {
+    if (event.buttons !== 0 || ![...this.#layers.keys()].some(({ canTell }) => canTell)) {
       this.#setHand(false);
       return;
     }
-    const at = this.#positionOf(event);
+    const at = this.#map.positionOf(event);
     // Markers and shapes have a cursor of their own, whatever is below them.
     const layers = this.#layersAt(target, ["click"], undefined);
     this.#setHand(layers.some((layer) => layer.isDrawnAt(at) === true));
@@ -480,7 +447,7 @@ export class Registry implements Interactions {
 
   /** Changes the cursor of the map, unless the app has set one. */
   #setHand(isHand: boolean): void {
-    const { style } = this.#map.getContainer();
+    const { style } = this.#map.container;
     if (isHand && style.cursor === "") {
       style.cursor = "pointer";
       this.#hasHand = true;
@@ -504,11 +471,11 @@ export class Registry implements Interactions {
     if (event.buttons !== 0) {
       return;
     }
-    const layers = this.#layersAt(target, HOVER_TYPES, this.#interactiveAt(target));
-    if (layers.length === 0 && this.#isOverLeaflet) {
+    const layers = this.#layersAt(target, HOVER_TYPES, this.#map.ownAt?.(event));
+    if (layers.length === 0 && this.#isOverLibrary) {
       return;
     }
-    const at = this.#positionOf(event);
+    const at = this.#map.positionOf(event);
     const before = this.#hovered;
     const hit = this.#firstHit(layers, "pointermove", at);
     const isSame =
@@ -521,55 +488,55 @@ export class Registry implements Interactions {
       this.#giveBack(event, target);
       return;
     }
-    this.#takeFromLeaflet(event, target);
+    this.#takeFromLibrary(event, target);
     if (!isSame) {
       hit.tell("pointerover", at);
     }
     if (event.type === "pointermove") {
       hit.tell("pointermove", at);
     }
-    event.stopPropagation();
+    this.#hold(event);
   }
 
-  /** Tells Leaflet that the pointer is gone, since it is over a hit now. */
-  #takeFromLeaflet(event: PointerEvent, target: Element): void {
-    if (!this.#isOverLeaflet) {
+  /** Tells the library that the pointer is gone, since it is over a hit now. */
+  #takeFromLibrary(event: PointerEvent, target: Element): void {
+    if (!this.#isOverLibrary) {
       return;
     }
-    this.#isOverLeaflet = false;
-    const container = this.#map.getContainer();
+    this.#isOverLibrary = false;
+    const { container } = this.#map;
     if (event.type === "pointermove") {
-      this.#tellLeaflet("pointerout", event, target, { relatedTarget: null });
+      this.#tellLibrary("pointerout", event, target, { relatedTarget: null });
     } else if (isIn(container, event.relatedTarget)) {
-      // Leaflet does not know yet that the pointer is on the target.
-      this.#tellLeaflet("pointerout", event, container, { relatedTarget: null });
+      // The library does not know yet that the pointer is on the target.
+      this.#tellLibrary("pointerout", event, container, { relatedTarget: null });
     }
   }
 
-  /** Tells Leaflet that the pointer is there again, since it is over no hit any more. */
+  /** Tells the library that the pointer is there again, since it is over no hit any more. */
   #giveBack(event: PointerEvent, target: Element): void {
-    if (this.#isOverLeaflet) {
+    if (this.#isOverLibrary) {
       return;
     }
-    this.#isOverLeaflet = true;
-    this.#tellLeaflet("pointerover", event, target, { relatedTarget: null });
+    this.#isOverLibrary = true;
+    this.#tellLibrary("pointerover", event, target, { relatedTarget: null });
     if (event.type === "pointerover") {
-      event.stopPropagation();
+      this.#hold(event);
     }
   }
 
   #onLeave(event: PointerEvent): void {
     // Comes back at once when the pointer is still in the map.
     this.#setHand(false);
-    if (this.#isOverLeaflet) {
+    if (this.#isOverLibrary) {
       return;
     }
-    event.stopPropagation();
-    if (!isIn(this.#map.getContainer(), event.relatedTarget)) {
-      this.#isOverLeaflet = true;
+    this.#hold(event);
+    if (!isIn(this.#map.container, event.relatedTarget)) {
+      this.#isOverLibrary = true;
       const hit = this.#hovered;
       this.#hovered = undefined;
-      hit?.tell("pointerout", this.#positionOf(event));
+      hit?.tell("pointerout", this.#map.positionOf(event));
     }
   }
 }
