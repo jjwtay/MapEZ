@@ -27,14 +27,16 @@ export interface TileScheme {
 
 /** What a service says about itself. */
 export interface ServiceInfo {
-  /** Whether it says what is at a place. */
-  readonly canIdentify: boolean;
+  /** What it can do, such as `Query`. */
+  readonly capabilities: readonly string[];
   /** Where its data is from, as text. */
   readonly copyright: string;
   /** How large an image can be, in pixels. */
   readonly maxSize: Point;
   /** From top to bottom. */
   readonly sublayers: readonly Sublayer[];
+  /** The names of the bands of an image service, if it has them. */
+  readonly bands: readonly string[];
   readonly tiles: TileScheme | undefined;
 }
 
@@ -53,11 +55,15 @@ export function serviceUrl(service: string, path: string, parameters: Parameters
 /** The error in an answer. ArcGIS gives most of them as JSON with the HTTP status 200. */
 function errorIn(answer: unknown): Error | undefined {
   const error = isRecord(answer) ? answer["error"] : undefined;
-  return isRecord(error)
-    ? new Error(
-        `The ArcGIS server has an error: ${String(error["message"])} (${String(error["code"])})`,
-      )
-    : undefined;
+  if (!isRecord(error)) {
+    return undefined;
+  }
+  // The details often have the reason, and often only the message again.
+  const details = Array.isArray(error["details"]) ? error["details"] : [];
+  const texts = new Set([error["message"], ...details].map(String).filter((text) => text !== ""));
+  return new Error(
+    `The ArcGIS server has an error: ${[...texts].join(" ")} (${String(error["code"])})`,
+  );
 }
 
 /** Reads JSON, or gives `undefined` for anything else. */
@@ -101,13 +107,15 @@ export async function loadJson(
 export async function loadImage(url: string, signal: AbortSignal): Promise<ImageBitmap> {
   const response = await load(url, signal);
   const blob = await response.blob();
-  if (!blob.type.startsWith("image/")) {
+  try {
+    return await createImageBitmap(blob);
+  } catch {
+    // An error can have the type of the image that was asked for.
     throw (
       errorIn(parse(await blob.text())) ??
-      new Error(`The ArcGIS server answers in ${blob.type}, and not with an image`)
+      new Error(`The ArcGIS server does not answer with an image, but with ${blob.type}`)
     );
   }
-  return createImageBitmap(blob);
 }
 
 // The description ----------------------------------------------------------
@@ -145,6 +153,10 @@ function tilesOf(service: Readonly<Record<string, unknown>>): TileScheme | undef
   if (service["singleFusedMapCache"] !== true || !isRecord(info)) {
     return undefined;
   }
+  // The tiles of some image services are numbers, such as heights, which no browser can show.
+  if (/^(lerc|cntz)/i.test(String(info["format"]))) {
+    return undefined;
+  }
   const origin = recordOf(info["origin"]);
   // A service can list levels that it has no tiles of.
   const limits = {
@@ -173,7 +185,7 @@ const textOf = (html: unknown): string =>
 /** Reads the description of a service. */
 export function serviceInfo(service: Readonly<Record<string, unknown>>): ServiceInfo {
   return {
-    canIdentify: String(service["capabilities"]).split(",").includes("Query"),
+    capabilities: String(service["capabilities"]).split(","),
     copyright: textOf(service["copyrightText"]),
     maxSize: new Point(
       numberOf(service["maxImageWidth"], 2048),
@@ -186,25 +198,40 @@ export function serviceInfo(service: Readonly<Record<string, unknown>>): Service
       minScale: numberOf(layer["minScale"], 0),
       maxScale: numberOf(layer["maxScale"], 0),
     })),
+    bands: Array.isArray(service["bandNames"]) ? service["bandNames"].map(String) : [],
     tiles: tilesOf(service),
   };
 }
 
 // Sublayers ----------------------------------------------------------------
 
-/** The ids in a list of ids and names, separated by commas. */
-export function idsOf({ sublayers }: ServiceInfo, list: string): readonly number[] {
-  const names = list.split(",").map((name) => name.trim());
-  return names
-    .filter((name) => name !== "")
-    .map((name) => {
-      const found = sublayers.find((layer) => String(layer.id) === name || layer.name === name);
-      if (!found) {
-        throw new Error(`The ArcGIS service has no layer "${name}"`);
-      }
-      return found.id;
-    });
-}
+/** The names in a list, separated by commas. */
+const namesIn = (list: string): readonly string[] =>
+  list
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "");
+
+/** The ids in a list of ids and names of layers. */
+export const idsOf = ({ sublayers }: ServiceInfo, list: string): readonly number[] =>
+  namesIn(list).map((name) => {
+    const found = sublayers.find((layer) => String(layer.id) === name || layer.name === name);
+    if (!found) {
+      throw new Error(`The ArcGIS service has no layer "${name}"`);
+    }
+    return found.id;
+  });
+
+/** The numbers in a list of numbers and names of bands. */
+export const bandsOf = ({ bands }: ServiceInfo, list: string): readonly number[] =>
+  namesIn(list).map((name) => {
+    // A raster function can have other bands than the service, so each number may be right.
+    const number = /^\d+$/.test(name) ? Number(name) : bands.indexOf(name);
+    if (number === -1) {
+      throw new Error(`The ArcGIS service has no band "${name}"`);
+    }
+    return number;
+  });
 
 /**
  * The layers that are drawn at a scale when some ids are asked for. A group stands for all that is in

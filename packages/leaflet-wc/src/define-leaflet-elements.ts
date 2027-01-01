@@ -1,3 +1,4 @@
+import { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 import { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import { CircleElement } from "./elements/circle-element.js";
@@ -24,6 +25,7 @@ const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: str
   TileLayerElement,
   WMSTileLayerElement,
   WMSWorkerLayerElement,
+  ArcGISImageLayerElement,
   ArcGISMapLayerElement,
   CanvasLayerElement,
   ImageOverlayElement,

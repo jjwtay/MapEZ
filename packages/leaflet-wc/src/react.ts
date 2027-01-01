@@ -13,6 +13,7 @@
  */
 import type { Layer } from "leaflet";
 import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
+import type { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 import type { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import type { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import type { CircleElement } from "./elements/circle-element.js";
@@ -52,6 +53,7 @@ export type LeafletElementOptions<E extends HTMLElement> = Partial<
       | "redraw"
       | "mapAt"
       | "featuresAt"
+      | "valueAt"
     >
   >
 >;
@@ -120,6 +122,8 @@ export interface LeafletElements {
   "leaflet-wms-tile-layer": LeafletElementProps<WMSTileLayerElement>;
   /** The props of {@link WMSWorkerLayerElement}. */
   "leaflet-wms-worker-layer": LeafletElementProps<WMSWorkerLayerElement>;
+  /** The props of {@link ArcGISImageLayerElement}. */
+  "leaflet-arcgis-image-layer": LeafletElementProps<ArcGISImageLayerElement>;
   /** The props of {@link ArcGISMapLayerElement}. */
   "leaflet-arcgis-map-layer": LeafletElementProps<ArcGISMapLayerElement>;
   /** The props of {@link CanvasLayerElement}. */

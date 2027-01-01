@@ -87,12 +87,9 @@ export abstract class InteractiveLayerElement<
    *
    * @param latLng - The place.
    * @param signal - Tells when the answer is not needed any more.
-   * @returns What is there, where an empty list is no hit, or `undefined` when the layer shows nothing there.
+   * @returns What is there, where an empty list and `undefined` are no hit. Or `undefined` at once when the layer shows nothing there, so that no layer waits for it.
    */
-  protected askFeatures?(
-    latLng: LatLng,
-    signal: AbortSignal,
-  ): Promise<readonly unknown[]> | undefined;
+  protected askServer?(latLng: LatLng, signal: AbortSignal): Promise<unknown> | undefined;
 
   /**
    * Sets an option. A `hitTest` is used from then on.
@@ -138,8 +135,8 @@ export abstract class InteractiveLayerElement<
     if (context.type !== "click" && context.type !== "contextmenu") {
       return undefined;
     }
-    return this.askFeatures?.(context.latlng, context.signal)?.then(
-      (features) => features.length > 0 && features,
+    return this.askServer?.(context.latlng, context.signal)?.then((hit) =>
+      Array.isArray(hit) && hit.length === 0 ? undefined : hit,
     );
   }
 
@@ -147,7 +144,7 @@ export abstract class InteractiveLayerElement<
   #addHits(): void {
     const layer = this.#layer;
     const map = this.targetMap;
-    if (!layer || !map || !(this.hitTest ?? this.askFeatures) || this.#removeHits) {
+    if (!layer || !map || !(this.hitTest ?? this.askServer) || this.#removeHits) {
       return;
     }
     const isPassing = (): boolean => this.bubblingPointerEvents === true;
