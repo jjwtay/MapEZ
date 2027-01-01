@@ -1,6 +1,14 @@
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { defineConfig } from "vitepress";
+import tsconfig from "../../tsconfig.base.json" with { type: "json" };
 import typedocSidebar from "../api/typedoc-sidebar.json" with { type: "json" };
+
+/** Takes our packages from their source, so that the site can be built before they are. */
+const alias = Object.entries(tsconfig.compilerOptions.paths).map(([name, [path]]) => ({
+  find: new RegExp(`^${name}$`),
+  replacement: fileURLToPath(new URL(`../../${path}`, import.meta.url)),
+}));
 
 /** Compiles a React example to CommonJS, so MapPreview can give it its modules. */
 const compileReact = (source: string): string =>
@@ -29,6 +37,7 @@ export default defineConfig({
     ["meta", { name: "twitter:card", content: "summary_large_image" }],
   ],
   cleanUrls: true,
+  vite: { resolve: { alias } },
   markdown: {
     config(md) {
       // A code block marked `html preview` can also be shown as the map it makes.
