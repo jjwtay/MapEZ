@@ -11,6 +11,7 @@ export { CircleMarkerElement } from "./elements/circle-marker-element.js";
 export { DivOverlayElement } from "./elements/div-overlay-element.js";
 export { GridLayerElement } from "./elements/grid-layer-element.js";
 export { ImageOverlayElement } from "./elements/image-overlay-element.js";
+export type { FeaturesAtOptions, LayerFeature, ReadInfo } from "./internal/feature-info.js";
 export { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 export { LayerElement } from "./elements/layer-element.js";
 export { LeafletElement } from "./elements/leaflet-element.js";

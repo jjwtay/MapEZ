@@ -87,7 +87,19 @@ An `onclick` attribute works too. As in Leaflet, a marker with a listener keeps 
 
 ## Ask a server what was clicked
 
-Tiles are images, so a tile layer needs a `hitTest` to know what is where. It can ask a server:
+Listen to a WMS layer, and it asks its server what is there. The `hit` is a list of features:
+
+```ts
+const wms = document.querySelector("leaflet-wms-tile-layer");
+
+wms.addEventListener("click", (event) => {
+  for (const { properties } of event.hit) console.log(properties);
+});
+```
+
+The server has to have GeoJSON and allow requests from other origins. The [package page](/packages/leaflet-wc#clicks-on-wms-layers) shows how to read GML and other formats.
+
+Other tiles need a `hitTest` to know what is where. It can ask a server too:
 
 ```ts
 const layer = document.querySelector("leaflet-tile-layer");

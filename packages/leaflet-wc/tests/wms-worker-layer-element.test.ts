@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { type GridLayer, GridLayer as LeafletGridLayer } from "leaflet";
 import type { OutdatedArea } from "@map-worker/core";
-import type { GetMapOptions } from "@map-worker/wms";
+import type { GetFeatureInfoOptions, GetMapOptions } from "@map-worker/wms";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   GridLayerElement,
+  type LayerFeature,
+  type MapElement,
   type WMSWorkerLayerClient,
   WMSWorkerLayerElement,
 } from "../src/index.js";
@@ -90,6 +92,28 @@ function setup(attributes = `layers="reports"`) {
 /** The requests for the tile whose north-west corner is 0, 0. */
 const middle = (calls: readonly Call[]) =>
   calls.filter(({ options: { bbox } }) => Math.abs(bbox[0]) < 1 && Math.abs(bbox[3]) < 1);
+
+/** Clicks 10 and 30 pixels from the middle of the map. */
+const click = async (map: MapElement) => {
+  const at = { bubbles: true, cancelable: true, detail: 1, clientX: 118, clientY: 98 };
+  map.leaflet?.getContainer().dispatchEvent(new MouseEvent("click", at));
+  await settle();
+};
+
+/** A layer with a listener for clicks, and a client that can say what is there. */
+async function setupInfo(attributes?: string) {
+  const info = vi.fn<(options: GetFeatureInfoOptions) => Promise<unknown>>();
+  info.mockResolvedValue({ answers: [], failed: [] });
+  const { client, element, map, ...rest } = setup(attributes);
+  element.client = Object.assign(client, { getFeatureInfo: info });
+  // The layer is replaced for the new client.
+  await settle();
+  const hits: (readonly LayerFeature[])[] = [];
+  element.addEventListener("click", ({ hit }) => hits.push(hit));
+  const onMap = vi.fn<() => void>();
+  map.leaflet?.on("click", onMap);
+  return { ...rest, client, element, map, info, hits, onMap };
+}
 
 describe("WMSWorkerLayerElement", () => {
   it("is a grid layer element, which needs a client and layers", async () => {
@@ -255,5 +279,79 @@ describe("WMSWorkerLayerElement", () => {
     expect((east - west) / at.width).toBeCloseTo((2 * HALF) / 1024, 3);
     element.remove();
     expect(element.mapAt([0, 0])).toBeUndefined();
+  });
+
+  describe("with a listener for clicks", () => {
+    it("asks the worker about the tile that is shown", async () => {
+      vi.stubGlobal("devicePixelRatio", 2);
+      const { map, info, calls, onMap } = await setupInfo(`layers="a,b" styles="x,y"`);
+      await click(map);
+      const tile = calls.find(
+        ({ options: { bbox } }) => Math.abs(bbox[2]) < 1 && Math.abs(bbox[1]) < 1,
+      );
+      const { signal: _, ...view } = tile?.options ?? {};
+      const [options] = info.mock.lastCall ?? [];
+      expect(options).toEqual({
+        ...view,
+        // 10 and 30 pixels from the south-east corner of the tile, which has 2 pixels for each.
+        i: 492,
+        j: 452,
+        infoFormat: "application/geo+json",
+        featureCount: 10,
+        signal: expect.any(AbortSignal),
+      });
+      expect(onMap).toHaveBeenCalledOnce();
+    });
+
+    it("has the same features as other WMS layers", async () => {
+      const { element, map, info, hits, onMap } = await setupInfo();
+      const { leaflet } = element;
+      element.setAttribute("info-format", "application/json");
+      element.setAttribute("query-layers", "a,b");
+      element.setAttribute("feature-count", "2");
+      await settle();
+      expect(element.leaflet).toBe(leaflet);
+      const one = { type: "Feature", id: 1, properties: { name: "one" }, geometry: null };
+      const two = { type: "Feature", properties: null, geometry: null };
+      const answers = [
+        { layer: "a", content: { type: "FeatureCollection", features: [one, two] } },
+        { layer: "b", content: one },
+        { layer: "c", content: [two] },
+        { layer: "d", content: { wind: 12 } },
+        { layer: "e", content: "<b>Text</b>" },
+        { layer: "f", content: { type: "FeatureCollection", features: [] } },
+      ];
+      info.mockResolvedValue({ answers, failed: [] });
+      await click(map);
+      expect(info.mock.lastCall?.[0]).toMatchObject({
+        infoFormat: "application/json",
+        queryLayers: ["a", "b"],
+        featureCount: 2,
+      });
+      expect(hits).toEqual([
+        [
+          { layer: "a", id: 1, properties: { name: "one" }, source: one },
+          { layer: "a", properties: {}, source: two },
+          { layer: "b", id: 1, properties: { name: "one" }, source: one },
+          { layer: "c", properties: {}, source: two },
+          { layer: "d", properties: { wind: 12 }, source: { wind: 12 } },
+          { layer: "e", properties: {}, source: "<b>Text</b>" },
+        ],
+      ]);
+      expect(onMap).not.toHaveBeenCalled();
+      expect(await element.featuresAt([0, 0])).toHaveLength(6);
+    });
+
+    it("lets clicks go on when the client cannot say what is there, or shows nothing", async () => {
+      const { element, map, info, onMap } = await setupInfo(`layers="a" max-zoom="1"`);
+      await click(map);
+      expect(info).not.toHaveBeenCalled();
+      element.client = fakeClient().client;
+      element.maxZoom = 9;
+      await settle();
+      await click(map);
+      expect(onMap).toHaveBeenCalledTimes(2);
+      expect(await element.featuresAt([0, 0])).toEqual([]);
+    });
   });
 });

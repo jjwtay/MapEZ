@@ -9,9 +9,18 @@ import {
   type LeafletMap,
   Point,
 } from "leaflet";
+import {
+  FEATURE_COUNT,
+  type FeatureInfoOptions,
+  featuresOfContent,
+  type LayerFeature,
+  pixelAt,
+  tileAt,
+} from "./feature-info.js";
 
-/** What the layer needs of a `WmsClient` of `@map-worker/wms`. */
-export type WMSWorkerLayerClient = Pick<WmsClient, "getMap" | "on">;
+/** What the layer needs of a `WmsClient` of `@map-worker/wms`: for clicks also `getFeatureInfo`. */
+export type WMSWorkerLayerClient = Pick<WmsClient, "getMap" | "on"> &
+  Partial<Pick<WmsClient, "getFeatureInfo">>;
 
 /** The layers that are drawn, and their styles. */
 export type WMSWorkerLayerParams = Pick<GetMapOptions, "layers" | "styles">;
@@ -114,11 +123,9 @@ export class WMSWorkerLayer extends GridLayer {
   override createTile(coords: Coords, done: (error?: unknown, tile?: HTMLElement) => void) {
     const canvas = document.createElement("canvas");
     canvas.classList.add("leaflet-tile");
-    const size = this.getTileSize();
-    const northWest = coords.scaleBy(size);
     const tile: Tile = {
       canvas,
-      view: this.#view(new Bounds(northWest, northWest.add(size)), coords.z, devicePixelRatio),
+      view: this.#tileView(coords),
       unloaded: new AbortController(),
       done: (error) => done(error, canvas),
       coords,
@@ -147,6 +154,42 @@ export class WMSWorkerLayer extends GridLayer {
       i: middle,
       j: middle,
     };
+  }
+
+  /**
+   * Asks the worker what is at a place, as the tile there shows it.
+   *
+   * @returns The features, or `undefined` when the layer has no tile there or the client cannot say.
+   */
+  askFeatures(
+    latLng: LatLngExpression,
+    { infoFormat, queryLayers, featureCount }: FeatureInfoOptions,
+    signal: AbortSignal | undefined,
+  ): Promise<readonly LayerFeature[]> | undefined {
+    const tile = this.#map && tileAt(this, this.#map, latLng);
+    if (!tile || !this.#client.getFeatureInfo) {
+      return undefined;
+    }
+    const view = this.#tileView(tile.coords);
+    const answer = this.#client.getFeatureInfo({
+      ...this.#params,
+      ...view,
+      i: pixelAt(tile.at.x, view.width),
+      j: pixelAt(tile.at.y, view.height),
+      infoFormat: infoFormat ?? "application/geo+json",
+      featureCount: featureCount ?? FEATURE_COUNT,
+      ...(queryLayers !== undefined && { queryLayers: queryLayers.split(",") }),
+      ...(signal && { signal }),
+    });
+    return answer.then(({ answers }) =>
+      answers.flatMap(({ layer, content }) => featuresOfContent(content, layer)),
+    );
+  }
+
+  #tileView(coords: Coords): View {
+    const size = this.getTileSize();
+    const northWest = coords.scaleBy(size);
+    return this.#view(new Bounds(northWest, northWest.add(size)), coords.z, devicePixelRatio);
   }
 
   /** What an image of an area of the page shows. */

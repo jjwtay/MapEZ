@@ -45,7 +45,12 @@ export type LeafletElementOptions<E extends HTMLElement> = Partial<
     E,
     Exclude<
       Extract<keyof E, string>,
-      keyof HTMLElement | keyof LeafletElement<object> | "paneName" | "redraw"
+      | keyof HTMLElement
+      | keyof LeafletElement<object>
+      | "paneName"
+      | "redraw"
+      | "mapAt"
+      | "featuresAt"
     >
   >
 >;
