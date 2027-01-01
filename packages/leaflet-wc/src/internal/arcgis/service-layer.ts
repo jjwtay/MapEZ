@@ -14,6 +14,7 @@ import {
 import { tileAt } from "../feature-info.js";
 import { type LoginReason, loginsOfPage } from "../logins/logins.js";
 import { RefusedError } from "../logins/request.js";
+import { makeReadable } from "../readable-tiles.js";
 import { boxOf, gridAt, levelsOf, projectedPlace, wkidOfMap } from "./grid.js";
 import {
   loadFile,
@@ -34,6 +35,8 @@ export interface ServiceLayerOptions extends LayerOptions {
   zIndex?: number;
   minZoom?: number | undefined;
   maxZoom?: number | undefined;
+  /** How far around an event to look for pixels. With it, the images have to be readable. */
+  drawnWithin?: number | undefined;
 }
 
 /** The events of the layer, beside those of each layer. */
@@ -331,6 +334,9 @@ export abstract class ServiceLayer<
         maxNativeZoom: Math.max(...zooms),
       },
     );
+    if (this.options.drawnWithin !== undefined) {
+      makeReadable(tiles);
+    }
     for (const type of ["loading", "load"] as const) {
       tiles.on(type, () => this.fire(type));
     }
@@ -340,6 +346,7 @@ export abstract class ServiceLayer<
   #image(info: ServiceInfo): ViewImage {
     const image = new ViewImage({
       attribution: this.#attribution(info),
+      isRead: this.options.drawnWithin !== undefined,
       urlOf: (request) => this.#imageUrl(info, request),
       load: loadImage,
       onLoading: () => this.fire("loading"),

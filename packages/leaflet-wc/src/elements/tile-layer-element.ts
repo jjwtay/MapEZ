@@ -9,6 +9,7 @@ import {
   parseStringOrFalse,
   parseStringOrStrings,
 } from "../internal/parsers.js";
+import { makeReadable } from "../internal/readable-tiles.js";
 import { GridLayerElement } from "./grid-layer-element.js";
 
 const parseReferrerPolicy = parseStringOrFalse(
@@ -89,6 +90,21 @@ export class TileLayerElement<Hit = unknown> extends GridLayerElement<TileLayer,
     const { url } = this;
     return url === undefined
       ? undefined
-      : new TileLayer(url, this.layerOptions<TileLayerOptions>());
+      : this.withReadableImages(new TileLayer(url, this.layerOptions<TileLayerOptions>()));
+  }
+
+  /**
+   * Prepares a new layer for `drawn-within`, which reads the pixels of the
+   * images. That needs `cross-origin`, which is tried when the element does not
+   * say what to do. If the server does not allow it, the images load without.
+   *
+   * @param layer - The layer, which is not on a map yet.
+   * @returns The same layer.
+   */
+  protected withReadableImages<L extends TileLayer>(layer: L): L {
+    if (this.drawnWithin !== undefined && this.crossOrigin === undefined) {
+      makeReadable(layer);
+    }
+    return layer;
   }
 }

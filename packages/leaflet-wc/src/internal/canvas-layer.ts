@@ -57,6 +57,12 @@ export interface CanvasLayerOptions extends LayerOptions {
   padding?: number;
   /** Whether to draw in each frame while the map moves, rather than after that. */
   continuous?: boolean;
+  /**
+   * Whether the canvas should be fast to read, as for `getContext`. It is slower to draw on then.
+   *
+   * @internal
+   */
+  willReadFrequently?: boolean;
 }
 
 /** Who draws on a {@link CanvasLayer}. Its `draw` is looked up for each drawing. */
@@ -151,7 +157,8 @@ export class CanvasLayer extends Layer<CanvasLayerOptions, LayerEventMap & HitEv
   }
 
   #draw(): void {
-    const context = this.#canvas.getContext("2d");
+    const { willReadFrequently = false } = this.options;
+    const context = this.#canvas.getContext("2d", { willReadFrequently });
     if (!this.#map || !context) {
       return;
     }

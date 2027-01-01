@@ -333,6 +333,31 @@ layer.addEventListener("click", (event) => console.log(event.hit));
 
 A `<leaflet-popup>` in the layer opens where the click was. For a layer with a `hitTest` of its own, extend the class, as in `class ParcelLayer extends TileLayerElement<Parcel>`.
 
+### Ask only where something is drawn
+
+With many layers on a map, most clicks are on nothing for most of them. `drawn-within` looks at the pixels of the layer first, and asks only where there is something within that many pixels of the event:
+
+```html
+<leaflet-wms-tile-layer
+  url="https://ows.example/wms"
+  layers="rivers"
+  format="image/png"
+  transparent
+  drawn-within="4"
+></leaflet-wms-tile-layer>
+```
+
+Where the layer is transparent, there is no request, and the layers below do not wait. Where it has something, the pointer is a hand, if the element has a listener for `click`. That needs no answer of a server either.
+
+It works for all tile layers, those of WMS and of a worker, and both [ArcGIS layers](#map-services-of-arcgis), with the server or with a `hitTest` of your own. By default, a layer is asked everywhere.
+
+- **The images need to be transparent** where there is nothing, such as PNG with `transparent` for a WMS. A JPEG has something everywhere.
+- **Areas without a fill are empty inside,** as they are on the screen. A click in the middle of one is no hit then, also when the server has it. Leave `drawn-within` out for such layers.
+- **The distance** is for thin lines and small points. For a map service of ArcGIS, take at least its `tolerance`, which is 3 by default.
+- **The server has to allow other origins to read its images.** The element loads them as with `cross-origin`, unless you set that. If the server does not allow it, the images load as before, the layer is asked everywhere, and there is no hand.
+- **Images that are not loaded yet** have nothing.
+- **A cursor of your own** on the map, as `map.getContainer().style.cursor`, stays.
+
 ## Clicks on WMS layers
 
 A WMS can say what is at a place. Listen to the element, and it asks the server, with GetFeatureInfo:
@@ -368,6 +393,7 @@ These options say what to ask for:
 - **Only `click` and `contextmenu` ask,** and only when the element has a listener for it. The server is not asked while the pointer moves.
 - **The question is about the tile that is shown,** so `params`, such as a time, go with it.
 - **A slow server** needs a higher `give-up-after` than the default of 1000 milliseconds.
+- **Many layers** need fewer requests with [`drawn-within`](#ask-only-where-something-is-drawn).
 
 ### Servers without GeoJSON
 
@@ -396,7 +422,7 @@ Some versions of MapServer give broken JSON when several layers are asked at onc
 
 ### Choose what is a hit
 
-An image, such as of a radar, has a value at every pixel, so each click is a hit. To leave features out, ask with `featuresAt` in a `hitTest` of your own:
+An image, such as of a radar, has a value at every pixel, so each click is a hit. If it is transparent where there is nothing, [`drawn-within`](#ask-only-where-something-is-drawn) leaves those places out. To leave features out, ask with `featuresAt` in a `hitTest` of your own:
 
 ```js
 layer.hitTest = async (point, context) => {
@@ -429,14 +455,15 @@ The element first asks the service what it has, and then shows it in the way tha
 
 The attribution is that of the service, unless you set one. Add the element to any map whose `crs` has an EPSG code.
 
-| Attribute              | Default |                                                                                                                                         |
-| ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `layers`               |         | The layers of the service to show, by id or name, separated by commas. A group shows all that is in it. By default, the service decides |
-| `format`               | `png32` | The format of images                                                                                                                    |
-| `transparent`          | `true`  | Whether images let through what is below                                                                                                |
-| `params`               |         | Other parameters for images and clicks, as a JSON object, such as `{"time": "1735689600000", "layerDefs": "0:POP>5000"}`                |
-| `opacity`, `z-index`   | 1, 1    | As for tiles                                                                                                                            |
-| `min-zoom`, `max-zoom` |         | The zooms that the layer is shown at. They do not limit the zoom of the map                                                             |
+| Attribute              | Default |                                                                                                                                                 |
+| ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layers`               |         | The layers of the service to show, by id or name, separated by commas. A group shows all that is in it. By default, the service decides         |
+| `format`               | `png32` | The format of images                                                                                                                            |
+| `transparent`          | `true`  | Whether images let through what is below                                                                                                        |
+| `params`               |         | Other parameters for images and clicks, as a JSON object, such as `{"time": "1735689600000", "layerDefs": "0:POP>5000"}`                        |
+| `opacity`, `z-index`   | 1, 1    | As for tiles                                                                                                                                    |
+| `drawn-within`         |         | Asks [only where something is drawn](#ask-only-where-something-is-drawn), within this distance in pixels. Loads the layer again when it changes |
+| `min-zoom`, `max-zoom` |         | The zooms that the layer is shown at. They do not limit the zoom of the map                                                                     |
 
 Tiles have all layers in them, so with `layers` or `params` the element asks for images.
 
@@ -478,7 +505,7 @@ The `hit` is a list of features, the topmost first, in the same form as for [WMS
 ></leaflet-arcgis-image-layer>
 ```
 
-Like the [map layer](#map-services-of-arcgis), it shows the ready-made tiles of the service or one image of all that the map shows. It has the same `params`, `opacity`, `z-index`, `min-zoom` and `max-zoom`. The `format` is `jpgpng` by default: small files where the image covers all, and clear where there is no data. Take `png32` for sharp edges, such as of land cover.
+Like the [map layer](#map-services-of-arcgis), it shows the ready-made tiles of the service or one image of all that the map shows. It has the same `params`, `opacity`, `z-index`, `drawn-within`, `min-zoom` and `max-zoom`. The `format` is `jpgpng` by default: small files where the image covers all, and clear where there is no data. Take `png32` for sharp edges, such as of land cover.
 
 | Attribute               |                                                                                                                                      |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -719,6 +746,7 @@ All layers down to the first hit are asked at once, and the order still decides.
 
 `yieldAfter` and `giveUpAfter` can be set for the map, as the second argument of `interactionsOf`, and for each layer. `Infinity` is without a limit.
 
+- **`isDrawnAt(point, position)`** can say at once whether the layer has drawn something at a place. Where it gives `false`, the server is not asked, and the layers below do not wait. Where it gives `true`, the pointer is a hand if the layer takes `click`. It is called each time the pointer moves, so it has to be fast. The elements have [`drawn-within`](#ask-only-where-something-is-drawn) for it.
 - A new click ends the wait for the one before it. So does a double click, so that it still zooms.
 - When no layer has a hit, Leaflet gets the event after the wait. It does not when the map has moved meanwhile, since the place is another one then.
 - The browser's own menu does not open while a layer is asked for a `contextmenu`, because it cannot wait.

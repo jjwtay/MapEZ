@@ -1,6 +1,7 @@
 import type { LatLng, Layer, Point } from "leaflet";
+import { isDrawnNear } from "../internal/drawn-pixels.js";
 import type { HitTestContext, InteractionTimes, NoHit } from "../internal/interactions/types.js";
-import { addHits } from "../internal/layer-hits.js";
+import { addHits, type HitSource } from "../internal/layer-hits.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseNumber } from "../internal/parsers.js";
 import type { LayerHitEventMap } from "../internal/pointer-events.js";
@@ -60,6 +61,13 @@ export abstract class InteractiveLayerElement<
    * @returns The hit, or `undefined`, `null` or `false` for none.
    */
   hitTest?(point: Point, context: HitTestContext): Hit | NoHit | PromiseLike<Hit | NoHit>;
+
+  /**
+   * How far around an event to look whether the layer has drawn something, in
+   * pixels. Where it has not, nothing is asked. An element whose images can be
+   * read has an option for it.
+   */
+  declare protected readonly drawnWithin?: number | undefined;
 
   /**
    * What the layer is drawn on, whose place on the page decides what is above
@@ -140,6 +148,17 @@ export abstract class InteractiveLayerElement<
     );
   }
 
+  /** Says whether the layer has drawn something at a place, if the element has the option for it. */
+  #drawnAt(layer: T): HitSource["isDrawnAt"] {
+    const { drawnWithin } = this;
+    return drawnWithin === undefined
+      ? undefined
+      : ({ originalEvent }) => {
+          const element = this.drawnOn(layer);
+          return element ? isDrawnNear(element, originalEvent, drawnWithin) : undefined;
+        };
+  }
+
   /** Takes part in the events of the map, once something says what is where. */
   #addHits(): void {
     const layer = this.#layer;
@@ -149,9 +168,13 @@ export abstract class InteractiveLayerElement<
     }
     const isPassing = (): boolean => this.bubblingPointerEvents === true;
     const times = (): InteractionTimes => this;
+    const drawnAt = (): HitSource["isDrawnAt"] => this.#drawnAt(layer);
     this.#removeHits = addHits(layer, map, {
       element: () => this.drawnOn(layer),
       hitTest: (context) => this.#hitAt(layer, context),
+      get isDrawnAt() {
+        return drawnAt();
+      },
       get passesOn() {
         return isPassing();
       },

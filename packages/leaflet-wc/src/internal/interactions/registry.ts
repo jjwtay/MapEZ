@@ -52,6 +52,8 @@ export class Registry implements Interactions {
   #hovered: Hit | undefined;
   /** Whether Leaflet knows that the pointer is over the map, and not over a hit. */
   #isOverLeaflet = true;
+  /** Whether the map has the cursor of a hand from us. */
+  #hasHand = false;
   #lastTap: { readonly time: number; readonly isLeaflets: boolean } | undefined;
   #listening: AbortController | undefined;
 
@@ -85,6 +87,7 @@ export class Registry implements Interactions {
       this.#press.hit = undefined;
     }
     this.#question?.leave(layer);
+    this.#setHand(false);
     if (this.#layers.size === 0) {
       this.#stop();
     }
@@ -132,6 +135,7 @@ export class Registry implements Interactions {
     this.#listening?.abort();
     this.#listening = undefined;
     this.#map.off("unload", this.#stop, this);
+    this.#setHand(false);
     this.#forget();
     this.#press = undefined;
     this.#hovered = undefined;
@@ -459,12 +463,45 @@ export class Registry implements Interactions {
     }
   }
 
+  // The cursor ---------------------------------------------------------------
+
+  /** Shows a hand where a click is for a layer, as far as the layers can tell that at once. */
+  #showHand(event: PointerEvent, target: Element): void {
+    // While a button is down, the map can be dragged, which has a cursor of its own.
+    if (event.buttons !== 0 || ![...this.#layers].some(({ canTell }) => canTell)) {
+      this.#setHand(false);
+      return;
+    }
+    const at = this.#positionOf(event);
+    // Markers and shapes have a cursor of their own, whatever is below them.
+    const layers = this.#layersAt(target, ["click"], undefined);
+    this.#setHand(layers.some((layer) => layer.isDrawnAt(at) === true));
+  }
+
+  /** Changes the cursor of the map, unless the app has set one. */
+  #setHand(isHand: boolean): void {
+    const { style } = this.#map.getContainer();
+    if (isHand && style.cursor === "") {
+      style.cursor = "pointer";
+      this.#hasHand = true;
+    } else if (!isHand && this.#hasHand) {
+      this.#hasHand = false;
+      if (style.cursor === "pointer") {
+        style.cursor = "";
+      }
+    }
+  }
+
   // Hover --------------------------------------------------------------------
 
   /** Finds what the pointer is over, when it moves or comes to another element. */
   #onHover(event: PointerEvent): void {
     const target = targetOf(event);
-    if (!target || event.buttons !== 0) {
+    if (!target) {
+      return;
+    }
+    this.#showHand(event, target);
+    if (event.buttons !== 0) {
       return;
     }
     const layers = this.#layersAt(target, HOVER_TYPES, this.#interactiveAt(target));
@@ -522,6 +559,8 @@ export class Registry implements Interactions {
   }
 
   #onLeave(event: PointerEvent): void {
+    // Comes back at once when the pointer is still in the map.
+    this.#setHand(false);
     if (this.#isOverLeaflet) {
       return;
     }
