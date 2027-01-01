@@ -75,6 +75,7 @@ export default defineConfig({
           { text: "Getting started", link: "/guide/getting-started" },
           { text: "Projecting in a web worker", link: "/guide/web-workers" },
           { text: "Leaflet web components", link: "/guide/leaflet-web-components" },
+          { text: "Map servers in any map library", link: "/guide/map-servers" },
         ],
       },
       {
@@ -89,6 +90,10 @@ export default defineConfig({
           { text: "@mapez/leaflet-wc", link: "/packages/leaflet-wc" },
           { text: "@mapez/leaflet-proj4", link: "/packages/leaflet-proj4" },
           { text: "@mapez/geometry", link: "/packages/geometry" },
+          { text: "@mapez/wms-client", link: "/packages/wms-client" },
+          { text: "@mapez/wmts-client", link: "/packages/wmts-client" },
+          { text: "@mapez/arcgis-client", link: "/packages/arcgis-client" },
+          { text: "@mapez/client-core", link: "/packages/client-core" },
         ],
       },
       { text: "API", link: "/api/", items: typedocSidebar },

@@ -58,6 +58,12 @@
     "demo": "vite demo",
     "demo:build": "vite build demo"
   },
+  "dependencies": {
+    "@mapez/arcgis-client": "^0.4.1",
+    "@mapez/client-core": "^0.4.1",
+    "@mapez/wms-client": "^0.4.1",
+    "@mapez/wmts-client": "^0.4.1"
+  },
   "devDependencies": {
     "@gml-ts/parser": "^0.9.3",
     "@map-worker/core": "^0.20.0",
@@ -68,27 +74,17 @@
     "@wms-ts/request": "^0.20.0",
     "@wms-ts/wms130": "^0.20.0",
     "@wmts-ts/grid": "^0.6.1",
-    "@wmts-ts/parser": "^0.6.1",
-    "@wmts-ts/request": "^0.6.1",
     "@xmlez/adapter": "^0.22.0",
     "@xmlez/adapter-domparser": "^0.22.0",
     "leaflet": "2.0.0-beta.6"
   },
   "peerDependencies": {
-    "@gml-ts/parser": "^0.9.0",
     "@map-worker/wms": ">=0.9.0 <1.0.0",
     "@map-worker/wmts": ">=0.20.0 <1.0.0",
     "@types/react": "^19.0.0",
-    "@wms-ts/feature-info": ">=0.20.0 <1.0.0",
-    "@wmts-ts/parser": ">=0.6.0 <1.0.0",
-    "@wmts-ts/request": ">=0.6.0 <1.0.0",
-    "@xmlez/adapter-domparser": ">=0.22.0 <1.0.0",
     "leaflet": "^2.0.0-beta.6"
   },
   "peerDependenciesMeta": {
-    "@gml-ts/parser": {
-      "optional": true
-    },
     "@map-worker/wms": {
       "optional": true
     },
@@ -96,18 +92,6 @@
       "optional": true
     },
     "@types/react": {
-      "optional": true
-    },
-    "@wms-ts/feature-info": {
-      "optional": true
-    },
-    "@wmts-ts/parser": {
-      "optional": true
-    },
-    "@wmts-ts/request": {
-      "optional": true
-    },
-    "@xmlez/adapter-domparser": {
       "optional": true
     }
   }

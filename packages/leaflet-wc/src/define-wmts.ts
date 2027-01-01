@@ -1,7 +1,6 @@
 /**
  * Importing this module registers `<leaflet-wmts-tile-layer>`. It is not a part of
- * `@mapez/leaflet-wc/define`, because it needs other packages: `@wmts-ts/parser`, `@wmts-ts/request`
- * and `@xmlez/adapter-domparser`.
+ * `@mapez/leaflet-wc/define`, since what reads the description of a server would make each app larger.
  *
  * @example
  * ```ts

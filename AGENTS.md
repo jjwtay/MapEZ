@@ -33,6 +33,7 @@ This repository houses a monolithic TypeScript library organized within `package
 
 - **All Packages in `packages/*`:** Every workspace package must reside inside `packages/*`. Do not place source packages at the repository root.
 - **Monolithic Architecture:** Keep cohesive modules together inside the primary library package under `packages/` rather than fragmenting features across separate packages unless explicitly requested.
+- **Clients of Map Servers:** `client-core`, `wms-client`, `wmts-client` and `arcgis-client` are separate on purpose, so that each map library can use them. They must not import a map library (a test checks this), and they take and give plain numbers, names of reference systems and the types of `@mapez/mapi`. Code that talks to a server belongs in them, and code that draws belongs in the packages for a map library.
 - **Public Entry Points:** Re-export all public APIs explicitly from each package's `src/index.ts` and avoid deep relative imports across package boundaries.
 - **No Circular Dependencies:** Prevent circular imports both within a package's `src/` and between packages in `packages/*`.
 
@@ -55,7 +56,7 @@ Every feature, bug fix, or refactor **must** follow the **Red-Green-Refactor** c
 - **Strict TypeScript:** Never use `any`, `@ts-ignore`, or `@ts-expect-error` without an explicit, documented justification. Prefer `unknown` and type guards over unsafe type assertions (`as`).
 - **Explicit Exports:** Explicitly type all exported functions, classes, and constants so public API contracts remain stable and self-documenting.
 - **Immutability:** Prefer `readonly` properties, `as const`, and pure functions where practical.
-- **Dependency Hygiene:** Keep shared tooling (`oxlint`, `oxfmt`, TypeScript, test runner) in the root `package.json`, and do not add runtime dependencies to `packages/*/package.json` unless explicitly requested.
+- **Dependency Hygiene:** Keep shared tooling (`oxlint`, `oxfmt`, TypeScript, test runner) in the root `package.json`, and do not add runtime dependencies to `packages/*/package.json` unless explicitly requested. Packages may depend on each other, and the clients of map servers on `@wms-ts/*`, `@wmts-ts/*`, `@gml-ts/*` and `@xmlez/*`.
 
 ## Documentation
 

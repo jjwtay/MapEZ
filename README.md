@@ -26,6 +26,15 @@ MapEZ also includes [`@mapez/leaflet-wc`](packages/leaflet-wc): web components f
 
 [`@mapez/geometry`](packages/geometry) takes lines and areas in degrees across 180 degrees and around the poles, and cuts them where a map ends, such as for GeoJSON.
 
+Four packages talk to map servers, and work with any map library:
+
+| Package                                          | Use it for                                                            |
+| ------------------------------------------------ | --------------------------------------------------------------------- |
+| [`@mapez/wms-client`](packages/wms-client)       | Asking a WMS what is at a place                                       |
+| [`@mapez/wmts-client`](packages/wmts-client)     | The tiles of a WMTS that fit to a map, and asking what is at a place  |
+| [`@mapez/arcgis-client`](packages/arcgis-client) | Map and image services of ArcGIS: images, tiles, questions and logins |
+| [`@mapez/client-core`](packages/client-core)     | What the three share: features, places and grids                      |
+
 ```ts
 import type { Mapi } from "@mapez/mapi";
 import { LeafletMapi } from "@mapez/mapi-leaflet";

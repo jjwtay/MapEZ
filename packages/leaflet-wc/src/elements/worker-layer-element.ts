@@ -1,5 +1,6 @@
 import type { LatLngExpression } from "leaflet";
-import type { FeaturesAtOptions, LayerFeature } from "../internal/feature-info.js";
+import type { LayerFeature } from "@mapez/client-core";
+import type { FeaturesAtOptions } from "../internal/feature-info.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseNumber, parseString } from "../internal/parsers.js";
 import type { WorkerLayer, WorkerLayerParams } from "../internal/worker-layer.js";

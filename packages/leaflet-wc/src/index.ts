@@ -14,17 +14,19 @@ export { CircleMarkerElement } from "./elements/circle-marker-element.js";
 export { DivOverlayElement } from "./elements/div-overlay-element.js";
 export { GridLayerElement } from "./elements/grid-layer-element.js";
 export { ImageOverlayElement } from "./elements/image-overlay-element.js";
-export type { PixelValue } from "./internal/arcgis/image-layer.js";
 export {
   type BrowserLogin,
   type Login,
+  type LoginNeeded,
+  type LoginReason,
   logIn,
   logOut,
   type PasswordLogin,
+  type PixelValue,
   type TokenLogin,
-} from "./internal/logins/log-in.js";
-export type { LoginNeeded, LoginReason } from "./internal/logins/logins.js";
-export type { FeaturesAtOptions, LayerFeature, ReadInfo } from "./internal/feature-info.js";
+} from "@mapez/arcgis-client";
+export type { GridLevel, LayerFeature, ReadInfo, TileGrid } from "@mapez/client-core";
+export type { FeaturesAtOptions } from "./internal/feature-info.js";
 export { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 export { LayerElement } from "./elements/layer-element.js";
 export { LeafletElement } from "./elements/leaflet-element.js";
@@ -45,7 +47,6 @@ export { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
 export { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
 export { WorkerLayerElement } from "./elements/worker-layer-element.js";
 export type { CanvasLayerView } from "./internal/canvas-layer.js";
-export type { WMTSGrid, WMTSGridLevel } from "./internal/tile-grids.js";
 export type { WMSWorkerLayerClient, WMSWorkerPointMap } from "./internal/wms-worker-layer.js";
 export type { WMTSWorkerLayerClient } from "./internal/wmts-worker-layer.js";
 export type {

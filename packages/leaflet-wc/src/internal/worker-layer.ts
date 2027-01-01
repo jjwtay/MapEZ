@@ -1,4 +1,5 @@
 import type { OutdatedArea } from "@map-worker/core";
+import { type Box, featuresOfContent, type LayerFeature } from "@mapez/client-core";
 import {
   Bounds,
   type Coords,
@@ -7,15 +8,8 @@ import {
   type LatLngExpression,
   type LeafletMap,
 } from "leaflet";
-import {
-  FEATURE_COUNT,
-  type FeatureInfoOptions,
-  featuresOfContent,
-  type LayerFeature,
-  tileAt,
-  type TilePoint,
-} from "./feature-info.js";
-import { type Box, boxAt } from "./map-grid.js";
+import { type FeatureInfoOptions, tileAt, type TilePoint } from "./feature-info.js";
+import { boxAt } from "./map-grid.js";
 
 /** The layers that are drawn, and their styles. */
 export interface WorkerLayerParams {
@@ -201,7 +195,7 @@ export abstract class WorkerLayer extends GridLayer {
       place &&
       this.ask(place, this.#tileView(place.coords), {
         infoFormat: infoFormat ?? "application/geo+json",
-        featureCount: featureCount ?? FEATURE_COUNT,
+        featureCount: featureCount ?? 10,
         ...(queryLayers !== undefined && { queryLayers: queryLayers.split(",") }),
         ...(signal && { signal }),
       })?.then((answers) =>

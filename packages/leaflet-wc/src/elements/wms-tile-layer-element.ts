@@ -4,12 +4,8 @@ import {
   type WMSParams,
   type WMSTileLayerOptions,
 } from "leaflet";
-import {
-  askWms,
-  type FeaturesAtOptions,
-  type LayerFeature,
-  type ReadInfo,
-} from "../internal/feature-info.js";
+import type { LayerFeature, ReadInfo } from "@mapez/client-core";
+import { askWms, type FeaturesAtOptions } from "../internal/feature-info.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import {
   parseBoolean,

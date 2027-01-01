@@ -1,6 +1,7 @@
 import type { GetFeatureInfoOptions, WmsClient } from "@map-worker/wms";
+import { pixelAt } from "@mapez/client-core";
 import { Bounds, type Coords, type GridLayerOptions, type LatLngExpression, Point } from "leaflet";
-import { pixelAt, type TilePoint } from "./feature-info.js";
+import type { TilePoint } from "./feature-info.js";
 import {
   type InfoQuestion,
   type View,
@@ -40,8 +41,8 @@ export class WMSWorkerLayer extends WorkerLayer {
       .getFeatureInfo?.({
         ...this.params,
         ...view,
-        i: pixelAt(at.x, view.width),
-        j: pixelAt(at.y, view.height),
+        i: pixelAt(at[0], view.width),
+        j: pixelAt(at[1], view.height),
         ...question,
       })
       .then(({ answers }) => answers);

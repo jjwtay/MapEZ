@@ -1,6 +1,7 @@
 import type { LatLngExpression } from "leaflet";
 import { ArcGISMapLayer, type ArcGISMapLayerOptions } from "../internal/arcgis/map-layer.js";
-import type { FeaturesAtOptions, LayerFeature } from "../internal/feature-info.js";
+import type { LayerFeature } from "@mapez/client-core";
+import type { FeaturesAtOptions } from "../internal/feature-info.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseBoolean, parseNumber, parseString } from "../internal/parsers.js";
 import { ArcGISLayerElement } from "./arcgis-layer-element.js";

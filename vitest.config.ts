@@ -1,16 +1,21 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
+const source = (path: string): string =>
+  fileURLToPath(new URL(`./packages/${path}`, import.meta.url));
+
 export default defineConfig({
   resolve: {
+    // One that begins with the name of another is before it.
     alias: {
-      "@mapez/mapi-cesium-worker": fileURLToPath(
-        new URL("./packages/mapi-cesium-worker/src/index.ts", import.meta.url),
-      ),
-      "@mapez/geometry": fileURLToPath(
-        new URL("./packages/geometry/src/index.ts", import.meta.url),
-      ),
-      "@mapez/mapi": fileURLToPath(new URL("./packages/mapi/src/index.ts", import.meta.url)),
+      "@mapez/arcgis-client": source("arcgis-client/src/index.ts"),
+      "@mapez/client-core": source("client-core/src/index.ts"),
+      "@mapez/geometry": source("geometry/src/index.ts"),
+      "@mapez/mapi-cesium-worker": source("mapi-cesium-worker/src/index.ts"),
+      "@mapez/mapi": source("mapi/src/index.ts"),
+      "@mapez/wms-client/gml": source("wms-client/src/gml.ts"),
+      "@mapez/wms-client": source("wms-client/src/index.ts"),
+      "@mapez/wmts-client": source("wmts-client/src/index.ts"),
     },
   },
   test: {

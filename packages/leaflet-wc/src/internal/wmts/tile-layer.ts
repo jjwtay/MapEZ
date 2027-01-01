@@ -1,35 +1,29 @@
-import { getFeatureInfoUrl, getTileUrl } from "@wmts-ts/request";
+import type { Box, LayerFeature, MapTile } from "@mapez/client-core";
+import { askWMS } from "@mapez/wms-client";
 import {
+  askWMTS,
+  chooseTiles,
+  loadCapabilities,
+  type WMTSOptions,
+  type WMTSTiles,
+} from "@mapez/wmts-client";
+import {
+  Bounds,
   type Coords,
   type DoneCallback,
+  LatLngBounds,
   type LatLngExpression,
   type LeafletMap,
+  Point,
   TileLayer,
   type TileLayerEventMap,
   type TileLayerOptions,
   Util,
 } from "leaflet";
-import {
-  type FeatureInfoOptions,
-  type LayerFeature,
-  loadFeatures,
-  pixelAt,
-  requestOptions,
-  tileAt,
-  wmsInfoUrl,
-} from "../feature-info.js";
+import { type FeatureInfoOptions, questionOf, requestOptions, tileAt } from "../feature-info.js";
 import { emptyTile } from "../empty-tile.js";
-import { crsOf } from "../map-grid.js";
+import { boxAt, crsOf, gridOf } from "../map-grid.js";
 import { type ErrorEvents, reportError } from "../report-error.js";
-import { capabilitiesUrl, chooseTiles, loadCapabilities, type WMTSTiles } from "./service.js";
-import type { WMTSOptions } from "./options.js";
-
-/** A tile by the name that the server has for its level. */
-interface LevelTile {
-  readonly level: string;
-  readonly column: number;
-  readonly row: number;
-}
 
 /** What to ask for a click. */
 export interface WMTSInfoOptions extends FeatureInfoOptions {
@@ -37,18 +31,9 @@ export interface WMTSInfoOptions extends FeatureInfoOptions {
   readonly wmsUrl?: string | undefined;
 }
 
-/** The format to ask for: JSON when there is some, or GML for somebody who reads the answer. */
-function infoFormatOf(
-  formats: readonly string[],
-  { infoFormat, readInfo }: FeatureInfoOptions,
-): string | undefined {
-  return (
-    infoFormat ??
-    formats.find((format) => /^application\/(geo\+)?json/i.test(format)) ??
-    (readInfo && formats.find((format) => /gml/i.test(format))) ??
-    formats[0]
-  );
-}
+/** A box in degrees, as Leaflet wants it. */
+const boundsOf = ([west, south, east, north]: Box): LatLngBounds =>
+  new LatLngBounds([south, west], [north, east]);
 
 /** The tiles of a WMTS server. Which ones there are is known when the server has described itself. */
 export class WMTSTileLayer extends TileLayer<TileLayerOptions, TileLayerEventMap & ErrorEvents> {
@@ -99,14 +84,14 @@ export class WMTSTileLayer extends TileLayer<TileLayerOptions, TileLayerEventMap
     }
     this.#isLoading = true;
     try {
-      this.#description ??= loadCapabilities(
-        capabilitiesUrl(this.#url, this.#asked.params),
-        requestOptions(this),
-      );
+      this.#description ??= loadCapabilities(this.#url, {
+        params: this.#asked.params,
+        init: requestOptions(this),
+      });
       const capabilities = await this.#description;
       const map = this.#map;
       if (map) {
-        this.#show(map, chooseTiles(capabilities, crsOf(map), this.#asked));
+        this.#show(map, chooseTiles(capabilities, gridOf(map), this.#asked));
       }
     } catch (error) {
       if (this.#map) {
@@ -134,32 +119,30 @@ export class WMTSTileLayer extends TileLayer<TileLayerOptions, TileLayerEventMap
     }
   }
 
-  #optionsFor(map: LeafletMap, { fitting, bounds }: WMTSTiles): Partial<TileLayerOptions> {
+  #optionsFor(map: LeafletMap, tiles: WMTSTiles): Partial<TileLayerOptions> {
     const { detectRetina, minZoom = 0, maxZoom = Infinity, maxNativeZoom = Infinity } = this.#given;
     this.#zoomOffset = detectRetina && devicePixelRatio >= 1.5 ? 1 : 0;
     const hasBounds = !this.#given.bounds && crsOf(map).wrapLng !== undefined;
     return {
-      tileSize: fitting.tileSize.divideBy(2 ** this.#zoomOffset).floor(),
+      tileSize: new Point(...tiles.tileSize).divideBy(2 ** this.#zoomOffset).floor(),
       // Tiles for what is further away would be many, so there are none.
-      minZoom: Math.max(minZoom, fitting.minZoom - this.#zoomOffset),
+      minZoom: Math.max(minZoom, tiles.minZoom - this.#zoomOffset),
       maxZoom,
-      maxNativeZoom: Math.min(maxNativeZoom, fitting.maxZoom - this.#zoomOffset),
+      maxNativeZoom: Math.min(maxNativeZoom, tiles.maxZoom - this.#zoomOffset),
       // On other maps, a box in degrees has another shape than the area.
-      ...(hasBounds && bounds && { bounds }),
+      ...(hasBounds && tiles.bounds && { bounds: boundsOf(tiles.bounds) }),
     };
   }
 
   // The tiles ----------------------------------------------------------------
 
-  /** The tile of the server for one of the map, if the layer has it. */
-  #tileOf({ x, y, z }: Coords): LevelTile | undefined {
-    const found = this.#tiles?.fitting.tileOf({ x, y, z: z + this.#zoomOffset });
-    return found && { level: found.level.id, column: found.column, row: found.row };
+  /** The tile as the grid of the map has it, which can be of another zoom than that of the layer. */
+  #tileOf({ x, y, z }: Coords): MapTile {
+    return { x, y, z: z + this.#zoomOffset };
   }
 
   #urlOf(coords: Coords): string | undefined {
-    const tile = this.#tileOf(coords);
-    return this.#tiles && tile && getTileUrl(this.#tiles.source, tile);
+    return this.#tiles?.urlOf(this.#tileOf(coords));
   }
 
   override getTileUrl(coords: Coords): string {
@@ -186,39 +169,24 @@ export class WMTSTileLayer extends TileLayer<TileLayerOptions, TileLayerEventMap
     signal: AbortSignal | undefined,
   ): Promise<readonly LayerFeature[]> | undefined {
     const map = this.#map;
+    const tiles = this.#tiles;
     const place = map && tileAt(this, map, latLng);
-    const tile = place && this.#tileOf(place.coords);
-    if (!map || !this.#tiles || !tile || this.#urlOf(place.coords) === undefined) {
+    if (!map || !tiles || !place || this.#urlOf(place.coords) === undefined) {
       return undefined;
     }
-    const init = requestOptions(this, signal);
-    const layer = this.#asked.layer;
-    if (options.wmsUrl !== undefined) {
-      const { infoFormat = "application/json", queryLayers = layer, featureCount } = options;
-      const url = wmsInfoUrl(options.wmsUrl, {
-        map,
-        place,
-        size: this.getTileSize(),
-        queryLayers,
-        infoFormat,
-        featureCount,
-      });
-      const layers = queryLayers.split(",");
-      return loadFeatures(url, { server: "WMS", infoFormat, layers, reader: options, init });
+    const { coords, at } = place;
+    const question = questionOf(this, options, signal);
+    if (options.wmsUrl === undefined) {
+      return askWMTS(tiles, this.#tileOf(coords), at, question);
     }
-    const { source, infoFormats, fitting } = this.#tiles;
-    const infoFormat = infoFormatOf(infoFormats, options);
-    const url =
-      infoFormat &&
-      getFeatureInfoUrl(source, {
-        tile,
-        // Pixels of the server, which are others than those of the page on a screen with many.
-        i: pixelAt(place.at.x, fitting.tileSize.x),
-        j: pixelAt(place.at.y, fitting.tileSize.y),
-        infoFormat,
-      });
-    return url
-      ? loadFeatures(url, { server: "WMTS", infoFormat, layers: [layer], reader: options, init })
-      : undefined;
+    const crs = crsOf(map);
+    const size = this.getTileSize();
+    const northWest = coords.scaleBy(size);
+    const box = boxAt(crs, new Bounds(northWest, northWest.add(size)), coords.z);
+    return askWMS(
+      options.wmsUrl,
+      { crs: crs.code ?? "", box, width: size.x, height: size.y, at },
+      { ...question, layers: question.queryLayers ?? [tiles.layer] },
+    );
   }
 }

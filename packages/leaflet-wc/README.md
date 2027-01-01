@@ -427,11 +427,7 @@ These options say what to ask for:
 
 ### Servers without GeoJSON
 
-For GML, and the XML of ArcGIS Server, there is `readGml`. It needs three packages, which are only for this:
-
-```sh
-npm install @wms-ts/feature-info @gml-ts/parser @xmlez/adapter-domparser
-```
+For GML, and the XML of ArcGIS Server, there is `readGml`. It is in a module of its own, since not every app needs the parser:
 
 ```js
 import { readGml } from "@mapez/leaflet-wc/gml";
@@ -468,11 +464,7 @@ With a listener for other events too, such as `pointerover`, look at `context.ty
 
 ## Tiles of a WMTS server
 
-`<leaflet-wmts-tile-layer>` shows a layer of a Web Map Tile Service. It needs three packages, which are only for this element:
-
-```sh
-npm install @wmts-ts/parser @wmts-ts/request @xmlez/adapter-domparser
-```
+`<leaflet-wmts-tile-layer>` shows a layer of a Web Map Tile Service. It is registered on its own, since what reads the description of a server would make each app larger:
 
 ```js
 import "@mapez/leaflet-wc/define";

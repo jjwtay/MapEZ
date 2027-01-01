@@ -1,40 +1,46 @@
 import {
+  type ArcGISDrawing,
+  type ArcGISService,
+  hasLogin,
+  loadFile,
+  loadImage,
+  loadService,
+  type LoginReason,
+  RefusedError,
+  watchLogin,
+  wkidOf,
+} from "@mapez/arcgis-client";
+import {
+  type FittingTiles,
+  type MapPoint,
+  metersPerUnit,
+  type RequestParameters,
+} from "@mapez/client-core";
+import {
   type Coords,
   type DoneCallback,
+  LatLng,
   type LatLngExpression,
   Layer,
   type LayerEventMap,
   type LayerOptions,
   type LeafletEvent,
   type LeafletMap,
-  type Point,
+  Point,
   TileLayer,
   Util,
 } from "leaflet";
 import { emptyTile } from "../empty-tile.js";
 import { tileAt } from "../feature-info.js";
-import { boxAt, crsOf, type FittingTiles, fittingTiles, gridAt } from "../map-grid.js";
-import { type LoginReason, loginsOfPage } from "../logins/logins.js";
-import { RefusedError } from "../logins/request.js";
+import { boxAt, crsOf, gridAt, gridOf } from "../map-grid.js";
 import { makeReadable } from "../readable-tiles.js";
 import { type ErrorEvents, reportError } from "../report-error.js";
-import { projectedPlace, wkidOfMap } from "./grid.js";
-import {
-  loadFile,
-  loadImage,
-  loadJson,
-  type Parameters,
-  type ServiceInfo,
-  type ServiceLevel,
-  serviceInfo,
-  serviceUrl,
-} from "./service.js";
 import { type ImageRequest, ViewImage } from "./view-image.js";
 
 export interface ServiceLayerOptions extends LayerOptions {
-  format?: string;
+  format?: string | undefined;
   /** Other parameters of the requests. */
-  params?: Parameters | undefined;
+  params?: RequestParameters | undefined;
   opacity?: number;
   zIndex?: number;
   minZoom?: number | undefined;
@@ -49,19 +55,14 @@ interface ServiceEvents extends ErrorEvents {
   load: LeafletEvent;
 }
 
-/** A place that the layer shows. */
-export interface ShownPlace {
-  readonly info: ServiceInfo;
-  readonly map: LeafletMap;
-  /** The zoom that it is shown at, which for tiles can be another one than that of the map. */
-  readonly zoom: number;
-  /** The place in the reference system of the map. */
-  readonly point: Point;
-  /** How large a pixel is there, in the units of that system. */
-  readonly resolution: number;
-  /** The number of that system. */
-  readonly wkid: number;
+/** A place that the layer shows, and what it shows there. */
+export interface ShownPlace<D extends ArcGISDrawing> {
+  readonly drawing: D;
+  readonly place: MapPoint;
 }
+
+/** The name of the reference system of a map. */
+const crsNameOf = (map: LeafletMap): string => crsOf(map).code ?? "";
 
 /** Puts what a layer draws in an element of our own, and not in its pane. */
 const placeIn = <T extends Layer>(layer: T, container: HTMLElement): T =>
@@ -115,7 +116,7 @@ class ServiceTiles extends TileLayer {
     if (url === undefined) {
       return emptyTile(done);
     }
-    if (!loginsOfPage().find(url)?.access) {
+    if (!hasLogin(url)) {
       return super.createTile(coords, done);
     }
     // An image cannot send a login by itself, and it would have a token in its address.
@@ -131,7 +132,7 @@ class ServiceTiles extends TileLayer {
     this.#loading.set(tile, loading);
     let problem: unknown;
     try {
-      await showFile(tile, await loadFile(url, signal));
+      await showFile(tile, await loadFile(url, { signal }));
     } catch (error) {
       problem = error;
     }
@@ -153,14 +154,22 @@ class ServiceTiles extends TileLayer {
  * that the map shows. What it is made of is known when the server has described the service.
  */
 export abstract class ServiceLayer<
+  D extends ArcGISDrawing = ArcGISDrawing,
   O extends ServiceLayerOptions = ServiceLayerOptions,
 > extends Layer<O, LayerEventMap & ServiceEvents> {
+  static override defaultOptions = {
+    opacity: 1,
+    // That of tiles.
+    zIndex: 1,
+  };
+
   readonly #url: string;
   /** Has the place of the layer in its pane before there is something to show. */
   readonly #container = document.createElement("div");
   #map: LeafletMap | undefined;
   #describing: AbortController | undefined;
-  #info: ServiceInfo | undefined;
+  #service: ArcGISService | undefined;
+  #drawing: D | undefined;
   #shown: ServiceTiles | ViewImage | undefined;
   #refusal: LoginReason | undefined;
   #stopWatching: (() => void) | undefined;
@@ -188,9 +197,9 @@ export abstract class ServiceLayer<
   override onAdd(map: LeafletMap): void {
     this.#map = map;
     this.getPane()?.append(this.#container);
-    this.#stopWatching = loginsOfPage().watch(this.#url, () => {
+    this.#stopWatching = watchLogin(this.#url, () => {
       // Another user can see something else.
-      this.#info = undefined;
+      this.#service = undefined;
       this.#stop();
       void this.#start();
     });
@@ -204,25 +213,15 @@ export abstract class ServiceLayer<
     this.#map = undefined;
   }
 
-  /**
-   * Reads the options that are about what the service has.
-   *
-   * @returns What they need: nothing, an image, or tiles if there are some that fit.
-   */
-  protected abstract prepare(info: ServiceInfo): "nothing" | "image" | "tiles";
-
-  /** Where the service has its images. */
-  protected abstract readonly imagePath: string;
-
-  /** What to ask for an image, beside its place and its size. */
-  protected abstract imageParameters(dotsPerInch: number): Parameters;
+  /** What to show of the service, as the options say. */
+  protected abstract drawingOf(service: ArcGISService): D;
 
   /** Changes options, and shows what is different. */
   set(options: Partial<O>): void {
     Util.setOptions<O>(this, options);
     this.#style();
-    if (this.#info && !("opacity" in options || "zIndex" in options)) {
-      this.#show(this.#info);
+    if (this.#service && !("opacity" in options || "zIndex" in options)) {
+      this.#show(this.#service);
     }
   }
 
@@ -259,9 +258,9 @@ export abstract class ServiceLayer<
     const { signal } = describing;
     this.#describing = describing;
     try {
-      this.#info ??= serviceInfo(await loadJson(serviceUrl(this.#url, "", { f: "json" }), signal));
+      this.#service ??= await loadService(this.#url, { signal });
       if (!signal.aborted) {
-        this.#show(this.#info);
+        this.#show(this.#service);
       }
     } catch (error) {
       if (!signal.aborted) {
@@ -282,27 +281,27 @@ export abstract class ServiceLayer<
   }
 
   /** Shows the tiles or an image, as the options say. */
-  #show(info: ServiceInfo): void {
+  #show(service: ArcGISService): void {
     const map = this.#map;
     if (!map) {
       return;
     }
     try {
-      const kind = this.prepare(info);
-      const isFitting = kind === "tiles" && info.tiles?.wkid === wkidOfMap(map);
-      const tiles = isFitting && fittingTiles(crsOf(map), info.tiles?.levels ?? []);
-      if (kind === "nothing") {
+      const drawing = this.drawingOf(service);
+      const tiles = drawing.tilesFor(gridOf(map));
+      this.#drawing = drawing;
+      if (drawing.shownBy === "nothing") {
         this.#clear();
       } else if (tiles) {
         this.#clear();
-        this.#shown = this.#tiles(info, tiles).addTo(map);
+        this.#shown = this.#tiles(drawing, tiles).addTo(map);
       } else if (this.#shown instanceof ViewImage) {
         this.#shown.layer.redraw();
       } else {
         // Throws for a map that cannot have images, which is better now than at each drawing.
-        wkidOfMap(map);
+        wkidOf(crsNameOf(map));
         this.#clear();
-        this.#shown = this.#image(info);
+        this.#shown = this.#image(drawing);
         this.#shown.layer.addTo(map);
       }
     } catch (error) {
@@ -312,25 +311,23 @@ export abstract class ServiceLayer<
   }
 
   /** The source of the data, as HTML. */
-  #attribution({ copyright }: ServiceInfo): string {
+  #attribution({ service: { copyright } }: D): string {
     const text = document.createElement("span");
     text.textContent = copyright;
     return this.options.attribution ?? text.innerHTML;
   }
 
-  #tiles(info: ServiceInfo, fitting: FittingTiles<ServiceLevel>): ServiceTiles {
+  #tiles(drawing: D, fitting: FittingTiles): ServiceTiles {
     const { minZoom = 0, maxZoom = Infinity } = this.options;
     const tiles = new ServiceTiles(
       (coords) => {
         const tile = fitting.tileOf(coords);
-        return (
-          tile && serviceUrl(this.#url, `/tile/${tile.level.level}/${tile.row}/${tile.column}`, {})
-        );
+        return tile && drawing.tileUrl(tile);
       },
       (error) => this.#fail(error),
       {
-        tileSize: fitting.tileSize,
-        attribution: this.#attribution(info),
+        tileSize: new Point(...fitting.tileSize),
+        attribution: this.#attribution(drawing),
         // Tiles for what is further away would be many, so there are none.
         minZoom: Math.max(minZoom, fitting.minZoom),
         maxZoom,
@@ -346,12 +343,12 @@ export abstract class ServiceLayer<
     return placeIn(tiles, this.#container);
   }
 
-  #image(info: ServiceInfo): ViewImage {
+  #image(drawing: D): ViewImage {
     const image = new ViewImage({
-      attribution: this.#attribution(info),
+      attribution: this.#attribution(drawing),
       isRead: this.options.drawnWithin !== undefined,
-      urlOf: (request) => this.#imageUrl(info, request),
-      load: loadImage,
+      urlOf: (request) => this.#imageUrl(request),
+      load: (url, signal) => loadImage(url, { signal }),
       onLoading: () => this.fire("loading"),
       onLoad: () => this.fire("load"),
       onError: (error) => this.#fail(error),
@@ -367,27 +364,13 @@ export abstract class ServiceLayer<
     return zoom >= minZoom && zoom <= maxZoom;
   }
 
-  #imageUrl(
-    { maxSize }: ServiceInfo,
-    { map, zoom, area, pixelRatio }: ImageRequest,
-  ): string | undefined {
+  #imageUrl({ map, zoom, area, pixelRatio }: ImageRequest): string | undefined {
     if (!this.#isShownAt(zoom)) {
       return undefined;
     }
-    const size = area.getSize().multiplyBy(pixelRatio);
-    // A larger image would be of another shape than what it is for.
-    const part = Math.min(1, maxSize.x / size.x, maxSize.y / size.y);
-    const wkid = wkidOfMap(map);
-    return serviceUrl(this.#url, this.imagePath, {
-      bbox: boxAt(crsOf(map), area, zoom).join(","),
-      bboxSR: wkid,
-      imageSR: wkid,
-      size: [size.x, size.y].map((length) => Math.max(1, Math.round(length * part))).join(","),
-      format: this.options.format ?? "png",
-      ...this.imageParameters(Math.round(96 * pixelRatio * part)),
-      f: "image",
-      ...this.options.params,
-    });
+    const { x: width, y: height } = area.getSize();
+    const box = boxAt(crsOf(map), area, zoom);
+    return this.#drawing?.imageUrl({ crs: crsNameOf(map), box, width, height }, pixelRatio);
   }
 
   // What is where --------------------------------------------------------------
@@ -401,30 +384,36 @@ export abstract class ServiceLayer<
   }
 
   /** A place as it is shown, or `undefined` where the layer shows nothing. */
-  protected shownAt(latLng: LatLngExpression): ShownPlace | undefined {
+  protected shownAt(latLng: LatLngExpression): ShownPlace<D> | undefined {
     const map = this.#map;
-    const info = this.#info;
+    const drawing = this.#drawing;
     const zoom = map && this.#zoomAt(map, latLng);
-    if (!map || !info || zoom === undefined) {
+    if (!map || !drawing || zoom === undefined) {
       return undefined;
     }
-    const point = projectedPlace(map, map.wrapLatLng(latLng));
-    return { info, map, zoom, point, wkid: wkidOfMap(map), ...gridAt(crsOf(map), zoom) };
+    const crs = crsOf(map);
+    const { x, y } = crs.project(map.wrapLatLng(latLng));
+    // In degrees, one to the east is 1, whatever the name of the system.
+    const isInDegrees = Math.abs(crs.project(new LatLng(0, 1)).x - 1) < 0.01;
+    return {
+      drawing,
+      place: {
+        crs: crsNameOf(map),
+        point: [x, y],
+        resolution: gridAt(crs, zoom).resolution,
+        metersPerUnit: isInDegrees ? metersPerUnit("EPSG:4326") : 1,
+      },
+    };
   }
 
-  /** Asks the service something. The answer is empty when it wants a login and somebody was told. */
-  protected async ask(
-    path: string,
-    parameters: Parameters,
-    signal: AbortSignal | undefined,
-  ): Promise<Readonly<Record<string, unknown>>> {
-    const url = serviceUrl(this.#url, path, { ...parameters, f: "json", ...this.options.params });
+  /** Waits for an answer, or takes another one when the server wants a login and somebody was told. */
+  protected async answered<T>(asking: Promise<T>, otherwise: T): Promise<T> {
     try {
-      return await loadJson(url, signal);
+      return await asking;
     } catch (error) {
       // When the login has ended, the whole layer loads again, and tells it if it cannot.
       if (error instanceof RefusedError && (error.reason === "ended" || this.#tellRefusal(error))) {
-        return {};
+        return otherwise;
       }
       throw error;
     }

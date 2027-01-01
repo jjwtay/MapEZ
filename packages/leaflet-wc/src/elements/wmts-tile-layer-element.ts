@@ -1,5 +1,6 @@
+import type { LayerFeature, ReadInfo } from "@mapez/client-core";
 import type { LatLngExpression, TileLayerOptions } from "leaflet";
-import type { FeaturesAtOptions, LayerFeature, ReadInfo } from "../internal/feature-info.js";
+import type { FeaturesAtOptions } from "../internal/feature-info.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseNumber, parseRecord, parseString } from "../internal/parsers.js";
 import { WMTSTileLayer } from "../internal/wmts/tile-layer.js";
@@ -28,9 +29,8 @@ import { TileLayerElement } from "./tile-layer-element.js";
  * or go to the event `error` of the element's Leaflet layer if that has a
  * listener.
  *
- * It is not registered with the other elements, because it needs
- * `@wmts-ts/parser`, `@wmts-ts/request` and `@xmlez/adapter-domparser`: import
- * `@mapez/leaflet-wc/define-wmts`.
+ * It is not registered with the other elements, since what reads the
+ * description would make each app larger: import `@mapez/leaflet-wc/define-wmts`.
  *
  * @typeParam Hit - What `hitTest` gives, for a class that has its own.
  *
@@ -106,7 +106,7 @@ export class WMTSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLay
       layerStyle: {
         parse: parseString,
         option: false,
-        update: (layer, layerStyle) => layer.set({ layerStyle }),
+        update: (layer, layerStyle) => layer.set({ style: layerStyle }),
       },
       format: {
         parse: parseString,
@@ -191,7 +191,7 @@ export class WMTSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLay
     if (!url || !layer) {
       return undefined;
     }
-    const asked = { layer, layerStyle, format, matrixSet, dimensions, params };
+    const asked = { layer, style: layerStyle, format, matrixSet, dimensions, params };
     return this.withReadableImages(
       new WMTSTileLayer(url, asked, this.layerOptions<TileLayerOptions>()),
     );

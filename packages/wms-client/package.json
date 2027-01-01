@@ -1,0 +1,43 @@
+{
+  "name": "@mapez/wms-client",
+  "version": "0.4.1",
+  "description": "Asks a WMS server what is at a place, for any map library.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jjwtay/MapEZ.git",
+    "directory": "packages/wms-client"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./gml": {
+      "types": "./dist/gml.d.ts",
+      "import": "./dist/gml.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@gml-ts/parser": "^0.9.3",
+    "@mapez/client-core": "^0.4.1",
+    "@wms-ts/feature-info": "^0.20.0",
+    "@wms-ts/request": "^0.20.0",
+    "@xmlez/adapter-domparser": "^0.22.0"
+  }
+}
