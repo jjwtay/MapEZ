@@ -11,12 +11,14 @@ export type {
   HitTestContext,
   InteractionEvent,
   InteractionHandlers,
-  InteractionOptions,
   InteractionPosition,
+  Interactions,
+  InteractiveLayer,
+} from "./internal/interactions/types.js";
+export type {
+  InteractionOptions,
   InteractionRegistration,
   InteractionTimes,
   InteractionType,
-  Interactions,
-  InteractiveLayer,
   NoHit,
-} from "./internal/interactions/types.js";
+} from "@mapez/interactions";

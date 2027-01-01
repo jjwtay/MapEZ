@@ -1,10 +1,11 @@
+import type { NoHit } from "@mapez/interactions";
 import type { ShapeFeature } from "@mapez/client-core";
 import type { LatLngExpression, Point } from "leaflet";
 import {
   ArcGISFeatureLayer,
   type ArcGISFeatureLayerOptions,
 } from "../internal/arcgis/feature-layer.js";
-import type { HitTestContext, InteractionPosition, NoHit } from "../internal/interactions/types.js";
+import type { HitTestContext, InteractionPosition } from "../internal/interactions/types.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseBoolean, parseNumber, parseString } from "../internal/parsers.js";
 import { ArcGISLayerElement } from "./arcgis-layer-element.js";

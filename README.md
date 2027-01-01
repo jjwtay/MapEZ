@@ -37,6 +37,8 @@ Four packages talk to map servers, and work with any map library:
 
 [`@mapez/feature-canvas`](packages/feature-canvas) draws points, lines and areas on a canvas over any map, and says which one is under the pointer.
 
+[`@mapez/interactions`](packages/interactions) gives each click on a map to the topmost layer that has something there, also when layers ask a server first. It works with any map library.
+
 ```ts
 import type { Mapi } from "@mapez/mapi";
 import { LeafletMapi } from "@mapez/mapi-leaflet";

@@ -1,11 +1,7 @@
+import type { InteractionTimes, NoHit } from "@mapez/interactions";
 import type { LatLng, Layer, Point } from "leaflet";
 import { isDrawnNear } from "../internal/drawn-pixels.js";
-import type {
-  HitTestContext,
-  InteractionPosition,
-  InteractionTimes,
-  NoHit,
-} from "../internal/interactions/types.js";
+import type { HitTestContext, InteractionPosition } from "../internal/interactions/types.js";
 import { addHits, type HitSource } from "../internal/layer-hits.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseNumber } from "../internal/parsers.js";

@@ -1,3 +1,4 @@
+import type { InteractionType } from "@mapez/interactions";
 import {
   Bounds,
   DomUtil,
@@ -13,11 +14,7 @@ import {
   Util,
   type ZoomAnimEvent,
 } from "leaflet";
-import type {
-  InteractionEvent,
-  InteractionPosition,
-  InteractionType,
-} from "./interactions/types.js";
+import type { InteractionEvent, InteractionPosition } from "./interactions/types.js";
 
 /**
  * What a canvas layer shows while it draws.
