@@ -1,6 +1,6 @@
 {
   "name": "@mapez/mapi-cesium",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "@mapez/mapi implementation backed by a CesiumJS scene.",
   "license": "MIT",
   "repository": {
@@ -30,7 +30,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mapez/mapi": "^0.4.0"
+    "@mapez/mapi": "^0.4.1"
   },
   "devDependencies": {
     "cesium": "^1.148.1"

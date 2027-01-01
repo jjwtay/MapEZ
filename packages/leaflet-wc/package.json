@@ -1,6 +1,6 @@
 {
   "name": "@mapez/leaflet-wc",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Web components for Leaflet 2: declarative, reactive maps, panes and layers.",
   "license": "MIT",
   "repository": {

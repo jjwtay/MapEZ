@@ -1,6 +1,6 @@
 {
   "name": "@mapez/mapi-proj4",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "@mapez/mapi implementation backed by proj4js.",
   "license": "MIT",
   "repository": {
@@ -30,8 +30,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mapez/geometry": "^0.4.0",
-    "@mapez/mapi": "^0.4.0",
+    "@mapez/geometry": "^0.4.1",
+    "@mapez/mapi": "^0.4.1",
     "proj4": "^2.23.0"
   }
 }

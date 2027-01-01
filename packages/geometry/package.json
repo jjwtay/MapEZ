@@ -1,6 +1,6 @@
 {
   "name": "@mapez/geometry",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Lines and areas in degrees: across 180 degrees, around the poles, and cut at the edge of a map.",
   "license": "MIT",
   "repository": {
