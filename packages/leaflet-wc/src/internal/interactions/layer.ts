@@ -24,6 +24,10 @@ export interface Hit {
 export interface Layer extends InteractionTimes {
   readonly element: () => Element | null | undefined;
   readonly takes: (type: InteractionType) => boolean;
+  /** Whether it can say what it has drawn. */
+  readonly canTell: boolean;
+  /** Whether it has drawn something at a place, or `undefined` when it cannot tell. */
+  readonly isDrawnAt: (at: InteractionPosition) => boolean | undefined;
   /** Whether every event goes on to the layers below. */
   readonly passesOn: boolean;
   /** Asks the layer. An error is one that it throws, or that its promise is rejected with. */
@@ -71,7 +75,21 @@ export function layerOf<Value>(
   const layer: Layer = {
     element: () => (typeof source.element === "function" ? source.element() : source.element),
     takes: (type) => source.on[type] !== undefined,
+    get canTell() {
+      return source.isDrawnAt !== undefined;
+    },
+    isDrawnAt(at) {
+      try {
+        return source.isDrawnAt?.(at.containerPoint, at);
+      } catch (error) {
+        onError(error);
+        return undefined;
+      }
+    },
     ask(point, context) {
+      if (layer.isDrawnAt(context) === false) {
+        return undefined;
+      }
       const answer = source.hitTest(point, context);
       return isPromise(answer) ? Promise.resolve(answer).then(hitOf) : hitOf(answer);
     },

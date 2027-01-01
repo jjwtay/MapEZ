@@ -54,6 +54,15 @@ export abstract class ArcGISLayerElement<
   declare minZoom: number | undefined;
   /** Attribute `max-zoom`: the highest zoom that the layer is shown at. */
   declare maxZoom: number | undefined;
+  /**
+   * Attribute `drawn-within`: asks only where the layer has drawn something
+   * within this distance of the event, in pixels, and shows a hand there when
+   * the element has a listener for `click`. Where the layer is transparent, the
+   * layers below do not wait, and there is no request. By default, it is asked
+   * everywhere. A click that is a bit off still counts
+   * with a distance of at least the `tolerance` of a map service.
+   */
+  declare drawnWithin: number | undefined;
 
   static {
     defineOptions<ArcGISLayerElement, ServiceLayer>(this, {
@@ -64,6 +73,7 @@ export abstract class ArcGISLayerElement<
       zIndex: { parse: parseNumber, update: (layer, zIndex) => layer.set({ zIndex }) },
       minZoom: { parse: parseNumber },
       maxZoom: { parse: parseNumber },
+      drawnWithin: { parse: parseNumber },
     });
   }
 

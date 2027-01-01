@@ -26,6 +26,8 @@ interface Shown {
 
 export interface ViewImageOptions {
   readonly attribution: string;
+  /** Whether the pixels are read each time the pointer moves. */
+  readonly isRead: boolean;
   /** The URL of an image, or `undefined` when there is none at the zoom. */
   readonly urlOf: (request: ImageRequest) => string | undefined;
   readonly load: (url: string, signal: AbortSignal) => Promise<ImageBitmap>;
@@ -84,7 +86,10 @@ export class ViewImage implements CanvasLayerHost {
 
   constructor(options: ViewImageOptions) {
     this.#options = options;
-    this.layer = new CanvasLayer(this, { attribution: options.attribution });
+    this.layer = new CanvasLayer(this, {
+      attribution: options.attribution,
+      willReadFrequently: options.isRead,
+    });
   }
 
   draw(context: CanvasRenderingContext2D, view: CanvasLayerView): void {

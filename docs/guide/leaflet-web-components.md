@@ -130,6 +130,18 @@ layer.hitTest = async (point, { latlng, signal }) => {
 layer.addEventListener("click", (event) => console.log(event.hit));
 ```
 
+With many such layers, set `drawn-within`. A layer then only asks where it has drawn something within that many pixels of the click, and the pointer is a hand there:
+
+```html
+<leaflet-wms-tile-layer
+  url="https://ows.example/wms"
+  layers="rivers"
+  format="image/png"
+  transparent
+  drawn-within="4"
+></leaflet-wms-tile-layer>
+```
+
 With several such layers, the topmost one with a hit gets the click. The [package page](/packages/leaflet-wc#clicks-on-tile-layers) tells how long a slow server is waited for, and how to tell all layers instead.
 
 ## Let users log in to a server

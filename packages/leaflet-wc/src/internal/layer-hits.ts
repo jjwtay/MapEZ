@@ -1,9 +1,10 @@
-import type { LatLng, Layer, LeafletMap } from "leaflet";
+import type { LatLng, Layer, LeafletMap, Point } from "leaflet";
 import { interactionsOf } from "./interactions/interactions-of.js";
 import type {
   HitTestContext,
   InteractionEvent,
   InteractionHandlers,
+  InteractionPosition,
   InteractionTimes,
   InteractionType,
 } from "./interactions/types.js";
@@ -24,6 +25,8 @@ export interface HitSource extends InteractionTimes {
   /** What the layer is drawn on. */
   readonly element: () => Element | null | undefined;
   readonly hitTest: (context: HitTestContext) => unknown;
+  /** Whether it has drawn something at a place, if it can tell. */
+  readonly isDrawnAt: ((at: InteractionPosition) => boolean | undefined) | undefined;
   /** Whether the layers below and the map get the events too. */
   readonly passesOn: boolean;
 }
@@ -60,6 +63,10 @@ export function addHits(layer: Layer, map: LeafletMap, source: HitSource): () =>
   const registration = interactionsOf(map).add({
     element: source.element,
     hitTest: (_point, context) => source.hitTest(context),
+    get isDrawnAt() {
+      const { isDrawnAt } = source;
+      return isDrawnAt && ((_point: Point, at: InteractionPosition) => isDrawnAt(at));
+    },
     on,
     get passesOn() {
       return source.passesOn;

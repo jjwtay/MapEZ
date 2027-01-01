@@ -380,6 +380,131 @@ describe("the order of the layers", () => {
   });
 });
 
+/** Moves the pointer on the map, and gives its cursor. */
+const over = (ground: HTMLElement, type = "pointermove", init: PointerEventInit = {}) => {
+  pointer(ground, type, init);
+  return ground.style.cursor;
+};
+
+const fail = (): never => {
+  throw new Error("broken");
+};
+
+describe("layers that know what they have drawn", () => {
+  it("are asked only where they have", () => {
+    const { map, ground } = setup();
+    let isDrawn: boolean | undefined = false;
+    const isDrawnAt = vi.fn<NonNullable<InteractiveLayer["isDrawnAt"]>>(() => isDrawn);
+    layer(map, "low", "low", "a");
+    layer(map, "high", "high", "b", { isDrawnAt });
+    click(ground);
+    expect(log).toEqual(["ask low", "low click"]);
+    const [point, position] = isDrawnAt.mock.calls[0] ?? [];
+    expect(point).toMatchObject({ x: 100, y: 50 });
+    expect(position?.latlng.equals(map.containerPointToLatLng([100, 50]))).toBe(true);
+    isDrawn = true;
+    log = [];
+    click(ground);
+    expect(log).toEqual(["ask high", "high click"]);
+    // It does not know.
+    isDrawn = undefined;
+    log = [];
+    click(ground);
+    expect(log).toEqual(["ask high", "high click"]);
+  });
+
+  it("make the layers below wait for no server where they have nothing", () => {
+    const { map, ground } = setup();
+    layer(map, "low", "low", "a");
+    server(map, "high", "high", 100, "b", { isDrawnAt: () => false });
+    click(ground);
+    expect(log).toEqual(["ask low", "low click"]);
+  });
+
+  it("are asked when they fail to tell, which is reported", () => {
+    const { map, ground } = setup();
+    const onError = vi.fn<(error: unknown) => void>();
+    interactionsOf(map, { onError });
+    layer(map, "low", "low", "a", { isDrawnAt: fail });
+    click(ground);
+    expect(log).toEqual(["ask low", "low click"]);
+    expect(onError).toHaveBeenCalledWith(new Error("broken"));
+    expect(over(ground)).toBe("");
+  });
+
+  it("have a hand over what can be clicked, which Leaflet notices nothing of", () => {
+    const { map, ground } = setup();
+    map.on("pointermove", () => log.push("map pointermove"));
+    let isDrawn: boolean | undefined = true;
+    layer(map, "low", "low", "a", { isDrawnAt: () => isDrawn });
+    expect(over(ground)).toBe("pointer");
+    expect(log).toEqual(["map pointermove"]);
+    isDrawn = undefined;
+    expect(over(ground)).toBe("");
+    isDrawn = true;
+    expect(over(ground, "pointerover")).toBe("pointer");
+    expect(over(ground, "pointerout", { relatedTarget: document.body })).toBe("");
+  });
+
+  it("have no hand when they do not take clicks, or are below a control", () => {
+    const { map, ground } = setup();
+    layer(map, "low", "low", "a", { types: ["contextmenu"], isDrawnAt: () => true });
+    expect(over(ground)).toBe("");
+    layer(map, "high", "high", "a", { isDrawnAt: () => true });
+    expect(over(ground)).toBe("pointer");
+    const control = ground.querySelector(".leaflet-control");
+    if (!control) throw new Error("Expected a control");
+    pointer(control, "pointerover");
+    expect(ground.style.cursor).toBe("");
+  });
+
+  it("have no hand while the map is dragged", () => {
+    const { map, ground } = setup();
+    layer(map, "low", "low", "a", { isDrawnAt: () => true });
+    expect(over(ground)).toBe("pointer");
+    pointer(ground, "pointerdown", { buttons: 1 });
+    expect(over(ground, "pointermove", { buttons: 1, clientX: 110 })).toBe("");
+    pointer(ground, "pointerup");
+    expect(over(ground)).toBe("pointer");
+  });
+
+  it("have no hand any more when they leave", () => {
+    const { map, ground } = setup();
+    const low = layer(map, "low", "low", "a", { isDrawnAt: () => true });
+    layer(map, "high", "high", "a");
+    over(ground);
+    low.remove();
+    expect(ground.style.cursor).toBe("");
+  });
+
+  it("have no hand any more when the map is removed", () => {
+    const { map, ground, element } = setup();
+    layer(map, "low", "low", "a", { isDrawnAt: () => true });
+    over(ground);
+    element.remove();
+    expect(ground.style.cursor).toBe("");
+  });
+
+  it("leave the cursor of the app alone", () => {
+    const { map, ground } = setup();
+    let isDrawn = true;
+    layer(map, "low", "low", "a", { isDrawnAt: () => isDrawn });
+    ground.style.cursor = "crosshair";
+    expect(over(ground)).toBe("crosshair");
+    isDrawn = false;
+    expect(over(ground)).toBe("crosshair");
+    // The app can have a hand of its own.
+    ground.style.cursor = "pointer";
+    expect(over(ground)).toBe("pointer");
+    ground.style.cursor = "";
+    isDrawn = true;
+    over(ground);
+    ground.style.cursor = "wait";
+    isDrawn = false;
+    expect(over(ground)).toBe("wait");
+  });
+});
+
 describe("with Leaflet's own layers", () => {
   const MARKER = `<leaflet-marker latlng="0, 0"></leaflet-marker>`;
 

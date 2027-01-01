@@ -112,6 +112,18 @@ export interface InteractiveLayer<Hit = unknown> extends InteractionTimes {
     point: Point,
     context: HitTestContext,
   ) => Hit | NoHit | PromiseLike<Hit | NoHit>;
+  /**
+   * Says at once whether the layer has drawn something at a place. Where it has not, `hitTest` is not
+   * called, so that no layer waits for a server. Where it has, the pointer is a hand if the layer
+   * takes `click`. It is called each time the pointer moves, so it has to be fast.
+   *
+   * @param point - The place in the map's container, in pixels.
+   * @param position - The place in degrees, and the browser's event.
+   * @returns Whether it has, or `undefined` when it cannot tell. Then `hitTest` is called, and there is no hand.
+   */
+  readonly isDrawnAt?:
+    | ((point: Point, position: InteractionPosition) => boolean | undefined)
+    | undefined;
   /** What to call for each event. */
   readonly on: InteractionHandlers<Hit>;
   /**

@@ -201,6 +201,6 @@ export class WMSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLaye
       const extra: Partial<WMSParams> = params;
       layer.setParams(extra, true);
     }
-    return layer;
+    return this.withReadableImages(layer);
   }
 }

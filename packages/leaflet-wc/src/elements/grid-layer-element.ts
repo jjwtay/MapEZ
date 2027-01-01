@@ -56,6 +56,14 @@ export abstract class GridLayerElement<
   declare leafletClassName: GridLayerOptions["className"];
   /** Attribute `keep-buffer`. */
   declare keepBuffer: GridLayerOptions["keepBuffer"];
+  /**
+   * Attribute `drawn-within`: asks only where the layer has drawn something
+   * within this distance of the event, in pixels, and shows a hand there when
+   * the element has a listener for `click`. Where the layer is transparent, the
+   * layers below do not wait, and there is no request. By default, it is asked
+   * everywhere.
+   */
+  declare drawnWithin: number | undefined;
 
   static {
     defineOptions<GridLayerElement, GridLayer>(this, {
@@ -73,6 +81,7 @@ export abstract class GridLayerElement<
       noWrap: { parse: parseBoolean },
       leafletClassName: { parse: parseString, option: "className" },
       keepBuffer: { parse: parseNumber },
+      drawnWithin: { parse: parseNumber, option: false },
     });
   }
 
