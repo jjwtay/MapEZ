@@ -213,11 +213,23 @@ export class CanvasLayer extends Layer<CanvasLayerOptions, LayerEventMap & HitEv
     }
   }
 
+  /**
+   * Makes the browser take note of where the canvas is, so that an animation starts there. It does
+   * so by itself only once per frame, and the canvas can have been drawn for another view since, such
+   * as at the end of a pan.
+   */
+  #startHere(): void {
+    this.#canvas.style.transition = "none";
+    this.#canvas.getBoundingClientRect();
+    this.#canvas.style.transition = "";
+  }
+
   /** Scales the drawing to where it is at the end of a zoom animation. */
   #animateTo({ center, zoom }: ZoomAnimEvent): void {
     const map = this.#map;
     if (map) {
       this.#isZooming = true;
+      this.#startHere();
       const middle = map.containerPointToLayerPoint(map.getSize().divideBy(2));
       this.#place(zoom, map.project(center, zoom).subtract(middle).round());
     }

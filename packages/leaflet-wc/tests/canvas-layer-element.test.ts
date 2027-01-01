@@ -268,6 +268,23 @@ describe("<leaflet-canvas-layer> drawing", () => {
     expect(log).toEqual(["draw"]);
   });
 
+  it("starts a zoom animation where it is, also when it was drawn in the same frame", () => {
+    const { map, canvasOf } = drawn();
+    const canvas = canvasOf();
+    if (!canvas) throw new Error("Expected a canvas");
+    const { transform } = canvas.style;
+    // The browser takes note of the styles when it is asked for the place of an element.
+    const noted: string[][] = [];
+    vi.spyOn(canvas, "getBoundingClientRect").mockImplementation(() => {
+      noted.push([canvas.style.transition, canvas.style.transform]);
+      return new DOMRect();
+    });
+    map.fire("zoomanim", { center: new LatLng(0, 0), zoom: 4 });
+    expect(noted).toEqual([["none", transform]]);
+    expect(canvas.style.transition).toBe("");
+    expect(canvas.style.transform).not.toBe(transform);
+  });
+
   it("waits for the end of a zoom animation", () => {
     const { map, layer } = drawn();
     map.fire("zoomanim", { center: new LatLng(0, 0), zoom: 4 });
