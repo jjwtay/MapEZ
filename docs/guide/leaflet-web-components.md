@@ -85,6 +85,22 @@ pin.addEventListener("click", (event) => console.log(event.latlng));
 
 An `onclick` attribute works too. As in Leaflet, a marker with a listener keeps the click from the map, while a shape passes it on; the `bubbling-pointer-events` attribute changes that. The [package page](/packages/leaflet-wc#clicks-and-other-pointer-events) lists the other events.
 
+## Let your own layers share clicks
+
+Layers that Leaflet does not know, such as a canvas of your own that covers all of the map, can join a registry. It gives a click to the topmost one that has something there, and to no other:
+
+```ts
+import { interactionsOf } from "@mapez/leaflet-wc/interactions";
+
+interactionsOf(map.leaflet).add({
+  element: canvas,
+  hitTest: (point) => aircraft.find((one) => one.isAt(point)),
+  on: { click: (event) => console.log(event.hit, event.latlng) },
+});
+```
+
+The layers can come later, and can ask a server before they answer. The [package page](/packages/leaflet-wc#layers-of-your-own-that-share-clicks) has the details.
+
 ## Use it in React
 
 React 19 can use the elements as tags. Pass options as properties, and handlers as `onclick` in lowercase:
