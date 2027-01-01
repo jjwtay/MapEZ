@@ -35,6 +35,8 @@ import type { TooltipElement } from "./elements/tooltip-element.js";
 import type { VideoOverlayElement } from "./elements/video-overlay-element.js";
 import type { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 import type { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
+import type { WMTSTileLayerElement } from "./elements/wmts-tile-layer-element.js";
+import type { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
 import type { LoginNeeded } from "./internal/logins/logins.js";
 import type { LayerElementEventMap, LayerHitEventMap } from "./internal/pointer-events.js";
 
@@ -134,6 +136,10 @@ export interface LeafletElements {
   "leaflet-wms-tile-layer": LeafletElementProps<WMSTileLayerElement>;
   /** The props of {@link WMSWorkerLayerElement}. */
   "leaflet-wms-worker-layer": LeafletElementProps<WMSWorkerLayerElement>;
+  /** The props of `WMTSTileLayerElement` of `@mapez/leaflet-wc/wmts`. */
+  "leaflet-wmts-tile-layer": LeafletElementProps<WMTSTileLayerElement>;
+  /** The props of {@link WMTSWorkerLayerElement}. */
+  "leaflet-wmts-worker-layer": LeafletElementProps<WMTSWorkerLayerElement>;
   /** The props of {@link ArcGISImageLayerElement}. */
   "leaflet-arcgis-image-layer": LeafletElementProps<ArcGISImageLayerElement>;
   /** The props of {@link ArcGISMapLayerElement}. */

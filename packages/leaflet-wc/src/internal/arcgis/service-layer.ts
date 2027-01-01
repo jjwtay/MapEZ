@@ -11,17 +11,21 @@ import {
   TileLayer,
   Util,
 } from "leaflet";
+import { emptyTile } from "../empty-tile.js";
 import { tileAt } from "../feature-info.js";
+import { boxAt, crsOf, type FittingTiles, fittingTiles, gridAt } from "../map-grid.js";
 import { type LoginReason, loginsOfPage } from "../logins/logins.js";
 import { RefusedError } from "../logins/request.js";
 import { makeReadable } from "../readable-tiles.js";
-import { boxOf, gridAt, levelsOf, projectedPlace, wkidOfMap } from "./grid.js";
+import { type ErrorEvents, reportError } from "../report-error.js";
+import { projectedPlace, wkidOfMap } from "./grid.js";
 import {
   loadFile,
   loadImage,
   loadJson,
   type Parameters,
   type ServiceInfo,
+  type ServiceLevel,
   serviceInfo,
   serviceUrl,
 } from "./service.js";
@@ -40,8 +44,7 @@ export interface ServiceLayerOptions extends LayerOptions {
 }
 
 /** The events of the layer, beside those of each layer. */
-interface ServiceEvents {
-  error: LeafletEvent & { readonly error: unknown };
+interface ServiceEvents extends ErrorEvents {
   loading: LeafletEvent;
   load: LeafletEvent;
 }
@@ -82,14 +85,15 @@ async function showFile(image: HTMLImageElement, file: Blob): Promise<void> {
 
 /** The ready-made tiles of a service. */
 class ServiceTiles extends TileLayer {
-  readonly #urlOf: (coords: Coords) => string;
+  /** The address of a tile, if the service has one there. */
+  readonly #urlOf: (coords: Coords) => string | undefined;
   /** Is told when the server wants a login. */
   readonly #onRefused: (error: RefusedError) => void;
   /** The tiles that are on their way. */
   readonly #loading = new Map<HTMLElement, AbortController>();
 
   constructor(
-    urlOf: (coords: Coords) => string,
+    urlOf: (coords: Coords) => string | undefined,
     onRefused: (error: RefusedError) => void,
     options: ConstructorParameters<typeof TileLayer>[1],
   ) {
@@ -103,11 +107,14 @@ class ServiceTiles extends TileLayer {
   override beforeAdd(): void {}
 
   override getTileUrl(coords: Coords): string {
-    return this.#urlOf(coords);
+    return this.#urlOf(coords) ?? "";
   }
 
   override createTile(coords: Coords, done: DoneCallback): HTMLElement {
-    const url = this.getTileUrl(coords);
+    const url = this.#urlOf(coords);
+    if (url === undefined) {
+      return emptyTile(done);
+    }
     if (!loginsOfPage().find(url)?.access) {
       return super.createTile(coords, done);
     }
@@ -236,15 +243,7 @@ export abstract class ServiceLayer<
       this.#refusal = error.reason;
     }
     if (!this.#tellRefusal(error)) {
-      this.#report(error);
-    }
-  }
-
-  #report(error: unknown): void {
-    if (this.listens("error", true)) {
-      this.fire("error", { error }, true);
-    } else {
-      console.error(error);
+      reportError(this, error);
     }
   }
 
@@ -290,13 +289,13 @@ export abstract class ServiceLayer<
     }
     try {
       const kind = this.prepare(info);
-      const levels =
-        kind === "tiles" && info.tiles ? levelsOf(map, info.tiles) : new Map<number, number>();
+      const isFitting = kind === "tiles" && info.tiles?.wkid === wkidOfMap(map);
+      const tiles = isFitting && fittingTiles(crsOf(map), info.tiles?.levels ?? []);
       if (kind === "nothing") {
         this.#clear();
-      } else if (levels.size > 0) {
+      } else if (tiles) {
         this.#clear();
-        this.#shown = this.#tiles(info, levels).addTo(map);
+        this.#shown = this.#tiles(info, tiles).addTo(map);
       } else if (this.#shown instanceof ViewImage) {
         this.#shown.layer.redraw();
       } else {
@@ -308,7 +307,7 @@ export abstract class ServiceLayer<
       }
     } catch (error) {
       this.#clear();
-      this.#report(error);
+      reportError(this, error);
     }
   }
 
@@ -319,19 +318,23 @@ export abstract class ServiceLayer<
     return this.options.attribution ?? text.innerHTML;
   }
 
-  #tiles(info: ServiceInfo, levels: ReadonlyMap<number, number>): ServiceTiles {
-    const zooms = [...levels.keys()];
+  #tiles(info: ServiceInfo, fitting: FittingTiles<ServiceLevel>): ServiceTiles {
     const { minZoom = 0, maxZoom = Infinity } = this.options;
     const tiles = new ServiceTiles(
-      ({ x, y, z }) => serviceUrl(this.#url, `/tile/${levels.get(z)}/${y}/${x}`, {}),
+      (coords) => {
+        const tile = fitting.tileOf(coords);
+        return (
+          tile && serviceUrl(this.#url, `/tile/${tile.level.level}/${tile.row}/${tile.column}`, {})
+        );
+      },
       (error) => this.#fail(error),
       {
-        tileSize: info.tiles?.size ?? 256,
+        tileSize: fitting.tileSize,
         attribution: this.#attribution(info),
         // Tiles for what is further away would be many, so there are none.
-        minZoom: Math.max(minZoom, ...zooms.slice(0, 1)),
+        minZoom: Math.max(minZoom, fitting.minZoom),
         maxZoom,
-        maxNativeZoom: Math.max(...zooms),
+        maxNativeZoom: fitting.maxZoom,
       },
     );
     if (this.options.drawnWithin !== undefined) {
@@ -376,7 +379,7 @@ export abstract class ServiceLayer<
     const part = Math.min(1, maxSize.x / size.x, maxSize.y / size.y);
     const wkid = wkidOfMap(map);
     return serviceUrl(this.#url, this.imagePath, {
-      bbox: boxOf(map, area, zoom),
+      bbox: boxAt(crsOf(map), area, zoom).join(","),
       bboxSR: wkid,
       imageSR: wkid,
       size: [size.x, size.y].map((length) => Math.max(1, Math.round(length * part))).join(","),
@@ -406,7 +409,7 @@ export abstract class ServiceLayer<
       return undefined;
     }
     const point = projectedPlace(map, map.wrapLatLng(latLng));
-    return { info, map, zoom, point, wkid: wkidOfMap(map), ...gridAt(map, zoom) };
+    return { info, map, zoom, point, wkid: wkidOfMap(map), ...gridAt(crsOf(map), zoom) };
   }
 
   /** Asks the service something. The answer is empty when it wants a login and somebody was told. */

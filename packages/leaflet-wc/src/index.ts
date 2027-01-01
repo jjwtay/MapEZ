@@ -42,8 +42,12 @@ export { TooltipElement } from "./elements/tooltip-element.js";
 export { VideoOverlayElement } from "./elements/video-overlay-element.js";
 export { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 export { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
+export { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
+export { WorkerLayerElement } from "./elements/worker-layer-element.js";
 export type { CanvasLayerView } from "./internal/canvas-layer.js";
+export type { WMTSGrid, WMTSGridLevel } from "./internal/tile-grids.js";
 export type { WMSWorkerLayerClient, WMSWorkerPointMap } from "./internal/wms-worker-layer.js";
+export type { WMTSWorkerLayerClient } from "./internal/wmts-worker-layer.js";
 export type {
   LayerElementEventMap,
   LayerHitEvent,

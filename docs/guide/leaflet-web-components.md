@@ -99,6 +99,18 @@ wms.addEventListener("click", (event) => {
 
 The server has to have GeoJSON and allow requests from other origins. The [package page](/packages/leaflet-wc#clicks-on-wms-layers) shows how to read GML and other formats.
 
+A WMTS layer does it too. It has ready-made tiles, so you only give it the address of the server and the name of a layer. Many WMTS servers cannot say what is where. A WMS with the same layers can answer for them, as `wms-url`:
+
+```html
+<leaflet-wmts-tile-layer
+  url="https://wmts.geo.admin.ch/EPSG/3857/1.0.0/WMTSCapabilities.xml"
+  layer="ch.bafu.schutzgebiete-paerke_nationaler_bedeutung"
+  wms-url="https://wms.geo.admin.ch/"
+></leaflet-wmts-tile-layer>
+```
+
+This element needs some packages of its own, which the [package page](/packages/leaflet-wc#tiles-of-a-wmts-server) lists.
+
 The layer of a map service of ArcGIS does the same. It shows the tiles of the service, or an image when there are none:
 
 ```html

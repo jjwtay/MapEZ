@@ -370,6 +370,19 @@ describe("an ArcGIS map layer with ready-made tiles", () => {
     expect(tilesIn(pane)).toEqual([]);
   });
 
+  it("counts the tiles from where the service does", async () => {
+    answers["MapServer"] = () => ({
+      ...CACHED,
+      // The first tile is at the middle of the world, as for a service of the south-east only.
+      tileInfo: { ...CACHED.tileInfo, origin: { x: 0, y: 0 } },
+    });
+    const { pane, errors } = await setup();
+    // There are none before the first one.
+    expect(new Set(tilesIn(pane))).toEqual(new Set(["/tile/3/0/0"]));
+    expect(pane.querySelectorAll(".leaflet-tile")).toHaveLength(4);
+    expect(errors).toEqual([]);
+  });
+
   it("knows the older numbers of web mercator", async () => {
     answers["MapServer"] = () => ({
       ...CACHED,

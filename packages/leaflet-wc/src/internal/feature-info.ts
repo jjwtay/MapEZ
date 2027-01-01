@@ -1,13 +1,16 @@
 import {
+  Bounds,
   type Coords,
   type GridLayer,
   LatLngBounds,
   type LatLngExpression,
   type LeafletMap,
   type Point,
+  type TileLayer,
   type WMSTileLayer,
 } from "leaflet";
 import { isRecord } from "./is-record.js";
+import { boxAt, crsOf } from "./map-grid.js";
 
 /** Something that a server has at a place. It has the same form for each kind of server. */
 export interface LayerFeature {
@@ -127,6 +130,81 @@ function infoUrl(
   return url.href;
 }
 
+/** A place in a tile, to ask a WMS about that does not draw the tile. */
+interface WMSPlace extends Omit<FeatureInfoOptions, "readInfo"> {
+  readonly map: LeafletMap;
+  readonly place: TilePoint;
+  /** The size of the tile, in pixels. */
+  readonly size: Point;
+}
+
+/** The URL that asks a WMS about a pixel of a tile of another server. */
+export function wmsInfoUrl(
+  service: string,
+  { map, place: { coords, at }, size, infoFormat, queryLayers, featureCount }: WMSPlace,
+): string {
+  const crs = crsOf(map);
+  const northWest = coords.scaleBy(size);
+  const url = new URL(service, document.baseURI);
+  const parameters = {
+    service: "WMS",
+    // In later versions, the order of the coordinates depends on the reference system.
+    version: "1.1.1",
+    request: "GetFeatureInfo",
+    layers: queryLayers,
+    query_layers: queryLayers,
+    styles: "",
+    format: "image/png",
+    srs: crs.code,
+    bbox: boxAt(crs, new Bounds(northWest, northWest.add(size)), coords.z).join(","),
+    width: size.x,
+    height: size.y,
+    x: pixelAt(at.x, size.x),
+    y: pixelAt(at.y, size.y),
+    info_format: infoFormat,
+    feature_count: featureCount ?? FEATURE_COUNT,
+  };
+  for (const [name, value] of Object.entries(parameters)) {
+    url.searchParams.set(name, String(value));
+  }
+  return url.href;
+}
+
+/** What requests have in common with those for the images of a layer. */
+export function requestOptions(layer: TileLayer, signal?: AbortSignal): RequestInit {
+  const { crossOrigin, referrerPolicy } = layer.options;
+  return {
+    ...(signal && { signal }),
+    ...(crossOrigin === "use-credentials" && { credentials: "include" }),
+    ...(referrerPolicy && { referrerPolicy }),
+  };
+}
+
+/** What is known of an answer before it is there. */
+interface InfoRequest {
+  /** What kind of server it is, for messages. */
+  readonly server: "WMS" | "WMTS";
+  readonly infoFormat: string;
+  /** The names of the layers that are asked. */
+  readonly layers: readonly string[];
+  /** Can have a `readInfo`. */
+  readonly reader: FeatureInfoOptions;
+  readonly init: RequestInit;
+}
+
+/** Asks a server what is at a place, and reads its answer. */
+export async function loadFeatures(
+  url: string,
+  { server, infoFormat, layers, reader, init }: InfoRequest,
+): Promise<readonly LayerFeature[]> {
+  const { text, type = infoFormat } = await fetchText(url, server, init);
+  if (text.trim() === "") {
+    return [];
+  }
+  const features = await (reader.readInfo?.(text, type) ?? readJson(text, type, server));
+  return features.map((feature) => withLayer(feature, layers));
+}
+
 /**
  * Asks a WMS what is at a place, as its tile there shows it.
  *
@@ -148,26 +226,22 @@ export function askWms(
     queryLayers = String(layer.wmsParams.layers),
     featureCount = FEATURE_COUNT,
   } = options;
-  const { crossOrigin, referrerPolicy } = layer.options;
-  const answer = fetchText(infoUrl(layer, tile, { infoFormat, queryLayers, featureCount }), {
-    ...(signal && { signal }),
-    ...(crossOrigin === "use-credentials" && { credentials: "include" }),
-    ...(referrerPolicy && { referrerPolicy }),
-  });
-  return answer.then(async ({ text, type = infoFormat }) => {
-    if (text.trim() === "") {
-      return [];
-    }
-    const features = await (options.readInfo?.(text, type) ?? readJson(text, type));
-    return features.map((feature) => withLayer(feature, queryLayers.split(",")));
+  return loadFeatures(infoUrl(layer, tile, { infoFormat, queryLayers, featureCount }), {
+    server: "WMS",
+    infoFormat,
+    layers: queryLayers.split(","),
+    reader: options,
+    init: requestOptions(layer, signal),
   });
 }
 
 /** An error of the server. It can come after an answer that looks right, as with MapServer. */
-const EXCEPTION = /<(?:\w+:)?ServiceException\b([^>]*)>(?:\s*<!\[CDATA\[)?([^<\]]*)/;
+const EXCEPTION =
+  /<(?:\w+:)?(?:Service)?Exception\b([^>]*)>\s*(?:<(?:\w+:)?ExceptionText\b[^>]*>\s*)?(?:<!\[CDATA\[)?([^<\]]*)/;
 
 async function fetchText(
   url: string,
+  server: InfoRequest["server"],
   init: RequestInit,
 ): Promise<{ readonly text: string; readonly type?: string }> {
   const response = await fetch(url, init);
@@ -176,10 +250,12 @@ async function fetchText(
   if (exception !== undefined) {
     // It can have entities, such as `&#39;`.
     const { body } = new DOMParser().parseFromString(message, "text/html");
-    throw new Error(`The WMS server has an error: ${body.textContent.trim() || attributes.trim()}`);
+    throw new Error(
+      `The ${server} server has an error: ${body.textContent.trim() || attributes.trim()}`,
+    );
   }
   if (!response.ok) {
-    throw new Error(`The WMS server answers with HTTP status ${response.status}`);
+    throw new Error(`The ${server} server answers with HTTP status ${response.status}`);
   }
   const type = response.headers.get("content-type");
   return type === null ? { text } : { text, type };
@@ -236,7 +312,11 @@ function featuresOfGeoJson(value: unknown, layer?: string): readonly LayerFeatur
   ];
 }
 
-const readJson: ReadInfo = (text, type) => {
+function readJson(
+  text: string,
+  type: string,
+  server: InfoRequest["server"],
+): readonly LayerFeature[] {
   let features: readonly LayerFeature[] | undefined;
   try {
     features = featuresOfGeoJson(JSON.parse(text));
@@ -245,11 +325,11 @@ const readJson: ReadInfo = (text, type) => {
   }
   if (!features) {
     throw new Error(
-      `The WMS server answers in ${type}, which is not GeoJSON. Set another infoFormat, or a readInfo that reads it`,
+      `The ${server} server answers in ${type}, which is not GeoJSON. Set another infoFormat, or a readInfo that reads it`,
     );
   }
   return features;
-};
+}
 
 /** The features in what a plugin of a worker has, which can be of any form. */
 export const featuresOfContent = (content: unknown, layer: string): readonly LayerFeature[] =>

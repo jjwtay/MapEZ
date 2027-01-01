@@ -11,9 +11,11 @@
     "packages/leaflet-proj4/src/index.ts",
     "packages/leaflet-wc/src/index.ts",
     "packages/leaflet-wc/src/define.ts",
+    "packages/leaflet-wc/src/define-wmts.ts",
     "packages/leaflet-wc/src/gml.ts",
     "packages/leaflet-wc/src/interactions.ts",
-    "packages/leaflet-wc/src/react.ts"
+    "packages/leaflet-wc/src/react.ts",
+    "packages/leaflet-wc/src/wmts.ts"
   ],
   "tsconfig": "tsconfig.json",
   "plugin": ["typedoc-plugin-markdown", "typedoc-vitepress-theme"],
