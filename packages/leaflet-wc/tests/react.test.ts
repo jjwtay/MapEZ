@@ -3,6 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  CanvasLayerElement,
   CircleElement,
   type LayerPointerEvent,
   MapElement,
@@ -55,6 +56,18 @@ const openPopupText = (): string | null | undefined => {
 };
 
 describe("in React 19", () => {
+  it("gives a canvas layer its functions, and draws again with new ones", async () => {
+    await render(createElement("leaflet-canvas-layer", { draw: () => {}, hitTest: () => 1 }));
+    const layer = query(host, "leaflet-canvas-layer", CanvasLayerElement);
+    const leaflet = leafletOf(layer);
+    const redraw = vi.spyOn(leaflet, "redraw");
+    const draw = vi.fn<() => void>();
+    await render(createElement("leaflet-canvas-layer", { draw, hitTest: () => 2 }));
+    expect(layer.leaflet).toBe(leaflet);
+    expect(layer.draw).toBe(draw);
+    expect(redraw).toHaveBeenCalled();
+  });
+
   it("passes props to the elements as properties", async () => {
     await render(createElement("leaflet-circle", { latLng: [51.508, -0.11], radius: 500 }));
     expect(leafletOf(query(host, "leaflet-map", MapElement)).getZoom()).toBe(13);

@@ -110,6 +110,7 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-tile-layer>`       | `TileLayerElement`      | `TileLayer`    | `GridLayerElement`    | `url`                               |
 | `<leaflet-wms-tile-layer>`   | `WMSTileLayerElement`   | `WMSTileLayer` | `TileLayerElement`    | `url`                               |
 | `<leaflet-wms-worker-layer>` | `WMSWorkerLayerElement` | `GridLayer`    | `GridLayerElement`    | `client`, `layers`                  |
+| `<leaflet-canvas-layer>`     | `CanvasLayerElement`    | `Layer`        | `LayerElement`        | `draw`                              |
 | `<leaflet-image-overlay>`    | `ImageOverlayElement`   | `ImageOverlay` | `LayerElement`        | `url`, `bounds`                     |
 | `<leaflet-video-overlay>`    | `VideoOverlayElement`   | `VideoOverlay` | `ImageOverlayElement` | `url` or `<video>`, `bounds`        |
 | `<leaflet-svg-overlay>`      | `SVGOverlayElement`     | `SVGOverlay`   | `ImageOverlayElement` | a child `<svg>`, `bounds`           |
@@ -167,6 +168,7 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | grid and tile layers | `url`, `opacity`, `z-index`                                                                                                                                                                                                                         |
 | WMS tile layer       | WMS parameters (`layers`, `styles`, `format`, `transparent`, `version`, …) and `params`                                                                                                                                                             |
 | WMS worker layer     | `layers`, `styles`                                                                                                                                                                                                                                  |
+| canvas layer         | `draw`, `hitTest`                                                                                                                                                                                                                                   |
 | image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
 | video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
 | marker               | `latlng`, `opacity`, `z-index-offset`, `rotation`, `icon`, `leaflet-draggable`                                                                                                                                                                      |
@@ -205,11 +207,11 @@ Layer elements get the pointer events of what they draw, so listen to them like 
 polygon.addEventListener("click", (event) => console.log(event.latlng, event.shiftKey));
 ```
 
-The events are `click`, `dblclick`, `contextmenu`, `pointerdown`, `pointerup`, `pointermove`, `pointerover`, `pointerout`, `keydown` and `keyup`. Pointer events also have Leaflet's `latlng`, `containerPoint`, `layerPoint` and `originalEvent`. Listeners stay when the element replaces its Leaflet object. Image, video and SVG overlays need `interactive`, as in Leaflet; tile layers have no pointer events.
+The events are `click`, `dblclick`, `contextmenu`, `pointerdown`, `pointerup`, `pointermove`, `pointerover`, `pointerout`, `keydown` and `keyup`. Pointer events also have Leaflet's `latlng`, `containerPoint`, `layerPoint` and `originalEvent`. Listeners stay when the element replaces its Leaflet object. Image, video and SVG overlays need `interactive`, as in Leaflet; a [canvas layer](#a-canvas-for-your-own-data) needs a `hitTest`; tile layers have no pointer events.
 
 Whether the map also gets a `click`, `dblclick`, `contextmenu`, `pointerover` or `pointerout` follows Leaflet, for listeners on `<leaflet-map>` and on its Leaflet map alike:
 
-- A marker keeps the event; shapes and other layers pass it on. Set `bubbling-pointer-events` to `true` or `false` to change that.
+- A marker and a hit of a canvas layer keep the event; shapes and other layers pass it on. Set `bubbling-pointer-events` to `true` or `false` to change that.
 - `event.stopPropagation()` keeps any event from the map.
 - An element without a listener leaves the event to the map.
 
@@ -234,7 +236,7 @@ For TypeScript, import the types of the tags once, anywhere in your project. The
 import "@mapez/leaflet-wc/react";
 ```
 
-They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
+They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a `<leaflet-canvas-layer>` is `unknown`, unless the handler says what it is, as in `onclick={(event: CanvasLayerPointerEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
 
 ```tsx
 import type { MarkerElement } from "@mapez/leaflet-wc";
@@ -311,9 +313,97 @@ map.leaflet.on("click", async ({ latlng }) => {
 });
 ```
 
+## A canvas for your own data
+
+`<leaflet-canvas-layer>` is one canvas that covers all of the map, for data that is too much for markers and shapes. Give it a `draw`, and a `hitTest` if it should get clicks:
+
+```html preview
+<leaflet-map center="30, 10" zoom="3" style="height: 400px">
+  <leaflet-pane name="base">
+    <leaflet-tile-layer
+      url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      max-zoom="19"
+      attribution="&copy; OpenStreetMap contributors"
+    ></leaflet-tile-layer>
+  </leaflet-pane>
+  <leaflet-pane name="stations">
+    <leaflet-canvas-layer>
+      <leaflet-popup></leaflet-popup>
+    </leaflet-canvas-layer>
+  </leaflet-pane>
+</leaflet-map>
+```
+
+```js preview
+const layer = document.querySelector("leaflet-canvas-layer");
+const popup = layer.querySelector("leaflet-popup");
+
+const stations = Array.from({ length: 20_000 }, (_, id) => ({
+  name: `Station ${id}`,
+  latlng: [Math.random() * 140 - 65, Math.random() * 360 - 180],
+}));
+let drawn = [];
+
+layer.draw = (context, view) => {
+  drawn = stations
+    .filter(({ latlng }) => view.bounds.contains(latlng))
+    .map((station) => ({ station, point: view.toPoint(station.latlng) }));
+  context.fillStyle = "crimson";
+  for (const { point } of drawn) {
+    context.fillRect(point.x - 2, point.y - 2, 4, 4);
+  }
+};
+
+layer.hitTest = (point) => drawn.findLast((one) => one.point.distanceTo(point) < 5)?.station;
+
+layer.addEventListener("click", (event) => {
+  popup.textContent = event.hit.name;
+});
+```
+
+- **Pixels** are those of the map's container, in `draw` and in `hitTest` alike. So what you draw at a point is at that point in `hitTest`, also while the map moves. The canvas is sharp on dense screens without scaling anything yourself.
+- **`draw`** gets an empty canvas and the view: `toPoint(latlng)`, the `bounds` and `area` that the canvas covers, the `zoom`, the `map`, and the `origin` and `pixelRatio` for doing the math yourself.
+- **It draws again** after the map has moved, zoomed or changed its size. Call `redraw()` when your data has changed. It draws once in the next frame, however often you call it.
+- **While the map moves,** the last drawing moves along. `padding` is how far the canvas goes on beyond the edges of the map, by default `0.1` of its size. With `continuous` it draws in each frame of a drag, so `draw` has to be fast.
+- **`hitTest`** gives what is at a pixel, and that is the `hit` of the event. `undefined`, `null` and `false` are no hit. It is asked only for events that the element has a listener for.
+- **A hit ends the event:** the layers below and the map do not get it. `event.passOn()` lets it go on, and so does `bubbling-pointer-events` for all events. The order is that of the panes. The layer shares it with markers, and with [layers of your own](#layers-of-your-own-that-share-clicks).
+- **A server** can answer too: `hitTest` can give a promise for `click` and `contextmenu`. `yield-after` and `give-up-after` are the times of [layers that ask a server](#layers-that-ask-a-server).
+
+For a layer that has its own data, extend the class:
+
+```ts
+import { CanvasLayerElement, type CanvasLayerView } from "@mapez/leaflet-wc";
+import type { Point } from "leaflet";
+
+class AircraftLayer extends CanvasLayerElement<Aircraft> {
+  #aircraft: readonly Aircraft[] = [];
+  #points: readonly Point[] = [];
+
+  set aircraft(aircraft: readonly Aircraft[]) {
+    this.#aircraft = aircraft;
+    this.redraw();
+  }
+
+  override draw(context: CanvasRenderingContext2D, view: CanvasLayerView) {
+    this.#points = this.#aircraft.map(({ latlng }) => view.toPoint(latlng));
+    for (const { x, y } of this.#points) {
+      context.fillRect(x - 3, y - 3, 6, 6);
+    }
+  }
+
+  override hitTest(point: Point) {
+    return this.#aircraft[this.#points.findLastIndex((at) => at.distanceTo(point) < 6)];
+  }
+}
+
+customElements.define("aircraft-layer", AircraftLayer);
+```
+
+`<aircraft-layer>` then goes in a pane like any other layer, also later in a map that is already there. `event.hit` is an `Aircraft`.
+
 ## Layers of your own that share clicks
 
-Leaflet gives a click to its own markers and shapes in their order. A canvas of your own that covers all of the map has no place in that order: with `map.on("click")` in each layer, all of them get every click. The registry in `@mapez/leaflet-wc/interactions` gives an event to the topmost layer that has something there, and to no other. It is for any Leaflet 2 map, with or without the elements, and does nothing until you add a layer.
+Leaflet gives a click to its own markers and shapes in their order. A canvas of your own that covers all of the map has no place in that order: with `map.on("click")` in each layer, all of them get every click. The registry in `@mapez/leaflet-wc/interactions` gives an event to the topmost layer that has something there, and to no other. It is for any Leaflet 2 map, with or without the elements, and does nothing until you add a layer. A [`<leaflet-canvas-layer>`](#a-canvas-for-your-own-data) with a `hitTest` is in it by itself.
 
 ```js
 import { interactionsOf } from "@mapez/leaflet-wc/interactions";

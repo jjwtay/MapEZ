@@ -5,6 +5,7 @@
  * @module @mapez/leaflet-wc
  */
 export { defineLeafletElements } from "./define-leaflet-elements.js";
+export { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 export { CircleElement } from "./elements/circle-element.js";
 export { CircleMarkerElement } from "./elements/circle-marker-element.js";
 export { DivOverlayElement } from "./elements/div-overlay-element.js";
@@ -26,8 +27,11 @@ export { TooltipElement } from "./elements/tooltip-element.js";
 export { VideoOverlayElement } from "./elements/video-overlay-element.js";
 export { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 export { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
+export type { CanvasLayerView } from "./internal/canvas-layer.js";
 export type { WMSWorkerLayerClient, WMSWorkerPointMap } from "./internal/wms-worker-layer.js";
 export type {
+  CanvasLayerEventMap,
+  CanvasLayerPointerEvent,
   LayerElementEventMap,
   LayerPointerEvent,
   LayerPointerEventProps,

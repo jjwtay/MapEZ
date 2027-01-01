@@ -1,3 +1,4 @@
+import { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import { CircleElement } from "./elements/circle-element.js";
 import { CircleMarkerElement } from "./elements/circle-marker-element.js";
 import { ImageOverlayElement } from "./elements/image-overlay-element.js";
@@ -22,6 +23,7 @@ const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: str
   TileLayerElement,
   WMSTileLayerElement,
   WMSWorkerLayerElement,
+  CanvasLayerElement,
   ImageOverlayElement,
   VideoOverlayElement,
   SVGOverlayElement,
