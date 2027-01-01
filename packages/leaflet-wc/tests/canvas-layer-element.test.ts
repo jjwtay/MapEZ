@@ -132,6 +132,11 @@ describe("<leaflet-canvas-layer> drawing", () => {
     expect(canvasOf()).toBeInstanceOf(HTMLCanvasElement);
   });
 
+  it("keeps its size on a page whose styles limit that of a canvas", () => {
+    const { canvasOf } = drawn();
+    expect(canvasOf()?.style).toMatchObject({ maxWidth: "none", maxHeight: "none" });
+  });
+
   it("has no layer until it can draw", () => {
     const { root, canvasOf } = setup();
     const layer = query(root, "leaflet-canvas-layer", CanvasLayerElement);

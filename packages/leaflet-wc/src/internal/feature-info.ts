@@ -7,6 +7,7 @@ import {
   type Point,
   type WMSTileLayer,
 } from "leaflet";
+import { isRecord } from "./is-record.js";
 
 /** Something that a server has at a place. It has the same form for each kind of server. */
 export interface LayerFeature {
@@ -199,9 +200,6 @@ function withLayer(feature: LayerFeature, asked: readonly string[]): LayerFeatur
 }
 
 // The answer ---------------------------------------------------------------
-
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** A feature without what is not known of it. */
 export const featureOf = ({ layer, id, properties, source }: LayerFeature): LayerFeature => ({

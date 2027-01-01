@@ -5,6 +5,7 @@
  * @module @mapez/leaflet-wc
  */
 export { defineLeafletElements } from "./define-leaflet-elements.js";
+export { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 export { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 export { CircleElement } from "./elements/circle-element.js";
 export { CircleMarkerElement } from "./elements/circle-marker-element.js";

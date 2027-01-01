@@ -99,6 +99,16 @@ wms.addEventListener("click", (event) => {
 
 The server has to have GeoJSON and allow requests from other origins. The [package page](/packages/leaflet-wc#clicks-on-wms-layers) shows how to read GML and other formats.
 
+The layer of a map service of ArcGIS does the same. It shows the tiles of the service, or an image when there are none:
+
+```html
+<leaflet-arcgis-map-layer
+  url="https://gis.example/arcgis/rest/services/Roads/MapServer"
+></leaflet-arcgis-map-layer>
+```
+
+The [package page](/packages/leaflet-wc#map-services-of-arcgis) tells how to choose the layers that are shown and asked.
+
 Other tiles need a `hitTest` to know what is where. It can ask a server too:
 
 ```ts
