@@ -38,12 +38,18 @@ interface Tile {
 /** How large the map around a point is, in pixels. It is odd, so the point is in the middle of one. */
 const POINT_MAP_SIZE = 101;
 
+/** Whether an area can be in a view. It is taken as such when it has no box in the CRS of the view. */
 function overlaps({ crs, bbox }: View, area: OutdatedArea): boolean {
-  if (area.bbox === undefined || area.crs !== crs) {
-    return true;
-  }
-  const [west, south, east, north] = area.bbox;
-  return west <= bbox[2] && bbox[0] <= east && south <= bbox[3] && bbox[1] <= north;
+  // Since 0.19, map-worker can give `areas`, in several CRSs, in place of one `crs` and `bbox`.
+  const areas: readonly Pick<OutdatedArea, "crs" | "bbox">[] = area.areas ?? [area];
+  const boxes = areas.flatMap((one) => (one.crs === crs && one.bbox ? [one.bbox] : []));
+  return (
+    boxes.length === 0 ||
+    boxes.some(
+      ([west, south, east, north]) =>
+        west <= bbox[2] && bbox[0] <= east && south <= bbox[3] && bbox[1] <= north,
+    )
+  );
 }
 
 function show(tile: Tile, image: ImageBitmap): void {

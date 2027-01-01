@@ -161,6 +161,31 @@ describe("WMSWorkerLayerElement", () => {
     expect(calls).toHaveLength(all);
   });
 
+  it("asks again for just the tiles in the areas of its CRS, when there are several", async () => {
+    const { calls, answerAll, outdated } = setup();
+    const all = calls.length;
+    await answerAll();
+    const other = { crs: "CRS:84", bbox: [-180, -90, 180, 90] } as const;
+    outdated({
+      layer: "reports",
+      areas: [other, { crs: "EPSG:3857", bbox: [1000, -2000, 2000, -1000] }],
+    });
+    expect(calls).toHaveLength(1);
+    expect(middle(calls)).toHaveLength(1);
+    await answerAll();
+    outdated({
+      layer: "reports",
+      areas: [
+        { crs: "EPSG:3857", bbox: [1000, -2000, 2000, -1000] },
+        { crs: "EPSG:3857", bbox: [-2000, 1000, -1000, 2000] },
+      ],
+    });
+    expect(calls).toHaveLength(2);
+    await answerAll();
+    outdated({ layer: "reports", areas: [other] });
+    expect(calls).toHaveLength(all);
+  });
+
   it("asks once more after the answer, however often a tile gets outdated until then", async () => {
     const { calls, outdated } = setup();
     const all = calls.length;

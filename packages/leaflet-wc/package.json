@@ -42,15 +42,15 @@
     "demo:build": "vite build demo"
   },
   "devDependencies": {
-    "@gml-ts/parser": "^0.9.2",
-    "@map-worker/core": "^0.17.0",
-    "@map-worker/wms": "^0.17.0",
-    "@wms-ts/feature-info": "^0.15.0",
-    "@wms-ts/parser": "^0.15.0",
-    "@wms-ts/request": "^0.15.0",
-    "@wms-ts/wms130": "^0.15.0",
-    "@xmlez/adapter": "^0.20.0",
-    "@xmlez/adapter-domparser": "^0.20.0",
+    "@gml-ts/parser": "^0.9.3",
+    "@map-worker/core": "^0.20.0",
+    "@map-worker/wms": "^0.20.0",
+    "@wms-ts/feature-info": "^0.20.0",
+    "@wms-ts/parser": "^0.20.0",
+    "@wms-ts/request": "^0.20.0",
+    "@wms-ts/wms130": "^0.20.0",
+    "@xmlez/adapter": "^0.22.0",
+    "@xmlez/adapter-domparser": "^0.22.0",
     "leaflet": "2.0.0-beta.6"
   },
   "peerDependencies": {
