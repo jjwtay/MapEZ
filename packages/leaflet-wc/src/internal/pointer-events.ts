@@ -37,11 +37,11 @@ export type LayerElementEventMap = Readonly<
 >;
 
 /**
- * A pointer event of a canvas layer, with what was hit.
+ * A pointer event of a layer that says what is where, with what was hit.
  *
  * @typeParam Hit - What the layer's `hitTest` gives.
  */
-export type CanvasLayerPointerEvent<Hit = unknown> = LayerPointerEvent & {
+export type LayerHitEvent<Hit = unknown> = LayerPointerEvent & {
   /** What the layer's `hitTest` gave. */
   readonly hit: Hit;
   /**
@@ -52,12 +52,12 @@ export type CanvasLayerPointerEvent<Hit = unknown> = LayerPointerEvent & {
 };
 
 /**
- * The events of canvas layers that differ from those of other elements.
+ * The events of layers that say what is where, which differ from those of other elements.
  *
  * @typeParam Hit - What the layer's `hitTest` gives.
  */
-export type CanvasLayerEventMap<Hit = unknown> = Readonly<
-  Record<keyof LayerElementEventMap, CanvasLayerPointerEvent<Hit>>
+export type LayerHitEventMap<Hit = unknown> = Readonly<
+  Record<keyof LayerElementEventMap, LayerHitEvent<Hit>>
 >;
 
 /** Whether `bubblingPointerEvents: false` keeps the event from the map, for each event an element gets. */

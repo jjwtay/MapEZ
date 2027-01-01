@@ -114,6 +114,14 @@ export interface InteractiveLayer<Hit = unknown> extends InteractionTimes {
   ) => Hit | NoHit | PromiseLike<Hit | NoHit>;
   /** What to call for each event. */
   readonly on: InteractionHandlers<Hit>;
+  /**
+   * Whether every event goes on, as if each handler called `passOn`. So each layer with a hit is told,
+   * down to one that keeps the event. The layers below do not wait for this one, which can be told
+   * after them.
+   *
+   * @defaultValue `false`
+   */
+  readonly passesOn?: boolean | undefined;
 }
 
 /** The options of a map's {@link Interactions}. */

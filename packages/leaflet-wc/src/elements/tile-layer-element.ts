@@ -32,6 +32,8 @@ const parseReferrerPolicy = parseStringOrFalse(
  * `url` updates the existing layer (`setUrl`), as do `opacity` and `z-index`;
  * other options replace it.
  *
+ * @typeParam Hit - What `hitTest` gives.
+ *
  * @example
  * ```html
  * <leaflet-tile-layer
@@ -41,7 +43,7 @@ const parseReferrerPolicy = parseStringOrFalse(
  * ></leaflet-tile-layer>
  * ```
  */
-export class TileLayerElement extends GridLayerElement<TileLayer> {
+export class TileLayerElement<Hit = unknown> extends GridLayerElement<TileLayer, Hit> {
   /** The element's tag name. */
   static readonly elementName: string = "leaflet-tile-layer";
 

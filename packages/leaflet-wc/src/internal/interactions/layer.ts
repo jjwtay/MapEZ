@@ -24,6 +24,8 @@ export interface Hit {
 export interface Layer extends InteractionTimes {
   readonly element: () => Element | null | undefined;
   readonly takes: (type: InteractionType) => boolean;
+  /** Whether every event goes on to the layers below. */
+  readonly passesOn: boolean;
   /** Asks the layer. An error is one that it throws, or that its promise is rejected with. */
   readonly ask: (
     point: Point,
@@ -37,9 +39,12 @@ const isPromise = <T>(answer: T | PromiseLike<T>): answer is PromiseLike<T> =>
   "then" in answer &&
   typeof answer.then === "function";
 
-/** Hides the type of a layer's hits, so that layers of all types can be in one list. */
+/**
+ * Hides the type of a layer's hits, so that layers of all types can be in one list. All of the layer
+ * is read when it is needed, since it can change.
+ */
 export function layerOf<Value>(
-  { element, hitTest, on, yieldAfter, giveUpAfter }: InteractiveLayer<Value>,
+  source: InteractiveLayer<Value>,
   onError: (error: unknown) => void,
 ): Layer {
   const hitOf = (value: Value | NoHit): Hit | undefined => {
@@ -50,12 +55,12 @@ export function layerOf<Value>(
       layer,
       value,
       tell(type, at) {
-        let goesOn = false;
+        let goesOn = layer.passesOn;
         const passOn = (): void => {
           goesOn = true;
         };
         try {
-          on[type]?.({ ...at, type, hit: value, passOn });
+          source.on[type]?.({ ...at, type, hit: value, passOn });
         } catch (error) {
           onError(error);
         }
@@ -64,14 +69,21 @@ export function layerOf<Value>(
     };
   };
   const layer: Layer = {
-    element: () => (typeof element === "function" ? element() : element),
-    takes: (type) => on[type] !== undefined,
+    element: () => (typeof source.element === "function" ? source.element() : source.element),
+    takes: (type) => source.on[type] !== undefined,
     ask(point, context) {
-      const answer = hitTest(point, context);
+      const answer = source.hitTest(point, context);
       return isPromise(answer) ? Promise.resolve(answer).then(hitOf) : hitOf(answer);
     },
-    yieldAfter,
-    giveUpAfter,
+    get passesOn() {
+      return source.passesOn === true;
+    },
+    get yieldAfter() {
+      return source.yieldAfter;
+    },
+    get giveUpAfter() {
+      return source.giveUpAfter;
+    },
   };
   return layer;
 }

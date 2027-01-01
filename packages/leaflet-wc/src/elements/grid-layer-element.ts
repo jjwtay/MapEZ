@@ -7,7 +7,7 @@ import {
   parseNumberOrPoint,
   parseString,
 } from "../internal/parsers.js";
-import { LayerElement } from "./layer-element.js";
+import { InteractiveLayerElement } from "./interactive-layer-element.js";
 
 /**
  * The base class of tiled layer elements, mirroring Leaflet's `GridLayer`.
@@ -15,9 +15,16 @@ import { LayerElement } from "./layer-element.js";
  * `opacity` and `z-index` update the existing layer (`setOpacity`,
  * `setZIndex`); other options replace it.
  *
+ * Tiles have no pointer events by themselves. With a `hitTest`, which can ask a
+ * server what is at a place, the element gets them, with the `hit`.
+ *
  * @typeParam T - The Leaflet grid layer the element manages.
+ * @typeParam Hit - What `hitTest` gives.
  */
-export abstract class GridLayerElement<T extends GridLayer = GridLayer> extends LayerElement<T> {
+export abstract class GridLayerElement<
+  T extends GridLayer = GridLayer,
+  Hit = unknown,
+> extends InteractiveLayerElement<T, Hit> {
   /** Attribute `tile-size`: a number, or `"width, height"`. */
   declare tileSize: GridLayerOptions["tileSize"];
   /** Attribute `opacity`. */
@@ -67,5 +74,15 @@ export abstract class GridLayerElement<T extends GridLayer = GridLayer> extends 
       leafletClassName: { parse: parseString, option: "className" },
       keepBuffer: { parse: parseNumber },
     });
+  }
+
+  /**
+   * What the layer is drawn on.
+   *
+   * @param layer - The layer.
+   * @returns The element that holds the tiles.
+   */
+  protected override drawnOn(layer: T): Element | null | undefined {
+    return layer.getContainer();
   }
 }
