@@ -1,6 +1,6 @@
 {
   "name": "@mapez/leaflet-proj4",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Leaflet 2 maps in any projection that proj4js knows.",
   "license": "MIT",
   "repository": {
