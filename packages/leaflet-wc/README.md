@@ -464,7 +464,8 @@ The `hit` is a list of features, the topmost first, in the same form as for [WMS
 - **A service that cannot be asked** lets each click through. So does a layer that is not shown at the zoom, or that is not loaded yet.
 - **`properties`** has the names of the fields, and not their aliases, unless the server is an old one.
 - **The server has to allow requests from other origins,** as ArcGIS does by default.
-- **Errors** are in the console. To show them, such as for a service that needs a login, listen to the Leaflet layer: `layer.leaflet.on("error", ({ error }) => …)`. Those of a click go to `onError` of [`interactionsOf`](#layers-of-your-own-that-share-clicks) instead.
+- **A service that needs a login** is shown after a [login](#logins-for-arcgis-servers).
+- **Errors** are in the console. To show them, listen to the Leaflet layer: `layer.leaflet.on("error", ({ error }) => …)`. Those of a click go to `onError` of [`interactionsOf`](#layers-of-your-own-that-share-clicks) instead.
 
 ## Image services of ArcGIS
 
@@ -512,6 +513,63 @@ heights.addEventListener("click", (event) => {
 - **To choose what is a hit,** use `valueAt` in a [`hitTest` of your own](#choose-what-is-a-hit).
 
 Errors go where [those of the map layer](#clicks-on-arcgis-layers) go.
+
+## Logins for ArcGIS servers
+
+Some services are only for users who log in. Their layers show nothing until then, let clicks through, and leave the rest of the map alone. Each of them dispatches the event `leaflet-login-needed`, which bubbles, so one listener on the map is enough. Your app decides what to do: show its login form, show a button, or nothing at all.
+
+```js
+import { logIn, logOut } from "@mapez/leaflet-wc";
+
+const map = document.querySelector("leaflet-map");
+const form = document.querySelector("#login");
+
+map.addEventListener("leaflet-login-needed", (event) => {
+  event.preventDefault(); // we take care of it, so it is no error
+  form.server.value = event.detail.server;
+  form.hidden = false;
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    await logIn(form.server.value, {
+      username: form.username.value,
+      password: form.password.value,
+    });
+    form.hidden = true;
+  } catch (error) {
+    form.querySelector("output").textContent = error.message; // such as a wrong password
+  } finally {
+    form.password.value = "";
+  }
+});
+```
+
+`logIn` is for a server, and not for one layer. All layers on it load again, in every map of the page, and those that you add later have the login from the start. You can call it at any time, also before there is a layer. `logOut(server)` ends the login, and what the layers show goes away.
+
+| Login                             | For                                                                                                                                                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ username, password, minutes }` | The users of the server. It is exchanged for a token if the server has those, and then the password is forgotten. `minutes` is how long it should last; the server decides without it, and is often at an hour |
+| `{ token }`                       | A token that you have, or a function that gives one, also as a promise. The function is called again when the server does not accept the token any more, so that the user notices nothing                      |
+| `{ credentials: "include" }`      | What the browser has for the server, such as a cookie or the login of Windows                                                                                                                                  |
+
+The `detail` of the event has the `server`, to give to `logIn`, and the `reason`:
+
+| Reason    |                                                                                     |
+| --------- | ----------------------------------------------------------------------------------- |
+| `missing` | There is no login for the server yet                                                |
+| `ended`   | The server does not accept the login, or not any more, such as after an hour        |
+| `denied`  | The user is logged in, but may not see this layer. Another user might be allowed to |
+
+- **Each layer tells it once,** and not for each time that the map moves. `layer.loginNeeded` has the same later.
+- **Without `preventDefault()`** it is an error of the layer as well, which is in the console by default.
+- **For one service only,** give its address to `logIn` in place of that of the server. The login that is nearest to a service counts.
+- **Nothing is stored.** A login is in the memory of the page until that is closed. It is never in an event, a message or the page itself. It only goes to its own server, and a password also to the address where that server gives tokens.
+- **A server without tokens** gets the username and the password with each request. It has to allow the header `Authorization` from other origins. Use only addresses with `https://`.
+- **A server can hide that it needs a login.** If other origins may not read its refusal, the browser only knows that the request has failed. There is no event then, but an error of the layer. Call `logIn` by yourself, such as from a button.
+- **With a content security policy,** allow `blob:` for images. The tiles of a server with a login need it.
+- **Other layers,** such as those of WMS, do not use these logins.
 
 ## A canvas for your own data
 

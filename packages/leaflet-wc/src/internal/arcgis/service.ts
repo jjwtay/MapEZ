@@ -1,5 +1,6 @@
 import { Point } from "leaflet";
 import { isRecord } from "../is-record.js";
+import { ServerError, withLogin } from "../logins/request.js";
 
 /** The parameters of a request. */
 export type Parameters = Readonly<Record<string, string | number | boolean>>;
@@ -52,22 +53,31 @@ export function serviceUrl(service: string, path: string, parameters: Parameters
   return url.href;
 }
 
-/** The error in an answer. ArcGIS gives most of them as JSON with the HTTP status 200. */
-function errorIn(answer: unknown): Error | undefined {
+/** The address of the server that has a service, without the query. */
+export function serverOf(service: string): string {
+  const { origin, pathname } = new URL(service, document.baseURI);
+  return (origin + pathname.replace(/\/rest(\/.*)?$/i, "")).replace(/\/+$/, "");
+}
+
+/**
+ * The error in an answer. ArcGIS gives most of them as JSON with the HTTP status 200.
+ *
+ * @param status - The HTTP status if it is one of an error, for an answer without a code.
+ */
+export function errorIn(answer: unknown, status?: number): ServerError | undefined {
   const error = isRecord(answer) ? answer["error"] : undefined;
   if (!isRecord(error)) {
     return undefined;
   }
-  // The details often have the reason, and often only the message again.
-  const details = Array.isArray(error["details"]) ? error["details"] : [];
-  const texts = new Set([error["message"], ...details].map(String).filter((text) => text !== ""));
-  return new Error(
-    `The ArcGIS server has an error: ${[...texts].join(" ")} (${String(error["code"])})`,
-  );
+  // The details often have the reason, and often only the message again. Some are only a text.
+  const texts = [error["message"], error["details"] ?? []].flat().map(String);
+  const message = [...new Set(texts.filter((text) => text !== ""))].join(" ");
+  const code = Number(error["code"]) || status;
+  return new ServerError(`The ArcGIS server has an error: ${message} (${code})`, { code });
 }
 
 /** Reads JSON, or gives `undefined` for anything else. */
-function parse(text: string): unknown {
+export function parse(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
@@ -75,46 +85,55 @@ function parse(text: string): unknown {
   }
 }
 
-async function load(url: string, signal: AbortSignal | undefined): Promise<Response> {
-  const response = await fetch(url, signal ? { signal } : {});
-  if (!response.ok) {
+/** Throws for an answer that is an error by its HTTP status. */
+async function check(response: Response): Promise<void> {
+  const { ok, status } = response;
+  if (!ok) {
     throw (
-      errorIn(parse(await response.text())) ??
-      new Error(`The ArcGIS server answers with HTTP status ${response.status}`)
+      errorIn(parse(await response.text()), status) ??
+      new ServerError(`The ArcGIS server answers with HTTP status ${status}`, { status })
     );
   }
-  return response;
 }
 
 /** Asks for JSON. */
-export async function loadJson(
+export const loadJson = (
   url: string,
   signal: AbortSignal | undefined,
-): Promise<Readonly<Record<string, unknown>>> {
-  const response = await load(url, signal);
-  const answer = parse(await response.text());
-  const error = errorIn(answer);
-  if (error) {
-    throw error;
-  }
-  if (!isRecord(answer)) {
-    throw new Error("The ArcGIS server does not answer in JSON. Is the url that of a service?");
-  }
-  return answer;
-}
+): Promise<Readonly<Record<string, unknown>>> =>
+  withLogin(url, signal, async (response) => {
+    await check(response);
+    const answer = parse(await response.text());
+    const error = errorIn(answer);
+    if (error) {
+      throw error;
+    }
+    if (!isRecord(answer)) {
+      throw new Error("The ArcGIS server does not answer in JSON. Is the url that of a service?");
+    }
+    return answer;
+  });
+
+/** Asks for the file of an image, which can still be something else than an image. */
+export const loadFile = (url: string, signal: AbortSignal): Promise<Blob> =>
+  withLogin(url, signal, async (response) => {
+    await check(response);
+    const file = await response.blob();
+    // An error can have the type of the image that was asked for, but no image starts like this.
+    const error = (await file.slice(0, 1).text()) === "{" && errorIn(parse(await file.text()));
+    if (error) {
+      throw error;
+    }
+    return file;
+  });
 
 /** Asks for an image. */
 export async function loadImage(url: string, signal: AbortSignal): Promise<ImageBitmap> {
-  const response = await load(url, signal);
-  const blob = await response.blob();
+  const file = await loadFile(url, signal);
   try {
-    return await createImageBitmap(blob);
+    return await createImageBitmap(file);
   } catch {
-    // An error can have the type of the image that was asked for.
-    throw (
-      errorIn(parse(await blob.text())) ??
-      new Error(`The ArcGIS server does not answer with an image, but with ${blob.type}`)
-    );
+    throw new Error(`The ArcGIS server does not answer with an image, but with ${file.type}`);
   }
 }
 

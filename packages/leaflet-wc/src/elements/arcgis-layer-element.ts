@@ -1,4 +1,6 @@
 import type { ServiceLayer } from "../internal/arcgis/service-layer.js";
+import { serverOf } from "../internal/arcgis/service.js";
+import type { LoginNeeded, LoginReason } from "../internal/logins/logins.js";
 import { defineOptions } from "../internal/options.js";
 import { parseNumber, parseRecord, parseString } from "../internal/parsers.js";
 import { InteractiveLayerElement } from "./interactive-layer-element.js";
@@ -11,6 +13,11 @@ import { InteractiveLayerElement } from "./interactive-layer-element.js";
  * when they fit to the map. Otherwise, the element asks for one image of all
  * that the map shows each time the map has moved. The server has to allow
  * requests from other origins, as ArcGIS does by default.
+ *
+ * When the server wants a login, the element dispatches the event
+ * `leaflet-login-needed`, which bubbles to the map and the document. Its
+ * `detail` is a {@link LoginNeeded}. It is an error too, unless a listener
+ * calls `preventDefault()`. {@link logIn} then loads the layer.
  *
  * Errors are in the console, or go to the event `error` of the element's
  * Leaflet layer if that has a listener.
@@ -58,6 +65,41 @@ export abstract class ArcGISLayerElement<
       minZoom: { parse: parseNumber },
       maxZoom: { parse: parseNumber },
     });
+  }
+
+  /**
+   * Why the layer shows nothing, if that is because its server wants a login.
+   * As the `detail` of the event `leaflet-login-needed`, until there is another
+   * login with {@link logIn}.
+   */
+  get loginNeeded(): LoginNeeded | undefined {
+    const reason = this.leaflet?.refusal;
+    return reason && this.#loginNeeded(reason);
+  }
+
+  #loginNeeded(reason: LoginReason): LoginNeeded {
+    return { server: serverOf(this.url ?? ""), reason };
+  }
+
+  /**
+   * Creates the layer and adds it to the parent's map.
+   *
+   * @returns The new layer, or `undefined` when the element is not in a map or cannot create it.
+   */
+  protected override attach(): T | undefined {
+    const layer = super.attach();
+    if (layer) {
+      layer.onRefused = (reason) =>
+        !this.dispatchEvent(
+          new CustomEvent("leaflet-login-needed", {
+            detail: this.#loginNeeded(reason),
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+          }),
+        );
+    }
+    return layer;
   }
 
   /**

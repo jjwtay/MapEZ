@@ -1,5 +1,6 @@
 import {
   type Coords,
+  type DoneCallback,
   type LatLngExpression,
   Layer,
   type LayerEventMap,
@@ -11,8 +12,11 @@ import {
   Util,
 } from "leaflet";
 import { tileAt } from "../feature-info.js";
+import { type LoginReason, loginsOfPage } from "../logins/logins.js";
+import { RefusedError } from "../logins/request.js";
 import { boxOf, gridAt, levelsOf, projectedPlace, wkidOfMap } from "./grid.js";
 import {
+  loadFile,
   loadImage,
   loadJson,
   type Parameters,
@@ -57,16 +61,39 @@ export interface ShownPlace {
 const placeIn = <T extends Layer>(layer: T, container: HTMLElement): T =>
   Object.assign(layer, { getPane: () => container });
 
+/** Shows a file in an image, and waits for it. */
+async function showFile(image: HTMLImageElement, file: Blob): Promise<void> {
+  const source = URL.createObjectURL(file);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      image.addEventListener("load", () => resolve(), { once: true });
+      image.addEventListener("error", () => reject(new Error("The tile is not an image")), {
+        once: true,
+      });
+      image.src = source;
+    });
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+}
+
 /** The ready-made tiles of a service. */
 class ServiceTiles extends TileLayer {
   readonly #urlOf: (coords: Coords) => string;
+  /** Is told when the server wants a login. */
+  readonly #onRefused: (error: RefusedError) => void;
+  /** The tiles that are on their way. */
+  readonly #loading = new Map<HTMLElement, AbortController>();
 
   constructor(
     urlOf: (coords: Coords) => string,
+    onRefused: (error: RefusedError) => void,
     options: ConstructorParameters<typeof TileLayer>[1],
   ) {
     super("", options);
     this.#urlOf = urlOf;
+    this.#onRefused = onRefused;
+    this.on("tileunload", ({ tile }) => this.#loading.get(tile)?.abort());
   }
 
   /** Does not limit the zoom of the map, which would move it when the server answers. */
@@ -74,6 +101,40 @@ class ServiceTiles extends TileLayer {
 
   override getTileUrl(coords: Coords): string {
     return this.#urlOf(coords);
+  }
+
+  override createTile(coords: Coords, done: DoneCallback): HTMLElement {
+    const url = this.getTileUrl(coords);
+    if (!loginsOfPage().find(url)?.access) {
+      return super.createTile(coords, done);
+    }
+    // An image cannot send a login by itself, and it would have a token in its address.
+    const tile = document.createElement("img");
+    tile.alt = "";
+    void this.#load(url, tile, done);
+    return tile;
+  }
+
+  async #load(url: string, tile: HTMLImageElement, done: DoneCallback): Promise<void> {
+    const loading = new AbortController();
+    const { signal } = loading;
+    this.#loading.set(tile, loading);
+    let problem: unknown;
+    try {
+      await showFile(tile, await loadFile(url, signal));
+    } catch (error) {
+      problem = error;
+    }
+    this.#loading.delete(tile);
+    // Another tile can be at the place of one that is gone.
+    if (signal.aborted) {
+      return;
+    }
+    if (problem instanceof RefusedError) {
+      this.#onRefused(problem);
+    } else {
+      done(problem instanceof Error ? problem : undefined, tile);
+    }
   }
 }
 
@@ -91,6 +152,10 @@ export abstract class ServiceLayer<
   #describing: AbortController | undefined;
   #info: ServiceInfo | undefined;
   #shown: ServiceTiles | ViewImage | undefined;
+  #refusal: LoginReason | undefined;
+  #stopWatching: (() => void) | undefined;
+  /** Is told when the server wants a login. Says whether somebody takes care of it. */
+  onRefused: ((reason: LoginReason) => boolean) | undefined;
 
   constructor(url: string, options: O) {
     super();
@@ -101,6 +166,11 @@ export abstract class ServiceLayer<
     this.#style();
   }
 
+  /** Why the layer shows nothing, if that is because it needs a login. */
+  get refusal(): LoginReason | undefined {
+    return this.#refusal;
+  }
+
   getContainer(): HTMLElement {
     return this.#container;
   }
@@ -108,12 +178,18 @@ export abstract class ServiceLayer<
   override onAdd(map: LeafletMap): void {
     this.#map = map;
     this.getPane()?.append(this.#container);
+    this.#stopWatching = loginsOfPage().watch(this.#url, () => {
+      // Another user can see something else.
+      this.#info = undefined;
+      this.#stop();
+      void this.#start();
+    });
     void this.#start();
   }
 
   override onRemove(): void {
-    this.#describing?.abort();
-    this.#clear();
+    this.#stopWatching?.();
+    this.#stop();
     this.#container.remove();
     this.#map = undefined;
   }
@@ -145,6 +221,22 @@ export abstract class ServiceLayer<
     Object.assign(this.#container.style, { opacity: String(opacity), zIndex: String(zIndex) });
   }
 
+  /** Tells that the server wants a login. Says whether somebody takes care of it. */
+  #tellRefusal(error: unknown): boolean {
+    return error instanceof RefusedError && this.onRefused?.(error.reason) === true;
+  }
+
+  /** Has nothing to show any more if the server wants a login, until there is another one. */
+  #fail(error: unknown): void {
+    if (error instanceof RefusedError) {
+      this.#clear();
+      this.#refusal = error.reason;
+    }
+    if (!this.#tellRefusal(error)) {
+      this.#report(error);
+    }
+  }
+
   #report(error: unknown): void {
     if (this.listens("error", true)) {
       this.fire("error", { error }, true);
@@ -154,6 +246,11 @@ export abstract class ServiceLayer<
   }
 
   // What is shown --------------------------------------------------------------
+
+  #stop(): void {
+    this.#describing?.abort();
+    this.#clear();
+  }
 
   async #start(): Promise<void> {
     const describing = new AbortController();
@@ -166,7 +263,7 @@ export abstract class ServiceLayer<
       }
     } catch (error) {
       if (!signal.aborted) {
-        this.#report(error);
+        this.#fail(error);
       }
     }
   }
@@ -174,6 +271,7 @@ export abstract class ServiceLayer<
   #clear(): void {
     const shown = this.#shown;
     this.#shown = undefined;
+    this.#refusal = undefined;
     const layer = shown instanceof ViewImage ? shown.layer : shown;
     layer?.remove();
     if (shown instanceof ViewImage) {
@@ -223,6 +321,7 @@ export abstract class ServiceLayer<
     const { minZoom = 0, maxZoom = Infinity } = this.options;
     const tiles = new ServiceTiles(
       ({ x, y, z }) => serviceUrl(this.#url, `/tile/${levels.get(z)}/${y}/${x}`, {}),
+      (error) => this.#fail(error),
       {
         tileSize: info.tiles?.size ?? 256,
         attribution: this.#attribution(info),
@@ -245,7 +344,7 @@ export abstract class ServiceLayer<
       load: loadImage,
       onLoading: () => this.fire("loading"),
       onLoad: () => this.fire("load"),
-      onError: (error) => this.#report(error),
+      onError: (error) => this.#fail(error),
     });
     placeIn(image.layer, this.#container);
     // The stylesheet of Leaflet has this only for a canvas that is directly in a pane.
@@ -303,13 +402,21 @@ export abstract class ServiceLayer<
     return { info, map, zoom, point, wkid: wkidOfMap(map), ...gridAt(map, zoom) };
   }
 
-  /** Asks the service something. */
-  protected ask(
+  /** Asks the service something. The answer is empty when it wants a login and somebody was told. */
+  protected async ask(
     path: string,
     parameters: Parameters,
     signal: AbortSignal | undefined,
   ): Promise<Readonly<Record<string, unknown>>> {
     const url = serviceUrl(this.#url, path, { ...parameters, f: "json", ...this.options.params });
-    return loadJson(url, signal);
+    try {
+      return await loadJson(url, signal);
+    } catch (error) {
+      // When the login has ended, the whole layer loads again, and tells it if it cannot.
+      if (error instanceof RefusedError && (error.reason === "ended" || this.#tellRefusal(error))) {
+        return {};
+      }
+      throw error;
+    }
   }
 }

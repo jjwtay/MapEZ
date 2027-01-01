@@ -78,6 +78,13 @@ export abstract class LayerElement<
     listener: (this: HTMLElement, event: Events[K]) => unknown,
     options?: boolean | AddEventListenerOptions,
   ): void;
+  override addEventListener<
+    K extends Exclude<keyof HTMLElementEventMap, keyof LayerElementEventMap>,
+  >(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
   override addEventListener(
     type: string,
     listener: EventListenerOrEventListenerObject | null,
@@ -108,6 +115,13 @@ export abstract class LayerElement<
   override removeEventListener<K extends keyof LayerElementEventMap>(
     type: K,
     listener: (this: HTMLElement, event: Events[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  override removeEventListener<
+    K extends Exclude<keyof HTMLElementEventMap, keyof LayerElementEventMap>,
+  >(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
     options?: boolean | EventListenerOptions,
   ): void;
   override removeEventListener(
