@@ -198,6 +198,15 @@ export abstract class LayerElement<
     syncChildren(this);
   }
 
+  /**
+   * The map that the layer is added to.
+   *
+   * @internal
+   */
+  protected get targetMap(): LayerTarget["map"] | undefined {
+    return this.#target?.map;
+  }
+
   #parentTarget(): LayerTarget | undefined {
     const parent = this.parentElement;
     return isLayerParent(parent) ? parent[LAYER_TARGET]() : undefined;

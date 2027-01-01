@@ -4,11 +4,10 @@ import {
   type CanvasLayerOptions,
   type CanvasLayerView,
 } from "../internal/canvas-layer.js";
-import type { HitTestContext, InteractionTimes, NoHit } from "../internal/interactions/types.js";
+import type { HitTestContext } from "../internal/interactions/types.js";
 import { defineOptions } from "../internal/options.js";
 import { parseBoolean, parseNumber } from "../internal/parsers.js";
-import type { CanvasLayerEventMap } from "../internal/pointer-events.js";
-import { LayerElement } from "./layer-element.js";
+import { InteractiveLayerElement } from "./interactive-layer-element.js";
 
 /**
  * `<leaflet-canvas-layer>`: a canvas for your own data that covers all of the
@@ -17,7 +16,7 @@ import { LayerElement } from "./layer-element.js";
  *
  * With a `hitTest`, the layer gets the pointer events of what it draws, in the
  * order of the panes: a hit is kept from the layers below and from the map. An
- * event is a {@link CanvasLayerPointerEvent}, with the `hit`. It takes part in
+ * event is a {@link LayerHitEvent}, with the `hit`. It takes part in
  * the same registry as the layers that are added with `interactionsOf` of
  * `@mapez/leaflet-wc/interactions`.
  *
@@ -54,10 +53,7 @@ import { LayerElement } from "./layer-element.js";
  * customElements.define("aircraft-layer", AircraftLayer);
  * ```
  */
-export class CanvasLayerElement<Hit = unknown> extends LayerElement<
-  CanvasLayer,
-  CanvasLayerEventMap<Hit>
-> {
+export class CanvasLayerElement<Hit = unknown> extends InteractiveLayerElement<CanvasLayer, Hit> {
   /** The element's tag name. */
   static readonly elementName: string = "leaflet-canvas-layer";
 
@@ -72,27 +68,12 @@ export class CanvasLayerElement<Hit = unknown> extends LayerElement<
    * dragged, flies or is pinched, rather than after that.
    */
   declare continuous: boolean | undefined;
-  /**
-   * Attribute `yield-after`: after how many milliseconds without an answer of
-   * `hitTest` a layer below can get a click. The default is that of the map's
-   * registry, `500`.
-   */
-  declare yieldAfter: InteractionTimes["yieldAfter"];
-  /**
-   * Attribute `give-up-after`: after how many milliseconds without an answer
-   * of `hitTest` the layer has no hit. The default is that of the map's
-   * registry, `1000`.
-   */
-  declare giveUpAfter: InteractionTimes["giveUpAfter"];
 
   static {
     defineOptions<CanvasLayerElement, CanvasLayer>(this, {
       padding: { parse: parseNumber },
       continuous: { parse: parseBoolean },
-      yieldAfter: { parse: parseNumber, option: false },
-      giveUpAfter: { parse: parseNumber, option: false },
       draw: { option: false, update: (layer) => layer.redraw() },
-      hitTest: { option: false, update: (layer) => layer.join() },
     });
   }
 
@@ -105,20 +86,6 @@ export class CanvasLayerElement<Hit = unknown> extends LayerElement<
    * @param view - What part of the world the canvas shows, and where.
    */
   draw?(context: CanvasRenderingContext2D, view: CanvasLayerView): void;
-
-  /**
-   * Says what the layer has at a pixel. It is asked only for events that the
-   * element has a listener for, and when no layer above has a hit. A property,
-   * or a method of a class that extends this one.
-   *
-   * For `click` and `contextmenu` it can give a promise, such as to ask a
-   * server.
-   *
-   * @param point - The pixel, where the last `draw` has drawn what is there.
-   * @param context - The place in degrees, the event, and the signal that tells when the answer is not needed any more.
-   * @returns The hit, or `undefined`, `null` or `false` for none.
-   */
-  hitTest?(point: Point, context: HitTestContext): Hit | NoHit | PromiseLike<Hit | NoHit>;
 
   /**
    * Draws again in the next frame, such as after the data has changed. It
@@ -134,13 +101,28 @@ export class CanvasLayerElement<Hit = unknown> extends LayerElement<
    * @returns The layer, or `undefined` without a `draw`.
    */
   protected override createLayer(): CanvasLayer | undefined {
-    if (!this.draw) {
-      return undefined;
-    }
-    const { yieldAfter, giveUpAfter } = this;
-    return new CanvasLayer(this, this.layerOptions<CanvasLayerOptions>(), {
-      yieldAfter,
-      giveUpAfter,
-    });
+    return this.draw && new CanvasLayer(this, this.layerOptions<CanvasLayerOptions>());
+  }
+
+  /**
+   * What the layer is drawn on.
+   *
+   * @param layer - The layer.
+   * @returns The canvas.
+   */
+  protected override drawnOn(layer: CanvasLayer): Element {
+    return layer.getContainer();
+  }
+
+  /**
+   * The pixel to ask `hitTest` for: where the last `draw` has drawn what is
+   * there, also when the map has moved since.
+   *
+   * @param layer - The layer.
+   * @param context - Where the event is.
+   * @returns The pixel, or `undefined` before the first drawing.
+   */
+  protected override hitPoint(layer: CanvasLayer, context: HitTestContext): Point | undefined {
+    return layer.drawnPoint(context);
   }
 }

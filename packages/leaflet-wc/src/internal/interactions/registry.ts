@@ -322,9 +322,8 @@ export class Registry implements Interactions {
       yieldAfter,
       giveUpAfter,
       onError: (error) => this.#report(error),
+      onEnd: () => this.#setWaiting(false),
       onDecided: (isTaken) => {
-        this.#question = undefined;
-        this.#setWaiting(false);
         if (!isTaken && isLate) {
           this.#handOver(at, target);
         }

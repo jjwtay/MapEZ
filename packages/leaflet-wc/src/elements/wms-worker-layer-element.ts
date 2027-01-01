@@ -21,6 +21,8 @@ import { GridLayerElement } from "./grid-layer-element.js";
  * says that images are outdated: just the tiles in that area are drawn again,
  * and show the old image until then. A `client` replaces the layer.
  *
+ * @typeParam Hit - What `hitTest` gives.
+ *
  * @example
  * ```ts
  * const worker = new MapWorker();
@@ -34,7 +36,7 @@ import { GridLayerElement } from "./grid-layer-element.js";
  * pane.append(layer);
  * ```
  */
-export class WMSWorkerLayerElement extends GridLayerElement<WMSWorkerLayer> {
+export class WMSWorkerLayerElement<Hit = unknown> extends GridLayerElement<WMSWorkerLayer, Hit> {
   /** The element's tag name. */
   static readonly elementName: string = "leaflet-wms-worker-layer";
 

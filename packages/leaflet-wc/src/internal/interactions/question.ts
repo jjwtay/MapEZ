@@ -6,8 +6,10 @@ export interface QuestionHost {
   readonly yieldAfter: number;
   readonly giveUpAfter: number;
   readonly onError: (error: unknown) => void;
-  /** Called once, when the event has gone to a layer or is free for Leaflet. */
+  /** Called once, when the event has gone to a layer that keeps it, or is free for Leaflet. */
   readonly onDecided: (isTaken: boolean) => void;
+  /** Called once, when no layer is waited for any more. That can be later, but not before. */
+  readonly onEnd: () => void;
 }
 
 /** A layer that was asked. */
@@ -21,6 +23,10 @@ interface Candidate {
   hit: Hit | undefined;
 }
 
+/** Whether nothing below can have the event before this layer has answered. */
+const isHolding = ({ layer, isWaiting, hasYielded }: Candidate): boolean =>
+  isWaiting && !hasYielded && !layer.passesOn;
+
 /** The longest time that a timer can have. A longer one would be over at once. */
 const MAX_TIME = 2 ** 31 - 1;
 
@@ -28,6 +34,9 @@ const MAX_TIME = 2 ** 31 - 1;
  * Finds the layer that gets an event, by asking them from top to bottom. Layers can answer later:
  * all down to the first hit are asked at once, and the event goes to the topmost hit when those above
  * it have answered or taken too long.
+ *
+ * A layer that lets every event go on holds back none. It is told when it answers, also when the
+ * event has gone to a layer below or to Leaflet before that.
  */
 export class Question {
   readonly #type: "click" | "contextmenu";
@@ -36,7 +45,9 @@ export class Question {
   readonly #rest: Layer[];
   readonly #isWantedBelow: boolean;
   readonly #host: QuestionHost;
-  readonly #asked: Candidate[] = [];
+  #asked: Candidate[] = [];
+  /** Whether the event has gone to where it goes. Only layers that let it go on can still get it. */
+  #isDecided = false;
   #isOver = false;
   /** Whether a layer is being told, which can remove layers or the map meanwhile. */
   #isTelling = false;
@@ -62,7 +73,7 @@ export class Question {
     this.#host = host;
   }
 
-  /** Whether the event still waits for a layer. */
+  /** Whether a layer is still waited for. */
   get isOpen(): boolean {
     return !this.#isOver;
   }
@@ -75,6 +86,7 @@ export class Question {
 
   /** Forgets the event, without telling anything of it. */
   cancel(): void {
+    this.#isDecided = true;
     this.#isOver = true;
     for (const candidate of this.#asked) {
       this.#drop(candidate);
@@ -101,7 +113,7 @@ export class Question {
 
   /** Asks the layers that are left, until there is a hit that stops the event from going further. */
   #ask(): void {
-    while (!this.#isOver && !this.#asked.some(({ hit }) => hit)) {
+    while (!this.#isDecided && !this.#asked.some(({ hit, layer }) => hit && !layer.passesOn)) {
       const layer = this.#rest.shift();
       if (!layer) {
         return;
@@ -166,12 +178,10 @@ export class Question {
     });
   }
 
-  /** Gives the event to the topmost hit that no layer above holds back, or to Leaflet. */
+  /** Gives the event to the topmost hit that no layer above holds back, and in the end to Leaflet. */
   #decide(): void {
     while (!this.#isOver) {
-      const holding = this.#asked.findIndex(
-        ({ isWaiting, hasYielded }) => isWaiting && !hasYielded,
-      );
+      const holding = this.#asked.findIndex(isHolding);
       const index = this.#asked.findIndex(({ hit }) => hit);
       const candidate = this.#asked[index];
       if (candidate?.hit && (holding < 0 || index < holding)) {
@@ -183,23 +193,42 @@ export class Question {
         if (goesOn) {
           this.#ask();
         } else {
-          this.#finish(true);
+          this.#finish(true, index);
         }
-      } else if (
-        holding >= 0 ||
-        (!this.#isWantedBelow && this.#asked.some(({ isWaiting }) => isWaiting))
-      ) {
+      } else if (this.#isDecided) {
+        this.#endIfDone();
+        return;
+      } else if (holding >= 0 || (!this.#isWantedBelow && this.#isWaitingForAny())) {
         return;
       } else {
-        this.#finish(false);
+        this.#finish(false, this.#asked.length);
       }
     }
   }
 
-  #finish(isTaken: boolean): void {
-    if (!this.#isOver) {
-      this.cancel();
-      this.#host.onDecided(isTaken);
+  /** Whether a layer that has lost its priority could still keep the event. */
+  #isWaitingForAny(): boolean {
+    return this.#asked.some(({ isWaiting, layer }) => isWaiting && !layer.passesOn);
+  }
+
+  /** Decides where the event goes. Only the layers above that let it go on are waited for after that. */
+  #finish(isTaken: boolean, index: number): void {
+    this.#isDecided = true;
+    const above = this.#asked.filter(({ layer }, at) => at < index && layer.passesOn);
+    for (const candidate of this.#asked) {
+      if (!above.includes(candidate)) {
+        this.#drop(candidate);
+      }
+    }
+    this.#asked = above;
+    this.#endIfDone();
+    this.#host.onDecided(isTaken);
+  }
+
+  #endIfDone(): void {
+    if (!this.#isOver && !this.#asked.some(({ isWaiting }) => isWaiting)) {
+      this.#isOver = true;
+      this.#host.onEnd();
     }
   }
 

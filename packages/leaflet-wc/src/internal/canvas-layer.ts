@@ -1,7 +1,6 @@
 import {
   Bounds,
   DomUtil,
-  type LatLng,
   LatLngBounds,
   type LatLngExpression,
   Layer,
@@ -14,13 +13,9 @@ import {
   Util,
   type ZoomAnimEvent,
 } from "leaflet";
-import { interactionsOf } from "./interactions/interactions-of.js";
 import type {
-  HitTestContext,
   InteractionEvent,
-  InteractionHandlers,
-  InteractionRegistration,
-  InteractionTimes,
+  InteractionPosition,
   InteractionType,
 } from "./interactions/types.js";
 
@@ -64,10 +59,9 @@ export interface CanvasLayerOptions extends LayerOptions {
   continuous?: boolean;
 }
 
-/** Who draws on a {@link CanvasLayer}, and says what is where. Both are looked up for each call. */
+/** Who draws on a {@link CanvasLayer}. Its `draw` is looked up for each drawing. */
 export interface CanvasLayerHost {
   draw?(context: CanvasRenderingContext2D, view: CanvasLayerView): void;
-  hitTest?(point: Point, context: HitTestContext): unknown;
 }
 
 /** The events of Leaflet that the layer fires, with what was hit. */
@@ -76,33 +70,16 @@ type HitEvents = Record<
   LeafletPointerEvent & Pick<InteractionEvent, "hit" | "passOn">
 >;
 
-const TYPES: readonly InteractionType[] = [
-  "click",
-  "dblclick",
-  "contextmenu",
-  "pointerdown",
-  "pointerup",
-  "pointerover",
-  "pointermove",
-  "pointerout",
-];
-
 /**
- * A canvas that covers all of the map, and takes part in its events when its host has a `hitTest`.
+ * A canvas that covers all of the map.
  *
  * It is not a `BlanketOverlay` of Leaflet, which puts its element to the new place at the end of a
  * move at once. Here that waits for the drawing, so that the old one never shows at the new place.
  */
 export class CanvasLayer extends Layer<CanvasLayerOptions, LayerEventMap & HitEvents> {
-  /** A hit is kept from the map, as with markers. */
-  static override defaultOptions = {
-    padding: 0.1,
-    continuous: false,
-    bubblingPointerEvents: false,
-  };
+  static override defaultOptions = { padding: 0.1, continuous: false };
 
   readonly #host: CanvasLayerHost;
-  readonly #times: InteractionTimes;
   readonly #canvas = document.createElement("canvas");
   #map: LeafletMap | undefined;
   /** Whether the next frame draws. */
@@ -111,15 +88,11 @@ export class CanvasLayer extends Layer<CanvasLayerOptions, LayerEventMap & HitEv
   #isZooming = false;
   /** What is on the canvas. */
   #drawn: CanvasLayerView | undefined;
-  #registration: InteractionRegistration | undefined;
-  /** Where the last event was. */
-  #eventAt: LatLng | undefined;
 
-  constructor(host: CanvasLayerHost, options: CanvasLayerOptions, times: InteractionTimes) {
+  constructor(host: CanvasLayerHost, options: CanvasLayerOptions) {
     super();
     Util.setOptions(this, options);
     this.#host = host;
-    this.#times = times;
     // The stylesheet of Leaflet animates this class along with the zoom.
     this.#canvas.classList.add("leaflet-zoom-animated");
   }
@@ -128,15 +101,16 @@ export class CanvasLayer extends Layer<CanvasLayerOptions, LayerEventMap & HitEv
     this.#map = map;
     this.getPane()?.append(this.#canvas);
     this.redraw();
-    this.join();
   }
 
   override onRemove(): void {
-    this.#registration?.remove();
-    this.#registration = undefined;
     this.#canvas.remove();
     this.#map = undefined;
     this.#isZooming = false;
+  }
+
+  getContainer(): HTMLCanvasElement {
+    return this.#canvas;
   }
 
   override getEvents(): MapListeners {
@@ -247,59 +221,19 @@ export class CanvasLayer extends Layer<CanvasLayerOptions, LayerEventMap & HitEv
     }
   }
 
-  // Events -------------------------------------------------------------------
-
-  /** Takes part in the events of the map, if the host can say what is where. */
-  join(): void {
-    if (this.#map && this.#host.hitTest && !this.#registration) {
-      this.#registration = interactionsOf(this.#map).add({
-        element: () => this.#canvas,
-        hitTest: (_point, context) => this.#hitAt(context),
-        on: this.#handlers(),
-        ...this.#times,
-      });
-    }
-  }
-
-  /** Asks the host, by the pixel of the drawing, which the map can have moved since. */
-  #hitAt(context: HitTestContext): unknown {
+  /**
+   * The pixel of the drawing at a place, which the map can have moved since.
+   *
+   * @returns The pixel, or `undefined` before there is a drawing.
+   */
+  drawnPoint({ map, layerPoint }: InteractionPosition): Point | undefined {
     const drawn = this.#drawn;
-    if (!drawn) {
-      return undefined;
-    }
-    const { map, layerPoint } = context;
-    const point = layerPoint
-      .add(map.getPixelOrigin())
-      .multiplyBy(map.getZoomScale(drawn.zoom))
-      .subtract(drawn.origin);
-    return this.#host.hitTest?.(point, context);
-  }
-
-  /** The handlers of the events that somebody listens to, which can change at any time. */
-  #handlers(): InteractionHandlers {
-    const tell = (event: InteractionEvent): void => {
-      this.#eventAt = event.latlng;
-      this.fire(event.type, event, true);
-      if (this.options.bubblingPointerEvents) {
-        event.passOn();
-      }
-    };
-    const handlers: InteractionHandlers = {};
-    for (const type of TYPES) {
-      Object.defineProperty(handlers, type, {
-        get: () => (this.listens(type, true) ? tell : undefined),
-      });
-    }
-    return handlers;
-  }
-
-  /** Where a popup or tooltip of the layer opens by itself: at the last event. */
-  getCenter(): LatLng | undefined {
-    return this.#eventAt ?? this.#map?.getCenter();
-  }
-
-  /** A click on something else moves the popup there, in place of closing it. */
-  override _togglesPopupOnClick(): boolean {
-    return false;
+    return (
+      drawn &&
+      layerPoint
+        .add(map.getPixelOrigin())
+        .multiplyBy(map.getZoomScale(drawn.zoom))
+        .subtract(drawn.origin)
+    );
   }
 }

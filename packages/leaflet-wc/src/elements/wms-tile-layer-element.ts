@@ -27,6 +27,8 @@ function setExtraParams(layer: WMSTileLayer, params: Readonly<Record<string, unk
  * object, which also updates in place. `crs` and `uppercase` replace the
  * layer.
  *
+ * @typeParam Hit - What `hitTest` gives.
+ *
  * @example
  * ```html
  * <leaflet-wms-tile-layer
@@ -38,7 +40,7 @@ function setExtraParams(layer: WMSTileLayer, params: Readonly<Record<string, unk
  * ></leaflet-wms-tile-layer>
  * ```
  */
-export class WMSTileLayerElement extends TileLayerElement {
+export class WMSTileLayerElement<Hit = unknown> extends TileLayerElement<Hit> {
   /** The element's tag name. */
   static override readonly elementName: string = "leaflet-wms-tile-layer";
 

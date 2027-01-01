@@ -85,6 +85,23 @@ pin.addEventListener("click", (event) => console.log(event.latlng));
 
 An `onclick` attribute works too. As in Leaflet, a marker with a listener keeps the click from the map, while a shape passes it on; the `bubbling-pointer-events` attribute changes that. The [package page](/packages/leaflet-wc#clicks-and-other-pointer-events) lists the other events.
 
+## Ask a server what was clicked
+
+Tiles are images, so a tile layer needs a `hitTest` to know what is where. It can ask a server:
+
+```ts
+const layer = document.querySelector("leaflet-tile-layer");
+
+layer.hitTest = async (point, { latlng, signal }) => {
+  const response = await fetch(`/parcels?lat=${latlng.lat}&lng=${latlng.lng}`, { signal });
+  const parcels = await response.json();
+  return parcels.length > 0 && parcels; // false is no hit
+};
+layer.addEventListener("click", (event) => console.log(event.hit));
+```
+
+With several such layers, the topmost one with a hit gets the click. The [package page](/packages/leaflet-wc#clicks-on-tile-layers) tells how long a slow server is waited for, and how to tell all layers instead.
+
 ## Draw your own data
 
 For a lot of data, draw it yourself on a canvas that covers all of the map:
@@ -109,7 +126,7 @@ It draws again when the map has moved. Call `layer.redraw()` when your data has 
 
 ## Let your own layers share clicks
 
-Layers that Leaflet does not know, such as a canvas that you already have, can join a registry. The canvas layer above is in it by itself. It gives a click to the topmost one that has something there, and to no other:
+Layers that Leaflet does not know, such as a canvas that you already have, can join a registry. Tile layers and canvas layers with a `hitTest` are in it by themselves. It gives a click to the topmost one that has something there, and to no other:
 
 ```ts
 import { interactionsOf } from "@mapez/leaflet-wc/interactions";

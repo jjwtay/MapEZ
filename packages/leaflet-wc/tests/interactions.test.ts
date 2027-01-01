@@ -641,6 +641,118 @@ describe("layers that ask a server", () => {
     expect(got()).toEqual(["high click"]);
   });
 
+  describe("that let every event go on", () => {
+    const passesOn = true;
+
+    it("tells each layer with a hit, from top to bottom, and then Leaflet", () => {
+      const { map, ground } = setup();
+      layer(map, "low", "low", "b", { passesOn });
+      layer(map, "mid", "mid", undefined, { passesOn });
+      layer(map, "high", "high", "a", { passesOn });
+      click(ground);
+      expect(got()).toEqual(["high click", "low click", "map click"]);
+    });
+
+    it("tells them of events that cannot wait too", () => {
+      const { map, ground } = setup();
+      layer(map, "low", "low", "b", { types: ["dblclick"] });
+      layer(map, "high", "high", "a", { types: ["dblclick"], passesOn });
+      ground.dispatchEvent(new MouseEvent("dblclick", { ...AT, detail: 2 }));
+      expect(got()).toEqual(["high dblclick", "low dblclick"]);
+    });
+
+    it("does not let a slow one hold back the layers below", async () => {
+      const { map, ground } = setup();
+      layer(map, "low", "low", "b");
+      server(map, "high", "high", 800, "a", { passesOn });
+      click(ground);
+      expect(got()).toEqual(["low click"]);
+      await wait(2000);
+      expect(log).toEqual(["ask high", "ask low", "low click", "high click"]);
+    });
+
+    it("does not let a slow one hold back Leaflet", async () => {
+      const { map, ground } = setup();
+      const registry = interactionsOf(map);
+      server(map, "high", "high", 100, "a", { passesOn });
+      const event = click(ground);
+      expect(event.defaultPrevented).toBe(false);
+      expect(got()).toEqual(["map click"]);
+      expect(registry.waiting).toBe(true);
+      await wait(2000);
+      expect(got()).toEqual(["map click", "high click"]);
+      expect(registry.waiting).toBe(false);
+    });
+
+    it("tells none below the layer that takes the event", async () => {
+      const { map, ground } = setup();
+      server(map, "low", "low", 50, "b", { passesOn });
+      server(map, "high", "high", 100, "a");
+      server(map, "slow", "low", 200, "c", { passesOn });
+      click(ground);
+      await wait(2000);
+      expect(got()).toEqual(["high click"]);
+      expect(log).toContain("abort slow");
+    });
+
+    it("tells those below a layer that has no hit after all", async () => {
+      const { map, ground } = setup();
+      server(map, "low", "low", 50, "b", { passesOn });
+      server(map, "high", "high", 100, undefined);
+      click(ground);
+      await wait(75);
+      expect(got()).toEqual([]);
+      await wait(2000);
+      expect(got()).toEqual(["low click", "map click"]);
+    });
+
+    it("asks the layers below at once, also while one above is waited for", async () => {
+      const { map, ground } = setup();
+      layer(map, "low", "low", "c");
+      layer(map, "mid", "mid", "b", { passesOn });
+      server(map, "high", "high", 100, undefined);
+      click(ground);
+      expect(log).toEqual(["ask high", "ask mid", "ask low"]);
+      await wait(200);
+      expect(got()).toEqual(["mid click", "low click"]);
+    });
+
+    it("stops waiting for one at a new click, when it takes too long, or when it leaves", async () => {
+      const { map, ground } = setup();
+      const registry = interactionsOf(map);
+      const high = server(map, "high", "high", 2000, "a", { passesOn });
+      click(ground);
+      click(ground);
+      expect(log).toEqual(["ask high", "map click", "abort high", "ask high", "map click"]);
+      await wait(1100);
+      expect(log.slice(5)).toEqual(["abort high"]);
+      expect(registry.waiting).toBe(false);
+      click(ground);
+      expect(registry.waiting).toBe(true);
+      high.remove();
+      expect(registry.waiting).toBe(false);
+      await wait(4000);
+      expect(got()).toEqual(["map click", "map click", "map click"]);
+    });
+  });
+
+  it("reads the times of a layer when it asks", async () => {
+    const { map, ground } = setup();
+    const times = { giveUpAfter: 2000 };
+    interactionsOf(map).add({
+      element: canvasIn(map, "high"),
+      hitTest: () => new Promise(() => {}),
+      on: { click: () => {} },
+      get giveUpAfter() {
+        return times.giveUpAfter;
+      },
+    });
+    times.giveUpAfter = 10;
+    click(ground);
+    await wait(20);
+    expect(got()).toEqual(["map click"]);
+  });
+
   it("says when it waits", async () => {
     const { map, ground } = setup();
     const onWaiting = vi.fn<(waiting: boolean) => void>();

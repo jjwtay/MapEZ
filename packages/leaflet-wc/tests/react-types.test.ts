@@ -3,7 +3,7 @@ import type { JSX, Ref } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 import type {
   CanvasLayerElement,
-  CanvasLayerPointerEvent,
+  LayerHitEvent,
   CanvasLayerView,
   LayerPointerEvent,
   MarkerElement,
@@ -78,13 +78,20 @@ describe("the types of the tags in React", () => {
     expectTypeOf<{
       draw: (context: CanvasRenderingContext2D, view: CanvasLayerView) => void;
       hitTest: (point: { x: number }) => Plane | undefined;
-      onclick: (event: CanvasLayerPointerEvent<Plane>) => void;
+      onclick: (event: LayerHitEvent<Plane>) => void;
       onpointerover: (event: LayerPointerEvent) => void;
       padding: number;
     }>().toExtend<Tag>();
     expectTypeOf<{ onclick: (event: KeyboardEvent) => void }>().not.toExtend<Tag>();
     expectTypeOf<Tag>().not.toHaveProperty("redraw");
     expectTypeOf<Tag>().not.toHaveProperty("onClick");
+
+    expectTypeOf<{
+      url: string;
+      hitTest: () => Promise<Plane | undefined>;
+      giveUpAfter: number;
+      onclick: (event: LayerHitEvent<Plane>) => void;
+    }>().toExtend<Tags["leaflet-tile-layer"] & Tags["leaflet-wms-tile-layer"]>();
 
     type Own = LeafletElementProps<CanvasLayerElement<Plane>>;
     expectTypeOf<Parameters<NonNullable<Own["onclick"]>>[0]["hit"]>().toEqualTypeOf<Plane>();

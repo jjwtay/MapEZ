@@ -11,11 +11,13 @@
  * @packageDocumentation
  * @module @mapez/leaflet-wc/react
  */
+import type { Layer } from "leaflet";
 import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
 import type { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import type { CircleElement } from "./elements/circle-element.js";
 import type { CircleMarkerElement } from "./elements/circle-marker-element.js";
 import type { ImageOverlayElement } from "./elements/image-overlay-element.js";
+import type { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 import type { LayerElement } from "./elements/layer-element.js";
 import type { LeafletElement } from "./elements/leaflet-element.js";
 import type { MapElement } from "./elements/map-element.js";
@@ -31,7 +33,7 @@ import type { TooltipElement } from "./elements/tooltip-element.js";
 import type { VideoOverlayElement } from "./elements/video-overlay-element.js";
 import type { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 import type { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
-import type { CanvasLayerEventMap, LayerElementEventMap } from "./internal/pointer-events.js";
+import type { LayerElementEventMap, LayerHitEventMap } from "./internal/pointer-events.js";
 
 /**
  * The options of an element, by property name.
@@ -67,8 +69,8 @@ export type LeafletElementHandlers<E extends HTMLElement> = (E extends LeafletEl
     }
   : unknown) &
   (E extends LayerElement
-    ? (E extends CanvasLayerElement<infer Hit>
-        ? PointerHandlers<CanvasLayerEventMap<Hit>>
+    ? (E extends InteractiveLayerElement<Layer, infer Hit>
+        ? PointerHandlers<LayerHitEventMap<Hit>>
         : {
             [K in keyof LayerElementEventMap as `on${K}`]?:
               | ((event: LayerElementEventMap[K]) => void)

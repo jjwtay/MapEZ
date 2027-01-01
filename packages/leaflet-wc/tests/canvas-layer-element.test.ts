@@ -3,7 +3,7 @@ import { LatLng, type LeafletMap, Point } from "leaflet";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   CanvasLayerElement,
-  type CanvasLayerPointerEvent,
+  type LayerHitEvent,
   type CanvasLayerView,
   LayerElement,
   PopupElement,
@@ -321,7 +321,7 @@ describe("<leaflet-canvas-layer> events", () => {
   it("dispatches an event with its hit, and keeps it from the map", () => {
     const { root, map, ground } = setup("<test-layer></test-layer>");
     const layer = query(root, "test-layer", TestLayer);
-    const events: CanvasLayerPointerEvent<string>[] = [];
+    const events: LayerHitEvent<string>[] = [];
     layer.addEventListener("click", (event) => events.push(event));
     frame();
     log = [];
@@ -558,9 +558,9 @@ describe("the types of CanvasLayerElement", () => {
     expectTypeOf<Parameters<NonNullable<CanvasLayerElement["hitTest"]>>>().toEqualTypeOf<
       [point: Point, context: HitTestContext]
     >();
-    expectTypeOf<CanvasLayerPointerEvent["hit"]>().toEqualTypeOf<unknown>();
+    expectTypeOf<LayerHitEvent["hit"]>().toEqualTypeOf<unknown>();
     new TestLayer().addEventListener("click", (event) => {
-      expectTypeOf(event).toEqualTypeOf<CanvasLayerPointerEvent<string>>();
+      expectTypeOf(event).toEqualTypeOf<LayerHitEvent<string>>();
       expectTypeOf(event.latlng).toEqualTypeOf<LatLng>();
     });
     new CanvasLayerElement().addEventListener("click", ({ hit }) =>
