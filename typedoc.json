@@ -11,6 +11,7 @@
     "packages/leaflet-proj4/src/index.ts",
     "packages/leaflet-wc/src/index.ts",
     "packages/leaflet-wc/src/define.ts",
+    "packages/leaflet-wc/src/gml.ts",
     "packages/leaflet-wc/src/interactions.ts",
     "packages/leaflet-wc/src/react.ts"
   ],

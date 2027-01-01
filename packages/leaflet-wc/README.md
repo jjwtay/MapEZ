@@ -166,8 +166,8 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | map                  | `center`, `zoom` (no animation), `min-zoom`, `max-zoom`, `max-bounds`, interaction handlers (`dragging`, `scroll-wheel-zoom`, …), `zoom-control`, `attribution-control`, and options Leaflet reads on use (`zoom-snap`, `zoom-delta`, `inertia`, …) |
 | grid and tile layers | `url`, `opacity`, `z-index`, `hitTest`                                                                                                                                                                                                              |
-| WMS tile layer       | WMS parameters (`layers`, `styles`, `format`, `transparent`, `version`, …) and `params`                                                                                                                                                             |
-| WMS worker layer     | `layers`, `styles`                                                                                                                                                                                                                                  |
+| WMS tile layer       | WMS parameters (`layers`, `styles`, `format`, `transparent`, `version`, …), `params`, and `info-format`, `query-layers`, `feature-count`, `readInfo`                                                                                                |
+| WMS worker layer     | `layers`, `styles`, `info-format`, `query-layers`, `feature-count`                                                                                                                                                                                  |
 | canvas layer         | `draw`, `hitTest`                                                                                                                                                                                                                                   |
 | image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
 | video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
@@ -207,7 +207,7 @@ Layer elements get the pointer events of what they draw, so listen to them like 
 polygon.addEventListener("click", (event) => console.log(event.latlng, event.shiftKey));
 ```
 
-The events are `click`, `dblclick`, `contextmenu`, `pointerdown`, `pointerup`, `pointermove`, `pointerover`, `pointerout`, `keydown` and `keyup`. Pointer events also have Leaflet's `latlng`, `containerPoint`, `layerPoint` and `originalEvent`. Listeners stay when the element replaces its Leaflet object. Image, video and SVG overlays need `interactive`, as in Leaflet; [tile layers](#clicks-on-tile-layers) and [canvas layers](#a-canvas-for-your-own-data) need a `hitTest`.
+The events are `click`, `dblclick`, `contextmenu`, `pointerdown`, `pointerup`, `pointermove`, `pointerover`, `pointerout`, `keydown` and `keyup`. Pointer events also have Leaflet's `latlng`, `containerPoint`, `layerPoint` and `originalEvent`. Listeners stay when the element replaces its Leaflet object. Image, video and SVG overlays need `interactive`, as in Leaflet; [tile layers](#clicks-on-tile-layers) and [canvas layers](#a-canvas-for-your-own-data) need a `hitTest`, and [WMS layers](#clicks-on-wms-layers) ask their server.
 
 Whether the map also gets a `click`, `dblclick`, `contextmenu`, `pointerover` or `pointerout` follows Leaflet, for listeners on `<leaflet-map>` and on its Leaflet map alike:
 
@@ -236,7 +236,7 @@ For TypeScript, import the types of the tags once, anywhere in your project. The
 import "@mapez/leaflet-wc/react";
 ```
 
-They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a tile or canvas layer is `unknown`, unless the handler says what it is, as in `onclick={(event: LayerHitEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
+They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a WMS layer is a list of `LayerFeature`. That of another tile layer or a canvas layer is `unknown`, unless the handler says what it is, as in `onclick={(event: LayerHitEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
 
 ```tsx
 import type { MarkerElement } from "@mapez/leaflet-wc";
@@ -302,20 +302,11 @@ document.querySelector("leaflet-pane").append(layer);
 
 - **Updates:** when the worker says that images are outdated, the tiles in that area are drawn again. They show the old image until then.
 - **Sharing:** several elements can have the same client. Removing an element does not close the worker.
-- **Clicks:** the element gets no pointer events. Listen on the map, and ask the worker what is there:
-
-```ts
-map.leaflet.on("click", async ({ latlng }) => {
-  const at = layer.mapAt(latlng);
-  if (at) {
-    const { answers } = await client.getFeatureInfo({ ...at, infoFormat: "text/html" });
-  }
-});
-```
+- **Clicks:** with a listener, the element asks the worker what is there, see [Clicks on WMS layers](#clicks-on-wms-layers). To ask in another format, `layer.mapAt(latlng)` has the options of `client.getFeatureInfo` but for `infoFormat`.
 
 ## Clicks on tile layers
 
-Tiles are images, so Leaflet does not know what is on them. Often a server does. Give any tile layer a `hitTest` that asks it, and listen to the element as to any other:
+Tiles are images, so Leaflet does not know what is on them. Often a server does. [WMS layers](#clicks-on-wms-layers) ask theirs by themselves. Give any other tile layer a `hitTest` that asks it, and listen to the element as to any other:
 
 ```js
 const layer = document.querySelector("#parcels");
@@ -337,6 +328,83 @@ layer.addEventListener("click", (event) => console.log(event.hit));
 - **Only `click` and `contextmenu` can wait.** For the other events, such as `pointerover`, `hitTest` has to answer at once.
 
 A `<leaflet-popup>` in the layer opens where the click was. For a layer with a `hitTest` of its own, extend the class, as in `class ParcelLayer extends TileLayerElement<Parcel>`.
+
+## Clicks on WMS layers
+
+A WMS can say what is at a place. Listen to the element, and it asks the server, with GetFeatureInfo:
+
+```js
+const layer = document.querySelector("leaflet-wms-tile-layer");
+
+layer.addEventListener("click", (event) => {
+  for (const { layer: name, properties } of event.hit) {
+    console.log(name, properties);
+  }
+});
+```
+
+The `hit` is a list of features. When there are none, the click goes on to the layers below, as it does for [all tile layers](#clicks-on-tile-layers). Each feature has the same form for every server, and for `<leaflet-wms-worker-layer>` too:
+
+| Property     | What it is                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `layer`      | The layer that it is of, as far as the answer says                                                                 |
+| `id`         | Its id, if it has one                                                                                              |
+| `properties` | What the server says about it, by name                                                                             |
+| `source`     | The feature as the server gave it. Its geometry is there, often in the reference system of the map, not in degrees |
+
+These options say what to ask for:
+
+| Attribute       | Default                                                     |                                                           |
+| --------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
+| `info-format`   | `application/json`, and for a worker `application/geo+json` | The format. Without a `readInfo`, it has to be GeoJSON    |
+| `query-layers`  | All of `layers`, and for a worker those that can be queried | The layers to ask, separated by commas                    |
+| `feature-count` | 10                                                          | How many features to give at most, for a worker per layer |
+
+- **The server has to allow requests from other origins,** which images do not need. A request that fails is no hit, and the error is in the console, or goes to `onError` of [`interactionsOf`](#layers-of-your-own-that-share-clicks).
+- **Only `click` and `contextmenu` ask,** and only when the element has a listener for it. The server is not asked while the pointer moves.
+- **The question is about the tile that is shown,** so `params`, such as a time, go with it.
+- **A slow server** needs a higher `give-up-after` than the default of 1000 milliseconds.
+
+### Servers without GeoJSON
+
+For GML, and the XML of ArcGIS Server, there is `readGml`. It needs three packages, which are only for this:
+
+```sh
+npm install @wms-ts/feature-info @gml-ts/parser @xmlez/adapter-domparser
+```
+
+```js
+import { readGml } from "@mapez/leaflet-wc/gml";
+
+layer.infoFormat = "application/vnd.ogc.gml"; // one that the server has
+layer.readInfo = readGml;
+```
+
+For any other format, `readInfo` is a function of your own. An empty list is no hit:
+
+```js
+layer.infoFormat = "text/plain";
+layer.readInfo = (text) =>
+  text.includes("no results") ? [] : [{ properties: { text }, source: text }];
+```
+
+Some versions of MapServer give broken JSON when several layers are asked at once, which is reported as an error. `version="1.3.0"` or GML can help there.
+
+### Choose what is a hit
+
+An image, such as of a radar, has a value at every pixel, so each click is a hit. To leave features out, ask with `featuresAt` in a `hitTest` of your own:
+
+```js
+layer.hitTest = async (point, context) => {
+  const features = await layer.featuresAt(context.latlng, context);
+  const rain = features.filter(({ properties }) => properties.GRAY_INDEX > 0);
+  return rain.length > 0 && rain;
+};
+```
+
+`featuresAt(latlng)` works without a click too, such as in a listener of the map.
+
+With a listener for other events too, such as `pointerover`, look at `context.type` first. Your `hitTest` is then called each time the pointer moves, and would send a request each time.
 
 ## A canvas for your own data
 
@@ -459,16 +527,16 @@ The events are `click`, `dblclick`, `contextmenu`, `pointerdown`, `pointerup`, `
 
 ### Layers that ask a server
 
-For `click` and `contextmenu`, `hitTest` can give a promise, such as for the feature info of a WMS:
+For `click` and `contextmenu`, `hitTest` can give a promise. [WMS layers](#clicks-on-wms-layers) do that by themselves. For a layer of your own:
 
 ```js
 interactionsOf(map, { onWaiting: (waiting) => (spinner.hidden = !waiting) });
 
 interactionsOf(map).add({
-  element: () => wmsElement.leaflet?.getContainer(),
+  element: canvas,
   yieldAfter: 800,
   hitTest: async (point, { latlng, signal }) => {
-    const features = await featuresAt(latlng, signal);
+    const features = await askYourServer(latlng, signal);
     return features.length > 0 && features;
   },
   on: { click: (event) => show(event.hit) },

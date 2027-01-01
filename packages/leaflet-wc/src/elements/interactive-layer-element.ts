@@ -1,13 +1,10 @@
-import type { Layer, Point } from "leaflet";
+import type { LatLng, Layer, Point } from "leaflet";
 import type { HitTestContext, InteractionTimes, NoHit } from "../internal/interactions/types.js";
 import { addHits } from "../internal/layer-hits.js";
-import { defineOptions } from "../internal/options.js";
+import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseNumber } from "../internal/parsers.js";
 import type { LayerHitEventMap } from "../internal/pointer-events.js";
 import { LayerElement } from "./layer-element.js";
-
-/** For options that are read when they are needed. */
-const keepLayer = (): void => {};
 
 /**
  * The base class of elements whose layer Leaflet draws without knowing what is
@@ -85,6 +82,19 @@ export abstract class InteractiveLayerElement<
   }
 
   /**
+   * Asks the server of the layer what is at a place. An element that has it
+   * uses it for `click` and `contextmenu` when it has no `hitTest`.
+   *
+   * @param latLng - The place.
+   * @param signal - Tells when the answer is not needed any more.
+   * @returns What is there, where an empty list is no hit, or `undefined` when the layer shows nothing there.
+   */
+  protected askFeatures?(
+    latLng: LatLng,
+    signal: AbortSignal,
+  ): Promise<readonly unknown[]> | undefined;
+
+  /**
    * Sets an option. A `hitTest` is used from then on.
    *
    * @param property - The option's property name.
@@ -119,21 +129,32 @@ export abstract class InteractiveLayerElement<
     super.detach(layer);
   }
 
-  /** Takes part in the events of the map, once there is a `hitTest`. */
+  /** What is at a place, by the `hitTest` or else the server. */
+  #hitAt(layer: T, context: HitTestContext): unknown {
+    if (this.hitTest) {
+      const point = this.hitPoint(layer, context);
+      return point && this.hitTest(point, context);
+    }
+    if (context.type !== "click" && context.type !== "contextmenu") {
+      return undefined;
+    }
+    return this.askFeatures?.(context.latlng, context.signal)?.then(
+      (features) => features.length > 0 && features,
+    );
+  }
+
+  /** Takes part in the events of the map, once something says what is where. */
   #addHits(): void {
     const layer = this.#layer;
     const map = this.targetMap;
-    if (!layer || !map || !this.hitTest || this.#removeHits) {
+    if (!layer || !map || !(this.hitTest ?? this.askFeatures) || this.#removeHits) {
       return;
     }
     const isPassing = (): boolean => this.bubblingPointerEvents === true;
     const times = (): InteractionTimes => this;
     this.#removeHits = addHits(layer, map, {
       element: () => this.drawnOn(layer),
-      hitTest: (context) => {
-        const point = this.hitPoint(layer, context);
-        return point && this.hitTest?.(point, context);
-      },
+      hitTest: (context) => this.#hitAt(layer, context),
       get passesOn() {
         return isPassing();
       },

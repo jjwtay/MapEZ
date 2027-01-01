@@ -40,6 +40,9 @@ export interface ResolvedOption {
   readonly spec: OptionSpec<unknown, unknown>;
 }
 
+/** The `update` of options that are read when they are needed. */
+export const keepLayer = (): void => {};
+
 const kebabCase = (name: string): string => name.replaceAll(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /** Own specs of each element class. */

@@ -6,6 +6,7 @@ import type {
   LayerHitEvent,
   CanvasLayerView,
   LayerPointerEvent,
+  LayerFeature,
   MarkerElement,
 } from "../src/index.js";
 import type { LeafletElementProps, LeafletElements } from "../src/react.js";
@@ -91,7 +92,17 @@ describe("the types of the tags in React", () => {
       hitTest: () => Promise<Plane | undefined>;
       giveUpAfter: number;
       onclick: (event: LayerHitEvent<Plane>) => void;
-    }>().toExtend<Tags["leaflet-tile-layer"] & Tags["leaflet-wms-tile-layer"]>();
+    }>().toExtend<Tags["leaflet-tile-layer"]>();
+
+    type Wms = Tags["leaflet-wms-tile-layer"] & Tags["leaflet-wms-worker-layer"];
+    expectTypeOf<{
+      infoFormat: string;
+      queryLayers: string;
+      featureCount: number;
+      onclick: (event: LayerHitEvent<readonly LayerFeature[]>) => void;
+    }>().toExtend<Wms>();
+    expectTypeOf<Wms>().not.toHaveProperty("featuresAt");
+    expectTypeOf<Wms>().not.toHaveProperty("mapAt");
 
     type Own = LeafletElementProps<CanvasLayerElement<Plane>>;
     expectTypeOf<Parameters<NonNullable<Own["onclick"]>>[0]["hit"]>().toEqualTypeOf<Plane>();
