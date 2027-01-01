@@ -110,6 +110,7 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-tile-layer>`       | `TileLayerElement`      | `TileLayer`    | `GridLayerElement`        | `url`                               |
 | `<leaflet-wms-tile-layer>`   | `WMSTileLayerElement`   | `WMSTileLayer` | `TileLayerElement`        | `url`                               |
 | `<leaflet-wms-worker-layer>` | `WMSWorkerLayerElement` | `GridLayer`    | `GridLayerElement`        | `client`, `layers`                  |
+| `<leaflet-arcgis-map-layer>` | `ArcGISMapLayerElement` | `Layer`        | `InteractiveLayerElement` | `url`                               |
 | `<leaflet-canvas-layer>`     | `CanvasLayerElement`    | `Layer`        | `InteractiveLayerElement` | `draw`                              |
 | `<leaflet-image-overlay>`    | `ImageOverlayElement`   | `ImageOverlay` | `LayerElement`            | `url`, `bounds`                     |
 | `<leaflet-video-overlay>`    | `VideoOverlayElement`   | `VideoOverlay` | `ImageOverlayElement`     | `url` or `<video>`, `bounds`        |
@@ -168,6 +169,7 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | grid and tile layers | `url`, `opacity`, `z-index`, `hitTest`                                                                                                                                                                                                              |
 | WMS tile layer       | WMS parameters (`layers`, `styles`, `format`, `transparent`, `version`, …), `params`, and `info-format`, `query-layers`, `feature-count`, `readInfo`                                                                                                |
 | WMS worker layer     | `layers`, `styles`, `info-format`, `query-layers`, `feature-count`                                                                                                                                                                                  |
+| ArcGIS map layer     | `layers`, `format`, `transparent`, `params`, `opacity`, `z-index`, `query-layers`, `tolerance`, `hitTest`                                                                                                                                           |
 | canvas layer         | `draw`, `hitTest`                                                                                                                                                                                                                                   |
 | image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
 | video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
@@ -236,7 +238,7 @@ For TypeScript, import the types of the tags once, anywhere in your project. The
 import "@mapez/leaflet-wc/react";
 ```
 
-They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a WMS layer is a list of `LayerFeature`. That of another tile layer or a canvas layer is `unknown`, unless the handler says what it is, as in `onclick={(event: LayerHitEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
+They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a WMS or an ArcGIS layer is a list of `LayerFeature`. That of another tile layer or a canvas layer is `unknown`, unless the handler says what it is, as in `onclick={(event: LayerHitEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
 
 ```tsx
 import type { MarkerElement } from "@mapez/leaflet-wc";
@@ -306,7 +308,7 @@ document.querySelector("leaflet-pane").append(layer);
 
 ## Clicks on tile layers
 
-Tiles are images, so Leaflet does not know what is on them. Often a server does. [WMS layers](#clicks-on-wms-layers) ask theirs by themselves. Give any other tile layer a `hitTest` that asks it, and listen to the element as to any other:
+Tiles are images, so Leaflet does not know what is on them. Often a server does. [WMS layers](#clicks-on-wms-layers) and [ArcGIS layers](#map-services-of-arcgis) ask theirs by themselves. Give any other tile layer a `hitTest` that asks it, and listen to the element as to any other:
 
 ```js
 const layer = document.querySelector("#parcels");
@@ -405,6 +407,62 @@ layer.hitTest = async (point, context) => {
 `featuresAt(latlng)` works without a click too, such as in a listener of the map.
 
 With a listener for other events too, such as `pointerover`, look at `context.type` first. Your `hitTest` is then called each time the pointer moves, and would send a request each time.
+
+## Map services of ArcGIS
+
+`<leaflet-arcgis-map-layer>` shows a map service of ArcGIS Server or ArcGIS Online. Its address ends in `/MapServer`:
+
+```html
+<leaflet-arcgis-map-layer
+  url="https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer"
+  layers="WatchesWarnings"
+  opacity="0.7"
+></leaflet-arcgis-map-layer>
+```
+
+The element first asks the service what it has, and then shows it in the way that suits it:
+
+- **Ready-made tiles,** if the service has some that fit to the map. Beyond their last zoom they are scaled up.
+- **One image of all that the map shows** otherwise. It is asked for each time that the map has moved, and the old one stays at its place until then. There are no tiles, so no label is cut off or there twice.
+
+The attribution is that of the service, unless you set one. Add the element to any map whose `crs` has an EPSG code.
+
+| Attribute              | Default |                                                                                                                                         |
+| ---------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `layers`               |         | The layers of the service to show, by id or name, separated by commas. A group shows all that is in it. By default, the service decides |
+| `format`               | `png32` | The format of images                                                                                                                    |
+| `transparent`          | `true`  | Whether images let through what is below                                                                                                |
+| `params`               |         | Other parameters for images and clicks, as a JSON object, such as `{"time": "1735689600000", "layerDefs": "0:POP>5000"}`                |
+| `opacity`, `z-index`   | 1, 1    | As for tiles                                                                                                                            |
+| `min-zoom`, `max-zoom` |         | The zooms that the layer is shown at. They do not limit the zoom of the map                                                             |
+
+Tiles have all layers in them, so with `layers` or `params` the element asks for images.
+
+### Clicks on ArcGIS layers
+
+Listen to the element, and it asks the service what is there:
+
+```js
+const layer = document.querySelector("leaflet-arcgis-map-layer");
+
+layer.addEventListener("click", (event) => {
+  for (const { layer: name, id, properties } of event.hit) {
+    console.log(name, id, properties);
+  }
+});
+```
+
+The `hit` is a list of features, the topmost first, in the same form as for [WMS layers](#clicks-on-wms-layers). When there are none, the click goes on to the layers below. `featuresAt(latlng)` and a [`hitTest` of your own](#choose-what-is-a-hit) work as they do there.
+
+| Attribute      | Default   |                                                                                                                                                        |
+| -------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `query-layers` | `visible` | Which layers to ask: those that are shown, the `top` one of them that has something there, or a list of ids or names, which are asked also when hidden |
+| `tolerance`    | 3         | How close a click has to be to a feature, in pixels                                                                                                    |
+
+- **A service that cannot be asked** lets each click through. So does a layer that is not shown at the zoom, or that is not loaded yet.
+- **`properties`** has the names of the fields, and not their aliases, unless the server is an old one.
+- **The server has to allow requests from other origins,** as ArcGIS does by default.
+- **Errors** are in the console. To show them, such as for a service that needs a login, listen to the Leaflet layer: `layer.leaflet.on("error", ({ error }) => …)`. Those of a click go to `onError` of [`interactionsOf`](#layers-of-your-own-that-share-clicks) instead.
 
 ## A canvas for your own data
 
@@ -527,7 +585,7 @@ The events are `click`, `dblclick`, `contextmenu`, `pointerdown`, `pointerup`, `
 
 ### Layers that ask a server
 
-For `click` and `contextmenu`, `hitTest` can give a promise. [WMS layers](#clicks-on-wms-layers) do that by themselves. For a layer of your own:
+For `click` and `contextmenu`, `hitTest` can give a promise. [WMS layers](#clicks-on-wms-layers) and [ArcGIS layers](#map-services-of-arcgis) do that by themselves. For a layer of your own:
 
 ```js
 interactionsOf(map, { onWaiting: (waiting) => (spinner.hidden = !waiting) });

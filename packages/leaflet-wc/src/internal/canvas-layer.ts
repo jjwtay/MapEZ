@@ -95,6 +95,8 @@ export class CanvasLayer extends Layer<CanvasLayerOptions, LayerEventMap & HitEv
     this.#host = host;
     // The stylesheet of Leaflet animates this class along with the zoom.
     this.#canvas.classList.add("leaflet-zoom-animated");
+    // Many pages have a `max-width` for all images, which Leaflet undoes only for its own.
+    Object.assign(this.#canvas.style, { maxWidth: "none", maxHeight: "none" });
   }
 
   override onAdd(map: LeafletMap): void {

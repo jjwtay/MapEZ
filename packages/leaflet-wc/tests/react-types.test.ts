@@ -21,6 +21,7 @@ describe("the types of the tags in React", () => {
       | "leaflet-tile-layer"
       | "leaflet-wms-tile-layer"
       | "leaflet-wms-worker-layer"
+      | "leaflet-arcgis-map-layer"
       | "leaflet-canvas-layer"
       | "leaflet-image-overlay"
       | "leaflet-video-overlay"

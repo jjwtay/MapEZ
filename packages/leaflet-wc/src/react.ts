@@ -13,6 +13,7 @@
  */
 import type { Layer } from "leaflet";
 import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
+import type { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import type { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import type { CircleElement } from "./elements/circle-element.js";
 import type { CircleMarkerElement } from "./elements/circle-marker-element.js";
@@ -119,6 +120,8 @@ export interface LeafletElements {
   "leaflet-wms-tile-layer": LeafletElementProps<WMSTileLayerElement>;
   /** The props of {@link WMSWorkerLayerElement}. */
   "leaflet-wms-worker-layer": LeafletElementProps<WMSWorkerLayerElement>;
+  /** The props of {@link ArcGISMapLayerElement}. */
+  "leaflet-arcgis-map-layer": LeafletElementProps<ArcGISMapLayerElement>;
   /** The props of {@link CanvasLayerElement}. */
   "leaflet-canvas-layer": LeafletElementProps<CanvasLayerElement>;
   /** The props of {@link ImageOverlayElement}. */
