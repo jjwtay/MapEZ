@@ -1,8 +1,14 @@
 import type { LatLngExpression, Map as LeafletMap, Marker } from "leaflet";
 import type { JSX, Ref } from "react";
 import { describe, expectTypeOf, it } from "vitest";
-import type { LayerPointerEvent, MarkerElement } from "../src/index.js";
-import type { LeafletElements } from "../src/react.js";
+import type {
+  CanvasLayerElement,
+  CanvasLayerPointerEvent,
+  CanvasLayerView,
+  LayerPointerEvent,
+  MarkerElement,
+} from "../src/index.js";
+import type { LeafletElementProps, LeafletElements } from "../src/react.js";
 
 type Tags = JSX.IntrinsicElements;
 
@@ -14,6 +20,7 @@ describe("the types of the tags in React", () => {
       | "leaflet-tile-layer"
       | "leaflet-wms-tile-layer"
       | "leaflet-wms-worker-layer"
+      | "leaflet-canvas-layer"
       | "leaflet-image-overlay"
       | "leaflet-video-overlay"
       | "leaflet-svg-overlay"
@@ -61,6 +68,26 @@ describe("the types of the tags in React", () => {
     >();
     expectTypeOf<Tags["leaflet-marker"]["onkeydown"]>().toEqualTypeOf<Handler<KeyboardEvent>>();
     expectTypeOf<Tags["leaflet-popup"]>().not.toHaveProperty("onclick");
+  });
+
+  it("types the functions and the hits of a canvas layer", () => {
+    interface Plane {
+      readonly name: string;
+    }
+    type Tag = Tags["leaflet-canvas-layer"];
+    expectTypeOf<{
+      draw: (context: CanvasRenderingContext2D, view: CanvasLayerView) => void;
+      hitTest: (point: { x: number }) => Plane | undefined;
+      onclick: (event: CanvasLayerPointerEvent<Plane>) => void;
+      onpointerover: (event: LayerPointerEvent) => void;
+      padding: number;
+    }>().toExtend<Tag>();
+    expectTypeOf<{ onclick: (event: KeyboardEvent) => void }>().not.toExtend<Tag>();
+    expectTypeOf<Tag>().not.toHaveProperty("redraw");
+    expectTypeOf<Tag>().not.toHaveProperty("onClick");
+
+    type Own = LeafletElementProps<CanvasLayerElement<Plane>>;
+    expectTypeOf<Parameters<NonNullable<Own["onclick"]>>[0]["hit"]>().toEqualTypeOf<Plane>();
   });
 
   it("types leaflet-ready with the element's Leaflet object", () => {

@@ -12,6 +12,7 @@
  * @module @mapez/leaflet-wc/react
  */
 import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
+import type { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import type { CircleElement } from "./elements/circle-element.js";
 import type { CircleMarkerElement } from "./elements/circle-marker-element.js";
 import type { ImageOverlayElement } from "./elements/image-overlay-element.js";
@@ -30,7 +31,7 @@ import type { TooltipElement } from "./elements/tooltip-element.js";
 import type { VideoOverlayElement } from "./elements/video-overlay-element.js";
 import type { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 import type { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
-import type { LayerElementEventMap } from "./internal/pointer-events.js";
+import type { CanvasLayerEventMap, LayerElementEventMap } from "./internal/pointer-events.js";
 
 /**
  * The options of an element, by property name.
@@ -40,9 +41,19 @@ import type { LayerElementEventMap } from "./internal/pointer-events.js";
 export type LeafletElementOptions<E extends HTMLElement> = Partial<
   Pick<
     E,
-    Exclude<Extract<keyof E, string>, keyof HTMLElement | keyof LeafletElement<object> | "paneName">
+    Exclude<
+      Extract<keyof E, string>,
+      keyof HTMLElement | keyof LeafletElement<object> | "paneName" | "redraw"
+    >
   >
 >;
+
+/** The handlers of pointer events, which can take an event of a narrower type, as React's do. */
+type PointerHandlers<Events extends LayerElementEventMap> = {
+  [K in keyof LayerElementEventMap as `on${K}`]?:
+    | { bivarianceHack(event: Events[K]): void }["bivarianceHack"]
+    | undefined;
+};
 
 /**
  * The handlers of an element's own events: `on` and the event's exact name.
@@ -56,11 +67,13 @@ export type LeafletElementHandlers<E extends HTMLElement> = (E extends LeafletEl
     }
   : unknown) &
   (E extends LayerElement
-    ? {
-        [K in keyof LayerElementEventMap as `on${K}`]?:
-          | ((event: LayerElementEventMap[K]) => void)
-          | undefined;
-      } & {
+    ? (E extends CanvasLayerElement<infer Hit>
+        ? PointerHandlers<CanvasLayerEventMap<Hit>>
+        : {
+            [K in keyof LayerElementEventMap as `on${K}`]?:
+              | ((event: LayerElementEventMap[K]) => void)
+              | undefined;
+          }) & {
         [K in "onkeydown" | "onkeyup"]?: ((event: KeyboardEvent) => void) | undefined;
       }
     : unknown);
@@ -99,6 +112,8 @@ export interface LeafletElements {
   "leaflet-wms-tile-layer": LeafletElementProps<WMSTileLayerElement>;
   /** The props of {@link WMSWorkerLayerElement}. */
   "leaflet-wms-worker-layer": LeafletElementProps<WMSWorkerLayerElement>;
+  /** The props of {@link CanvasLayerElement}. */
+  "leaflet-canvas-layer": LeafletElementProps<CanvasLayerElement>;
   /** The props of {@link ImageOverlayElement}. */
   "leaflet-image-overlay": LeafletElementProps<ImageOverlayElement>;
   /** The props of {@link VideoOverlayElement}. */

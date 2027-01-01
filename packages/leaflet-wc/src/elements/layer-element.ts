@@ -37,8 +37,12 @@ import { LeafletElement } from "./leaflet-element.js";
  * ```
  *
  * @typeParam T - The Leaflet layer the element manages.
+ * @typeParam Events - The events that have more than the browser's.
  */
-export abstract class LayerElement<T extends Layer = Layer> extends LeafletElement<T> {
+export abstract class LayerElement<
+  T extends Layer = Layer,
+  Events extends LayerElementEventMap = LayerElementEventMap,
+> extends LeafletElement<T> {
   /** Attribute `pane`: used only when the element is directly inside a map. */
   declare pane: LayerOptions["pane"];
   /** Attribute `attribution`. */
@@ -71,7 +75,7 @@ export abstract class LayerElement<T extends Layer = Layer> extends LeafletEleme
    */
   override addEventListener<K extends keyof LayerElementEventMap>(
     type: K,
-    listener: (this: HTMLElement, event: LayerElementEventMap[K]) => unknown,
+    listener: (this: HTMLElement, event: Events[K]) => unknown,
     options?: boolean | AddEventListenerOptions,
   ): void;
   override addEventListener(
@@ -103,7 +107,7 @@ export abstract class LayerElement<T extends Layer = Layer> extends LeafletEleme
    */
   override removeEventListener<K extends keyof LayerElementEventMap>(
     type: K,
-    listener: (this: HTMLElement, event: LayerElementEventMap[K]) => unknown,
+    listener: (this: HTMLElement, event: Events[K]) => unknown,
     options?: boolean | EventListenerOptions,
   ): void;
   override removeEventListener(

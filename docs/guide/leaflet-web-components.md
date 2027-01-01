@@ -85,9 +85,31 @@ pin.addEventListener("click", (event) => console.log(event.latlng));
 
 An `onclick` attribute works too. As in Leaflet, a marker with a listener keeps the click from the map, while a shape passes it on; the `bubbling-pointer-events` attribute changes that. The [package page](/packages/leaflet-wc#clicks-and-other-pointer-events) lists the other events.
 
+## Draw your own data
+
+For a lot of data, draw it yourself on a canvas that covers all of the map:
+
+```html
+<leaflet-canvas-layer id="stations"></leaflet-canvas-layer>
+```
+
+```ts
+const layer = document.querySelector("#stations");
+let points = [];
+
+layer.draw = (context, view) => {
+  points = stations.map(({ latlng }) => view.toPoint(latlng));
+  for (const { x, y } of points) context.fillRect(x - 2, y - 2, 4, 4);
+};
+layer.hitTest = (point) => stations[points.findLastIndex((at) => at.distanceTo(point) < 5)];
+layer.addEventListener("click", (event) => console.log(event.hit));
+```
+
+It draws again when the map has moved. Call `layer.redraw()` when your data has changed. The [package page](/packages/leaflet-wc#a-canvas-for-your-own-data) has a live example, and shows how to make an element of your own from it.
+
 ## Let your own layers share clicks
 
-Layers that Leaflet does not know, such as a canvas of your own that covers all of the map, can join a registry. It gives a click to the topmost one that has something there, and to no other:
+Layers that Leaflet does not know, such as a canvas that you already have, can join a registry. The canvas layer above is in it by itself. It gives a click to the topmost one that has something there, and to no other:
 
 ```ts
 import { interactionsOf } from "@mapez/leaflet-wc/interactions";

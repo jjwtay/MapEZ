@@ -36,6 +36,30 @@ export type LayerElementEventMap = Readonly<
   >
 >;
 
+/**
+ * A pointer event of a canvas layer, with what was hit.
+ *
+ * @typeParam Hit - What the layer's `hitTest` gives.
+ */
+export type CanvasLayerPointerEvent<Hit = unknown> = LayerPointerEvent & {
+  /** What the layer's `hitTest` gave. */
+  readonly hit: Hit;
+  /**
+   * Lets a `click`, `dblclick`, `contextmenu` or `pointerdown` go on to the layers below and to the
+   * map. Call it before the listener returns.
+   */
+  passOn(): void;
+};
+
+/**
+ * The events of canvas layers that differ from those of other elements.
+ *
+ * @typeParam Hit - What the layer's `hitTest` gives.
+ */
+export type CanvasLayerEventMap<Hit = unknown> = Readonly<
+  Record<keyof LayerElementEventMap, CanvasLayerPointerEvent<Hit>>
+>;
+
 /** Whether `bubblingPointerEvents: false` keeps the event from the map, for each event an element gets. */
 const KEPT_FROM_MAP: ReadonlyMap<string, boolean> = new Map([
   ["click", true],
@@ -168,7 +192,9 @@ export class ElementEvents extends Evented {
     const event = original
       ? copyEvent(type, original, { bubbles: false, composed: false })
       : new MouseEvent(type, { cancelable: true });
-    for (const name of ["latlng", "containerPoint", "layerPoint", "originalEvent"]) {
+    const isHit = "hit" in data;
+    const names = ["latlng", "containerPoint", "layerPoint", "originalEvent"];
+    for (const name of isHit ? [...names, "hit", "passOn"] : names) {
       Object.defineProperty(event, name, { value: Reflect.get(data, name), enumerable: true });
     }
     if (original) {
@@ -186,8 +212,9 @@ export class ElementEvents extends Evented {
       original.preventDefault();
     }
     const source = "sourceTarget" in data ? data.sourceTarget : undefined;
-    if (original && KEPT_FROM_MAP.get(type) && keepsEvents(source)) {
-      // Leaflet does not tell its map; this keeps it from <leaflet-map> too.
+    if (original && !isHit && KEPT_FROM_MAP.get(type) && keepsEvents(source)) {
+      // Leaflet does not tell its map; this keeps it from <leaflet-map> too. For a hit, the registry
+      // of the map does that, unless the event is passed on.
       original.stopPropagation();
     }
     return this;
