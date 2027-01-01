@@ -11,6 +11,7 @@
  * @packageDocumentation
  * @module @mapez/leaflet-wc/react
  */
+import type { LoginNeeded } from "@mapez/arcgis-client";
 import type { Layer } from "leaflet";
 import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
 import type { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
@@ -37,7 +38,6 @@ import type { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 import type { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
 import type { WMTSTileLayerElement } from "./elements/wmts-tile-layer-element.js";
 import type { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
-import type { LoginNeeded } from "./internal/logins/logins.js";
 import type { LayerElementEventMap, LayerHitEventMap } from "./internal/pointer-events.js";
 
 /**

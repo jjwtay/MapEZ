@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import type { OutdatedArea } from "@map-worker/core";
 import type { GetFeatureInfoOptions, GetTileOptions, WmtsClient } from "@map-worker/wmts";
-import { type TileGrid, webMercatorQuad } from "@wmts-ts/grid";
+import { type TileGrid as Grid, webMercatorQuad } from "@wmts-ts/grid";
 import { type CRS, EPSG3857, EPSG4326, EPSG900913, type GridLayer, TileLayer } from "leaflet";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   GridLayerElement,
   type LayerFeature,
   MapElement,
-  type WMTSGrid,
+  type TileGrid,
   type WMTSWorkerLayerClient,
   WMTSWorkerLayerElement,
   WorkerLayerElement,
@@ -110,9 +110,9 @@ describe("<leaflet-wmts-worker-layer>", () => {
     expect(element).toBeInstanceOf(GridLayerElement);
     expectTypeOf(element.leaflet).toExtend<GridLayer | undefined>();
     expectTypeOf<WmtsClient>().toExtend<WMTSWorkerLayerClient>();
-    expectTypeOf<TileGrid>().toExtend<WMTSGrid>();
+    expectTypeOf<Grid>().toExtend<TileGrid>();
     type Props = LeafletElements["leaflet-wmts-worker-layer"];
-    expectTypeOf<Props["grid"]>().toEqualTypeOf<string | WMTSGrid | undefined>();
+    expectTypeOf<Props["grid"]>().toEqualTypeOf<string | TileGrid | undefined>();
     expectTypeOf<Props>().not.toHaveProperty("featuresAt");
     element.layers = undefined;
     await settle();

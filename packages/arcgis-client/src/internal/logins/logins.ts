@@ -1,23 +1,3 @@
-/** Why a layer needs a login: see {@link LoginNeeded}. */
-export type LoginReason = "missing" | "ended" | "denied";
-
-/** What a layer says when its server wants a login, in the event `leaflet-login-needed`. */
-export interface LoginNeeded {
-  /** The address of the server, to give to {@link logIn}. */
-  readonly server: string;
-  /**
-   * Why: there is no login yet (`missing`), the server does not accept it or not any more (`ended`),
-   * or the user who is logged in may not see the layer (`denied`).
-   */
-  readonly reason: LoginReason;
-}
-
-declare global {
-  interface GlobalEventHandlersEventMap {
-    "leaflet-login-needed": CustomEvent<LoginNeeded>;
-  }
-}
-
 /** A request with a login. */
 export interface SignedRequest {
   readonly url: string;
@@ -137,7 +117,7 @@ class Logins {
 }
 
 /** Where the page has its logins. All copies of this library on a page have the same symbol. */
-const KEY: unique symbol = Symbol.for("@mapez/leaflet-wc/logins");
+const KEY: unique symbol = Symbol.for("@mapez/arcgis-client/logins");
 
 const isLogins = (value: unknown): value is Logins =>
   typeof value === "object" && value !== null && "find" in value && "watch" in value;

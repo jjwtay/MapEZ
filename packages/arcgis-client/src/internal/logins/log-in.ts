@@ -1,38 +1,7 @@
-import { errorIn, parse, serverOf, serviceUrl } from "../arcgis/service.js";
+import type { Login, PasswordLogin, TokenLogin } from "../../types.js";
 import { isRecord } from "../is-record.js";
+import { errorIn, parse, serverOf, serviceUrl } from "../requests.js";
 import { type Access, loginsOfPage } from "./logins.js";
-
-/** A token, or a function that gives one. */
-export interface TokenLogin {
-  /**
-   * The token, or a function that gives one, such as of a login with OAuth. The function is called
-   * when the first layer needs a token, and again when the server does not accept it any more. It can
-   * give `undefined` as long as there is none.
-   */
-  readonly token: string | (() => string | undefined | Promise<string | undefined>);
-}
-
-/** A username and a password. */
-export interface PasswordLogin {
-  /** The name of the user. */
-  readonly username: string;
-  /** The password. It is not kept when the server gives a token for it. */
-  readonly password: string;
-  /**
-   * How long the login should last, in minutes, for a server with tokens. The server has the last
-   * word, and decides alone without it. An hour is usual.
-   */
-  readonly minutes?: number;
-}
-
-/** What the browser has for the server, such as a cookie or the login of Windows. */
-export interface BrowserLogin {
-  /** As for `fetch`. */
-  readonly credentials: "include";
-}
-
-/** How to log in to a server. */
-export type Login = TokenLogin | PasswordLogin | BrowserLogin;
 
 // What goes along with requests -------------------------------------------
 
@@ -178,28 +147,21 @@ const accessFor = async (server: string, login: Login): Promise<Access> => {
 };
 
 /**
- * Logs in to a server. All layers of the page that are on this server then load again with the
- * login, and those that are added later have it from the start.
- *
- * Works for the layers of ArcGIS. Call it when the user wants to, such as from a form. The event
- * `leaflet-login-needed` tells that a layer needs it.
+ * Logs in to a server of ArcGIS. The login then goes along with all requests of this package to the
+ * server, and those who use {@link watchLogin} are told. Call it when the user wants to, such as from a
+ * form. A {@link RefusedError} tells that a server needs it.
  *
  * The login is only in the memory of the page, and ends when that is closed. A password is exchanged
  * for a token if the server has those, and then forgotten. Otherwise it goes along with each request
  * to the server, which has to allow the header `Authorization` from other origins.
  *
- * @param server - The address of the server, as in the event, or of a service for a login of its own.
+ * @param server - The address of the server, as {@link serverOf} gives it, or of a service for a login of its own.
  * @param login - A token, a username and a password, or what the browser has.
- * @throws When the server does not accept the username and the password, or cannot be asked. The promise is rejected, and nothing has changed. A token is only tried by the layers.
+ * @throws When the server does not accept the username and the password, or cannot be asked. The promise is rejected, and nothing has changed. A token is only tried by the next requests.
  *
  * @example
  * ```ts
- * map.addEventListener("leaflet-login-needed", (event) => {
- *   event.preventDefault();
- *   showLoginForm(async (username, password) => {
- *     await logIn(event.detail.server, { username, password });
- *   });
- * });
+ * await logIn("https://gis.example/arcgis", { username, password });
  * ```
  */
 export async function logIn(server: string, login: Login): Promise<void> {
@@ -212,7 +174,7 @@ export async function logIn(server: string, login: Login): Promise<void> {
 }
 
 /**
- * Logs out of a server. Its layers forget what they show, and load again without a login.
+ * Logs out of a server. Those who use {@link watchLogin} are told.
  *
  * @param server - The address that was given to {@link logIn}.
  *
@@ -224,3 +186,23 @@ export async function logIn(server: string, login: Login): Promise<void> {
 export function logOut(server: string): void {
   loginsOfPage().delete(server);
 }
+
+/**
+ * Listens to each change of the login for an address, such as to load a layer again: another user can
+ * see something else.
+ *
+ * @param url - The address of a service, or of anything else on its server.
+ * @param listener - Called after each {@link logIn} and {@link logOut}, and when a login has ended.
+ * @returns Stops it.
+ */
+export const watchLogin = (url: string, listener: () => void): (() => void) =>
+  loginsOfPage().watch(url, listener);
+
+/**
+ * Whether there is a login for an address. An `<img>` cannot send one, so load its file with
+ * {@link loadFile} then.
+ *
+ * @param url - The address, such as of a tile.
+ * @returns `true` if the next request has a login.
+ */
+export const hasLogin = (url: string): boolean => loginsOfPage().find(url)?.access !== undefined;

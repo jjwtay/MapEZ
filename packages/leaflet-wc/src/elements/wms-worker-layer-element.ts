@@ -1,5 +1,5 @@
 import type { GridLayerOptions, LatLngExpression } from "leaflet";
-import type { LayerFeature } from "../internal/feature-info.js";
+import type { LayerFeature } from "@mapez/client-core";
 import {
   WMSWorkerLayer,
   type WMSWorkerLayerClient,

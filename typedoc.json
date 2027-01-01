@@ -8,6 +8,11 @@
     "packages/mapi-cesium/src/index.ts",
     "packages/mapi-cesium-worker/src/index.ts",
     "packages/cesium-overlay/src/index.ts",
+    "packages/client-core/src/index.ts",
+    "packages/wms-client/src/index.ts",
+    "packages/wms-client/src/gml.ts",
+    "packages/wmts-client/src/index.ts",
+    "packages/arcgis-client/src/index.ts",
     "packages/leaflet-proj4/src/index.ts",
     "packages/leaflet-wc/src/index.ts",
     "packages/leaflet-wc/src/define.ts",
@@ -40,6 +45,10 @@
     "@mapez/mapi-cesium",
     "@mapez/mapi-cesium-worker",
     "@mapez/cesium-overlay",
+    "@mapez/client-core",
+    "@mapez/wms-client",
+    "@mapez/wmts-client",
+    "@mapez/arcgis-client",
     "@mapez/leaflet-proj4",
     "@mapez/leaflet-wc"
   ]

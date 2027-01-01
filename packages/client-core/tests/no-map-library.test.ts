@@ -1,0 +1,47 @@
+/// <reference types="vite/client" />
+import { describe, expect, it } from "vitest";
+
+/** What the clients may use. Nothing of it knows a map library. */
+const ALLOWED = /^(\.|@mapez\/(client-core|mapi)$|@(gml|wms|wmts)-ts\/|@xmlez\/)/;
+
+/** All files of the clients. A library that is missing in `package.json` could still be found. */
+const files: Readonly<Record<string, string>> = import.meta.glob(
+  ["/packages/{client-core,*-client}/src/**/*.ts", "/packages/{client-core,*-client}/package.json"],
+  { query: "?raw", import: "default", eager: true },
+);
+
+const filesOf = (name: string, end: string): readonly string[] =>
+  Object.entries(files).flatMap(([path, text]) =>
+    path.startsWith(`/packages/${name}/`) && path.endsWith(end) ? [text] : [],
+  );
+
+const importsOf = (text: string): readonly string[] =>
+  [...text.matchAll(/^[^*\n]*(?:\bfrom|\bimport|import\()\s*"([^"]+)"/gm)].map(
+    ([, from = ""]) => from,
+  );
+
+describe("the clients of map servers", () => {
+  it.each(["client-core", "arcgis-client", "wms-client", "wmts-client"])(
+    "%s uses no map library",
+    (name) => {
+      const used = filesOf(name, ".ts").flatMap(importsOf);
+      expect(used.length).toBeGreaterThan(2);
+      expect(used.filter((from) => !ALLOWED.test(from))).toEqual([]);
+
+      const [manifest = "{}"] = filesOf(name, "package.json");
+      const { dependencies, peerDependencies = {} } = JSON.parse(manifest);
+      const needed = Object.keys({ ...dependencies, ...peerDependencies });
+      expect(needed.length).toBeGreaterThan(0);
+      expect(needed.filter((from) => !ALLOWED.test(from))).toEqual([]);
+    },
+  );
+
+  it("would find one", () => {
+    const text = `import { Point } from "leaflet";\nconst a = await import("cesium");\nimport "ol";`;
+    expect(importsOf(text).filter((from) => !ALLOWED.test(from))).toEqual([
+      "leaflet",
+      "cesium",
+      "ol",
+    ]);
+  });
+});

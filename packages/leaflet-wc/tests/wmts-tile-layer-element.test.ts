@@ -118,6 +118,12 @@ const report = (inside: string) =>
     { status: 400 },
   );
 
+/** The parameters of a request. Their case does not matter to a server. */
+const parametersOf = (url: URL | undefined): Record<string, string> =>
+  Object.fromEntries(
+    [...(url?.searchParams ?? [])].map(([name, value]) => [name.toLowerCase(), value]),
+  );
+
 describe("<leaflet-wmts-tile-layer>", () => {
   it("is defined on its own, since it needs other packages", () => {
     expect(WMTSTileLayerElement.elementName).toBe("leaflet-wmts-tile-layer");
@@ -837,7 +843,7 @@ describe("a WMTS layer with a listener for clicks", () => {
     expect(log).toEqual([[FEATURE]]);
     const [{ url } = { url: new URL("none:") }] = infoAsks();
     expect(url.origin + url.pathname).toBe("https://wms.example/ows");
-    const { bbox = "", ...parameters } = Object.fromEntries(url.searchParams);
+    const { bbox = "", ...parameters } = parametersOf(url);
     expect(parameters).toEqual({
       map: "1",
       service: "WMS",
@@ -845,7 +851,8 @@ describe("a WMTS layer with a listener for clicks", () => {
       request: "GetFeatureInfo",
       layers: "roads,rails",
       query_layers: "roads,rails",
-      styles: "",
+      // The default style of each.
+      styles: ",",
       format: "image/png",
       srs: "EPSG:3857",
       width: "256",
@@ -871,7 +878,7 @@ describe("a WMTS layer with a listener for clicks", () => {
       );
     await page.click();
     expect(infoAsks()[0]?.url.pathname).toBe("/ows");
-    expect(Object.fromEntries(infoAsks()[0]?.url.searchParams ?? [])).toMatchObject({
+    expect(parametersOf(infoAsks()[0]?.url)).toMatchObject({
       layers: "roads",
       query_layers: "roads",
       info_format: "text/xml",

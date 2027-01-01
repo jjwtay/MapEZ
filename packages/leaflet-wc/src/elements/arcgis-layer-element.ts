@@ -1,9 +1,14 @@
+import { type LoginNeeded, type LoginReason, serverOf } from "@mapez/arcgis-client";
 import type { ServiceLayer } from "../internal/arcgis/service-layer.js";
-import { serverOf } from "../internal/arcgis/service.js";
-import type { LoginNeeded, LoginReason } from "../internal/logins/logins.js";
 import { defineOptions } from "../internal/options.js";
 import { parseNumber, parseRecord, parseString } from "../internal/parsers.js";
 import { InteractiveLayerElement } from "./interactive-layer-element.js";
+
+declare global {
+  interface GlobalEventHandlersEventMap {
+    "leaflet-login-needed": CustomEvent<LoginNeeded>;
+  }
+}
 
 /**
  * The base class of the elements for services of ArcGIS: their address, and

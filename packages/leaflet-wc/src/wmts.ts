@@ -1,7 +1,6 @@
 /**
- * `<leaflet-wmts-tile-layer>`, for the tiles of a WMTS server. It needs `@wmts-ts/parser`,
- * `@wmts-ts/request` and `@xmlez/adapter-domparser`, which are only for this module and for
- * `@mapez/leaflet-wc/define-wmts`.
+ * `<leaflet-wmts-tile-layer>`, for the tiles of a WMTS server. It is on its own, since what reads
+ * the description of a server would make each app larger.
  *
  * @packageDocumentation
  * @module @mapez/leaflet-wc/wmts

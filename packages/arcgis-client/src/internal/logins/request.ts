@@ -1,4 +1,5 @@
-import { type LoginReason, loginsOfPage, type SignedRequest } from "./logins.js";
+import type { LoginReason } from "../../types.js";
+import { loginsOfPage, type SignedRequest } from "./logins.js";
 
 /** An error that a server has answered with. */
 export class ServerError extends Error {
@@ -17,8 +18,9 @@ export class ServerError extends Error {
   }
 }
 
-/** A server wants a login, or another one. */
+/** The error when a server wants a login, or another one: {@link logIn}. */
 export class RefusedError extends Error {
+  /** Why. */
   readonly reason: LoginReason;
 
   constructor(message: string, reason: LoginReason) {

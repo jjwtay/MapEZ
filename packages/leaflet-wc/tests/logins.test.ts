@@ -281,7 +281,7 @@ describe("logIn", () => {
 
   it("is for all copies of this library on the page", async () => {
     vi.resetModules();
-    const copy = await import("../src/internal/logins/log-in.js");
+    const copy = await import("../src/index.js");
     expect(copy.logIn).not.toBe(logIn);
     await copy.logIn(SERVER, { token: TOKEN });
     await setup();

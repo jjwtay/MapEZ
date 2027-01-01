@@ -1,7 +1,7 @@
+import { featureOf, type LayerFeature } from "@mapez/client-core";
 import { featuresOf, type GmlProperty, type VisitedFeature } from "@gml-ts/parser";
 import { parseFeatureInfo } from "@wms-ts/feature-info/lazy";
 import { domParserAdapter } from "@xmlez/adapter-domparser";
-import { featureOf, type LayerFeature } from "./feature-info.js";
 
 /** The properties that are text, by name. One that is there several times is a list. */
 function textsOf(properties: readonly GmlProperty[]): Record<string, string | readonly string[]> {
@@ -30,8 +30,8 @@ function layerOf({ feature, parents }: VisitedFeature): string {
 }
 
 /**
- * Reads GML, or the XML of ArcGIS Server, into features: a `readInfo` for
- * `<leaflet-wms-tile-layer>`. The properties are text, as the server writes them. Geometries are in
+ * Reads GML, or the XML of ArcGIS Server, into features: a `readInfo`. The
+ * properties are text, as the server writes them. Geometries are in
  * the `source`, which is a feature of `@gml-ts/parser`.
  *
  * @param text - The answer of the server.
@@ -40,10 +40,11 @@ function layerOf({ feature, parents }: VisitedFeature): string {
  *
  * @example
  * ```ts
- * import { readGml } from "@mapez/leaflet-wc/gml";
+ * import { askWMSImage } from "@mapez/wms-client";
+ * import { readGml } from "@mapez/wms-client/gml";
  *
- * layer.infoFormat = "application/vnd.ogc.gml";
- * layer.readInfo = readGml;
+ * const infoFormat = "application/vnd.ogc.gml";
+ * const features = await askWMSImage(image.src, at, { infoFormat, readInfo: readGml });
  * ```
  */
 export async function readGml(text: string): Promise<readonly LayerFeature[]> {

@@ -1,0 +1,38 @@
+{
+  "name": "@mapez/wmts-client",
+  "version": "0.4.1",
+  "description": "Finds the tiles of a WMTS server that fit to a map, and asks what is at a place, for any map library.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jjwtay/MapEZ.git",
+    "directory": "packages/wmts-client"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@mapez/client-core": "^0.4.1",
+    "@wmts-ts/parser": "^0.6.1",
+    "@wmts-ts/request": "^0.6.1",
+    "@xmlez/adapter-domparser": "^0.22.0"
+  }
+}

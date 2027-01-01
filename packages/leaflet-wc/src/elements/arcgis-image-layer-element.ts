@@ -1,9 +1,6 @@
+import type { PixelValue } from "@mapez/arcgis-client";
 import type { LatLngExpression } from "leaflet";
-import {
-  ArcGISImageLayer,
-  type ArcGISImageLayerOptions,
-  type PixelValue,
-} from "../internal/arcgis/image-layer.js";
+import { ArcGISImageLayer, type ArcGISImageLayerOptions } from "../internal/arcgis/image-layer.js";
 import type { FeaturesAtOptions } from "../internal/feature-info.js";
 import { defineOptions, keepLayer } from "../internal/options.js";
 import { parseString } from "../internal/parsers.js";

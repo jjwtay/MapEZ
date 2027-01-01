@@ -6,6 +6,8 @@
     "packages/geometry",
     "packages/mapi",
     "packages/mapi-*",
+    "packages/client-core",
+    "packages/*-client",
     "packages/*"
   ],
   "type": "module",

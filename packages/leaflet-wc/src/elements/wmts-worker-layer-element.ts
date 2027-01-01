@@ -1,8 +1,7 @@
 import type { GridLayerOptions } from "leaflet";
-import type { LayerFeature } from "../internal/feature-info.js";
+import type { LayerFeature, TileGrid } from "@mapez/client-core";
 import { defineOptions } from "../internal/options.js";
 import { parseString } from "../internal/parsers.js";
-import type { WMTSGrid } from "../internal/tile-grids.js";
 import { WMTSWorkerLayer, type WMTSWorkerLayerClient } from "../internal/wmts-worker-layer.js";
 import { WorkerLayerElement } from "./worker-layer-element.js";
 
@@ -45,7 +44,7 @@ export class WMTSWorkerLayerElement<Hit = readonly LayerFeature[]> extends Worke
    * the map has to be the position of the level, and `tile-size` that of the
    * grid.
    */
-  declare grid: string | WMTSGrid | undefined;
+  declare grid: string | TileGrid | undefined;
 
   static {
     defineOptions<WMTSWorkerLayerElement, WMTSWorkerLayer>(this, {
