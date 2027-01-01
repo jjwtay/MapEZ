@@ -1,4 +1,5 @@
 import { DomEvent, Evented, type LatLng, type Point } from "leaflet";
+import { copyEvent } from "./copy-event.js";
 
 /** What Leaflet adds to the pointer events of a layer. */
 export interface LayerPointerEventProps {
@@ -116,24 +117,6 @@ function find(
   );
 }
 
-/** Copies the browser's event, with its position, keys and buttons, to dispatch on an element. */
-function copyEvent(type: string, original: Event | undefined): Event {
-  if (!original) {
-    return new MouseEvent(type, { cancelable: true });
-  }
-  // The constructors read their options by name, and an event has them all.
-  const init = new Proxy(original, {
-    get: (event, name) =>
-      name === "bubbles" || name === "composed" ? false : Reflect.get(event, name),
-  });
-  if (original instanceof KeyboardEvent) {
-    return new KeyboardEvent(type, init);
-  }
-  return original instanceof PointerEvent
-    ? new PointerEvent(type, init)
-    : new MouseEvent(type, init);
-}
-
 /** Keeps an event from the map, both in Leaflet and in the DOM. */
 function stop(originalEvent: Event): void {
   DomEvent.stopPropagation({ originalEvent });
@@ -182,7 +165,9 @@ export class ElementEvents extends Evented {
       "originalEvent" in data && data.originalEvent instanceof Event
         ? data.originalEvent
         : undefined;
-    const event = copyEvent(type, original);
+    const event = original
+      ? copyEvent(type, original, { bubbles: false, composed: false })
+      : new MouseEvent(type, { cancelable: true });
     for (const name of ["latlng", "containerPoint", "layerPoint", "originalEvent"]) {
       Object.defineProperty(event, name, { value: Reflect.get(data, name), enumerable: true });
     }

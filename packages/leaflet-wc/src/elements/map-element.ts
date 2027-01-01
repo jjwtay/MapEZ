@@ -7,6 +7,7 @@ import {
   type MapOptions,
 } from "leaflet";
 import { centerOn } from "../internal/center-on.js";
+import { hasView } from "../internal/has-view.js";
 import { defineOptions } from "../internal/options.js";
 import {
   parseBoolean,
@@ -30,16 +31,6 @@ const toggle = (handler: Handler, enabled: boolean): void => {
 
 /** Views set from attributes or properties apply at once, without animating. */
 const NO_ANIMATION = { animate: false } as const;
-
-/** Whether the map has a view yet: Leaflet throws for most calls until it does. */
-function hasView(map: LeafletMap): boolean {
-  try {
-    map.getCenter();
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * `<leaflet-map>`: a Leaflet `Map`. Its children are {@link PaneElement}s and

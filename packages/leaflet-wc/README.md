@@ -311,6 +311,69 @@ map.leaflet.on("click", async ({ latlng }) => {
 });
 ```
 
+## Layers of your own that share clicks
+
+Leaflet gives a click to its own markers and shapes in their order. A canvas of your own that covers all of the map has no place in that order: with `map.on("click")` in each layer, all of them get every click. The registry in `@mapez/leaflet-wc/interactions` gives an event to the topmost layer that has something there, and to no other. It is for any Leaflet 2 map, with or without the elements, and does nothing until you add a layer.
+
+```js
+import { interactionsOf } from "@mapez/leaflet-wc/interactions";
+
+const registration = interactionsOf(map).add({
+  element: canvas,
+  hitTest: (point) => aircraft.find((one) => one.isAt(point)),
+  on: {
+    click: (event) => map.openPopup(event.hit.name, event.latlng),
+  },
+});
+
+// When the layer leaves the map:
+registration.remove();
+```
+
+- **The order** is that of the page: the z-index of the panes, and then the order in them. Markers and SVG shapes have their place in it too. Shapes on Leaflet's own canvas do not: they come after your layers. Controls and popups always come first.
+- **`hitTest`** says what the layer has at a place, in pixels of the map's container. `undefined`, `null` and `false` are no hit. All else is one, also an empty list.
+- **A hit ends the event.** The layers below are not told, and neither is Leaflet, so an open popup stays open. `event.passOn()` lets it go on. Without a hit, all is as without the registry.
+- **Layers join and leave at any time,** such as from modules that you load with `import()`. A map has one registry, also when each module brings its own copy of this library.
+- **The canvas** should have `pointer-events: none`, which Leaflet's stylesheet gives each canvas that is directly in a pane. Otherwise markers below it get no clicks.
+
+The events are `click`, `dblclick`, `contextmenu`, `pointerdown`, `pointerup`, `pointerover`, `pointermove` and `pointerout`. A layer is asked only for those that it has a handler for:
+
+- **Dragging the map** works from a hit too, since taking clicks does not take presses. With `pointerdown`, a layer does take them. It then gets each `pointermove` until `pointerup`, such as to drag something of its own.
+- **Hover:** a layer gets `pointerout` when the pointer leaves the hit, or when a layer above takes over. `hitTest` runs with each move of the pointer, so make it fast for a lot of data, such as with a spatial index.
+
+### Layers that ask a server
+
+For `click` and `contextmenu`, `hitTest` can give a promise, such as for the feature info of a WMS:
+
+```js
+interactionsOf(map, { onWaiting: (waiting) => (spinner.hidden = !waiting) });
+
+interactionsOf(map).add({
+  element: () => wmsElement.leaflet?.getContainer(),
+  yieldAfter: 800,
+  hitTest: async (point, { latlng, signal }) => {
+    const features = await featuresAt(latlng, signal);
+    return features.length > 0 && features;
+  },
+  on: { click: (event) => show(event.hit) },
+});
+```
+
+All layers down to the first hit are asked at once, and the order still decides. So layers below a slow one can be asked and then not get the event.
+
+| Option        | Default | After that many milliseconds without an answer                                      |
+| ------------- | ------- | ----------------------------------------------------------------------------------- |
+| `yieldAfter`  | 500     | A layer below with a hit gets the event. If there is none, the slow layer still can |
+| `giveUpAfter` | 1000    | The layer has no hit, and its `signal` is aborted                                   |
+| `onWaiting`   |         | Called with `true` when an event starts to wait, and with `false` when it ends      |
+| `onError`     | console | Called with errors of `hitTest` and of handlers. A failed `hitTest` is no hit       |
+
+`yieldAfter` and `giveUpAfter` can be set for the map, as the second argument of `interactionsOf`, and for each layer. `Infinity` is without a limit.
+
+- A new click ends the wait for the one before it. So does a double click, so that it still zooms.
+- When no layer has a hit, Leaflet gets the event after the wait. It does not when the map has moved meanwhile, since the place is another one then.
+- The browser's own menu does not open while a layer is asked for a `contextmenu`, because it cannot wait.
+
 ## Video and SVG overlays
 
 `<leaflet-svg-overlay>` shows its child `<svg>`. `<leaflet-video-overlay>` takes a `url`, or a child `<video>` with `<source>` children for several formats:
