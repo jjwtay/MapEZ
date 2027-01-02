@@ -265,6 +265,22 @@ describe("PopupElement", () => {
       expect(leafletOf(popup).options.offset).toMatchObject({ x: 1, y: 2 });
     });
 
+    it("shows its attribution on the map while it is open", async () => {
+      const { map, popup } = standalone(`latlng="0, 0" attribution="© Notes"`);
+      const shown = () =>
+        leafletOf(map).getContainer().querySelector(".leaflet-control-attribution")?.textContent;
+
+      expect(shown()).not.toContain("© Notes");
+      popup.open = true;
+      expect(shown()).toContain("© Notes");
+      popup.attribution = "© Others";
+      await settle();
+      expect(shown()).toContain("© Others");
+      expect(shown()).not.toContain("© Notes");
+      popup.open = false;
+      expect(shown()).not.toContain("© Others");
+    });
+
     it("updates layout options in place", () => {
       const { popup } = standalone(`latlng="0, 0" open`);
       const original = leafletOf(popup);

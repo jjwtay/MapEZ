@@ -177,7 +177,7 @@ Attribute values are text:
 
 Invalid values are ignored with a console warning. Options whose values are objects, such as a path's `renderer`, are properties only.
 
-Seven Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` (marker and layers control), `leafletDraggable` (marker), `leafletClassName` (tile and image layers, popups, tooltips and icons), `leafletPrefix` (attribution control), `leafletStyle` (GeoJSON), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name`, `leaflet-prefix`, `leaflet-style` and `leaflet-aria-key-shortcuts`. `onEachFeature` of GeoJSON is `leafletOnEachFeature`, because React takes a name that starts with `on` for that of an event.
+Seven Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` (marker and layers control), `leafletDraggable` (marker), `leafletClassName` (tile and image layers, shapes, popups, tooltips and icons), `leafletPrefix` (attribution control), `leafletStyle` (GeoJSON), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name`, `leaflet-prefix`, `leaflet-style` and `leaflet-aria-key-shortcuts`. `onEachFeature` of GeoJSON is `leafletOnEachFeature`, because React takes a name that starts with `on` for that of an event.
 
 ## Reactivity
 
@@ -187,7 +187,7 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | map                  | `center`, `zoom` (no animation), `min-zoom`, `max-zoom`, `max-bounds`, interaction handlers (`dragging`, `scroll-wheel-zoom`, …), `zoom-control`, `attribution-control`, and options Leaflet reads on use (`zoom-snap`, `zoom-delta`, `inertia`, …) |
 | all layers           | `hidden`, `layer-name`, `base-layer`                                                                                                                                                                                                                |
-| grid and tile layers | `url`, `opacity`, `z-index`, `hitTest`                                                                                                                                                                                                              |
+| grid and tile layers | `url`, `url-values`, `opacity`, `z-index`, `hitTest`                                                                                                                                                                                                |
 | WMS tile layer       | WMS parameters (`layers`, `styles`, `format`, `transparent`, `version`, …), `params`, and `info-format`, `query-layers`, `feature-count`, `readInfo`                                                                                                |
 | WMTS tile layer      | `layer-style`, `format`, `dimensions`, and `info-format`, `wms-url`, `query-layers`, `feature-count`, `readInfo`                                                                                                                                    |
 | worker layers        | `layers`, `styles`, `info-format`, `query-layers`, `feature-count`                                                                                                                                                                                  |
@@ -320,6 +320,26 @@ export function Pin(props: LeafletElementProps<MarkerElement>) {
 }
 ```
 
+## Your own values in the address of tiles
+
+The `url` of a `<leaflet-tile-layer>` can have placeholders of your own, such as a key or the name of a style. Their values are in `url-values`, a JSON object:
+
+```html
+<leaflet-tile-layer
+  url="https://tiles.example/{style}/{z}/{x}/{y}.png?key={apikey}"
+  url-values='{"style": "light", "apikey": "…"}'
+></leaflet-tile-layer>
+```
+
+```js
+tiles.urlValues = { style: "dark", apikey };
+```
+
+- **Without a value for each placeholder,** there is no layer, and the console says which one is missing. While a key is still loading, set it to `undefined`: then the layer waits for it without the message.
+- **The values are put in as they are.** Use `encodeURIComponent()` for one that can have characters such as `&` in it.
+- **They are not secret.** Everyone who can see the map can see the addresses of its tiles, so let your provider limit a key to your site.
+- **For a WMS or a WMTS,** the values are for the address of the server. Parameters of its requests go in `params`.
+
 ## Icons for markers
 
 A marker is a blue pin, unless there is an element for an icon in it:
@@ -428,6 +448,10 @@ The `open` attribute works like `<details open>`: set it, or the `open` property
 
 Popups close others when they open, as in Leaflet; set `auto-close="false"` to keep several open.
 
+The `attribution` of a popup or tooltip is on the map while it is open.
+
+With `interactive`, the layer that a tooltip is bound to gets its clicks too, as if they were on the layer. They go on to the map, unless `bubbling-pointer-events` is `false`. Clicks in a popup never go to the map.
+
 ## Groups
 
 Put layers in a group to add, move and remove them together. A group can have other groups in it, and its layers go in the pane that the group is in:
@@ -488,6 +512,7 @@ Leaflet draws shapes as SVG. With many of them, a canvas is faster: put them in 
 
 - **What is in it:** shapes and [GeoJSON](#geojson), also in a [group](#groups). Other layers, such as markers, are as if they were next to it. Panes and controls cannot be in it.
 - **On a canvas,** shapes have their events, popups and tooltips as with SVG. They have no element of their own in the page, so they cannot be reached with the keyboard.
+- **CSS:** `leaflet-class-name` is the class of a shape's `<path>`, for your own CSS, such as an animation. It is for SVG, and does nothing on a canvas.
 - **What is on top:** in one pane, SVG is above a canvas, so use panes for another order. Markers and SVG shapes that are under a shape on a canvas still get the clicks there.
 - **To turn the shapes on and off,** put a group around the renderer or in it, since the renderer has no `hidden` and no `layer-name`.
 - **`<leaflet-svg-renderer>`** is for SVG with another `padding`, or next to shapes on a canvas.

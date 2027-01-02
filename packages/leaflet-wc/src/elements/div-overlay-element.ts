@@ -47,7 +47,8 @@ interface OverlayEvents {
  * group closes then, unless it has a `latlng`.
  *
  * `latlng`, `offset`, `open` and `contentOf` update the existing overlay; `pane`,
- * `interactive` and `leaflet-class-name` replace it.
+ * `interactive`, `attribution`, `bubbling-pointer-events` and
+ * `leaflet-class-name` replace it.
  *
  * @typeParam T - The Leaflet overlay the element manages.
  */
@@ -67,6 +68,16 @@ export abstract class DivOverlayElement<
   declare pane: DivOverlayOptions["pane"];
   /** Attribute `interactive`: whether the overlay listens to pointer events. */
   declare interactive: DivOverlayOptions["interactive"];
+  /** Attribute `attribution`: HTML that the attribution control shows while the overlay is open. */
+  declare attribution: DivOverlayOptions["attribution"];
+  /**
+   * Attribute `bubbling-pointer-events`: whether the map gets the events of an
+   * `interactive` overlay too, when the layer that it is bound to listens to
+   * them. Clicks in a popup never reach the map.
+   *
+   * @defaultValue `true`
+   */
+  declare bubblingPointerEvents: DivOverlayOptions["bubblingPointerEvents"];
   /**
    * Attribute `leaflet-class-name`: Leaflet's `className` option, renamed
    * because `className` is an `Element` property.
@@ -106,6 +117,8 @@ export abstract class DivOverlayElement<
       },
       pane: { parse: parseString },
       interactive: { parse: parseBoolean },
+      attribution: { parse: parseString },
+      bubblingPointerEvents: { parse: parseBoolean },
       leafletClassName: { parse: parseString, option: "className" },
     });
   }

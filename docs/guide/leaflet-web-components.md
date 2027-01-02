@@ -36,6 +36,17 @@ A `<leaflet-map>` holds panes, and panes hold layers. Panes stack in child order
 </leaflet-map>
 ```
 
+If the address of your tiles needs a key, put it in `url-values`, and its name in the `url`:
+
+```html
+<leaflet-tile-layer
+  url="https://tiles.example/{z}/{x}/{y}.png?key={apikey}"
+  url-values='{"apikey": "…"}'
+></leaflet-tile-layer>
+```
+
+From code, set the property `urlValues`. The layer is there as soon as each placeholder has a value. The [package page](/packages/leaflet-wc#your-own-values-in-the-address-of-tiles) tells more.
+
 ## Add popups and tooltips
 
 Put a popup or tooltip inside a layer to bind it; its children are the content. Give the marker one:

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { EPSG4326, WMSTileLayer } from "leaflet";
+import { EPSG4326, Point, WMSTileLayer } from "leaflet";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { TileLayerElement, WMSTileLayerElement } from "../src/index.js";
 import { inPane, leafletOf, query, settle } from "./helpers.js";
@@ -73,6 +73,35 @@ describe("WMSTileLayerElement", () => {
     expect(element.leaflet).toBe(layer);
     expect(layer.wmsParams["TIME"]).toBe("2");
     expect(layer.wmsParams["ELEVATION"]).toBeUndefined();
+  });
+
+  it("fills in the url with url-values, which are no parameters", () => {
+    const { root } = inPane(
+      `<leaflet-wms-tile-layer url="https://{host}/{apikey}/wms" url-values='{"host": "wms.example", "apikey": "a"}' layers="roads"></leaflet-wms-tile-layer>`,
+    );
+    const element = query(root, "leaflet-wms-tile-layer", WMSTileLayerElement);
+    const layer = leafletOf(element);
+    const address = () => new URL(layer.getTileUrl(Object.assign(new Point(0, 0), { z: 1 })));
+
+    expect(address().href).toMatch(/^https:\/\/wms\.example\/a\/wms\?/);
+    expect([...address().searchParams.keys()]).not.toContain("apikey");
+    expect([...address().searchParams.keys()]).not.toContain("urlValues");
+
+    element.urlValues = { host: "wms.example", apikey: "b" };
+    expect(element.leaflet).toBe(layer);
+    expect(address().pathname).toBe("/b/wms");
+    expect(address().searchParams.get("layers")).toBe("roads");
+  });
+
+  it("adds no layer until each placeholder of the url has a value", () => {
+    const { root } = inPane(
+      `<leaflet-wms-tile-layer url="https://wms.example/{apikey}" params='{"TIME": "1"}'></leaflet-wms-tile-layer>`,
+    );
+    const element = query(root, "leaflet-wms-tile-layer", WMSTileLayerElement);
+
+    expect(element.leaflet).toBeUndefined();
+    element.setAttribute("url-values", '{"apikey": "a"}');
+    expect(leafletOf(element).wmsParams["TIME"]).toBe("1");
   });
 
   it("replaces the layer when crs changes", async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { Tooltip } from "leaflet";
 import { afterEach, describe, expect, expectTypeOf, it } from "vitest";
-import { DivOverlayElement, MarkerElement, TooltipElement } from "../src/index.js";
+import { CircleElement, DivOverlayElement, MarkerElement, TooltipElement } from "../src/index.js";
 import { inPane, leafletOf, query, settle } from "./helpers.js";
 
 afterEach(() => {
@@ -99,6 +99,37 @@ describe("TooltipElement", () => {
 
     expect(leafletOf(map).hasLayer(leafletOf(tooltip))).toBe(true);
     expect(leafletOf(tooltip).getLatLng()).toMatchObject({ lat: 3, lng: 4 });
+  });
+
+  it("keeps the events on it from the map with bubbling-pointer-events of false", async () => {
+    const { root, map } = inPane(
+      `<leaflet-circle latlng="0, 0" radius="500">
+         <leaflet-tooltip permanent interactive>Text</leaflet-tooltip>
+       </leaflet-circle>`,
+    );
+    const tooltip = query(root, "leaflet-tooltip", TooltipElement);
+    const log: string[] = [];
+    query(root, "leaflet-circle", CircleElement).addEventListener("click", () =>
+      log.push("circle"),
+    );
+    leafletOf(map).on("click", () => log.push("leaflet"));
+    map.addEventListener("click", () => log.push("map"));
+    const click = () => {
+      log.length = 0;
+      leafletOf(tooltip)
+        .getElement()
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+      return [...log];
+    };
+
+    expect(click()).toEqual(["circle", "leaflet", "map"]);
+    tooltip.setAttribute("bubbling-pointer-events", "false");
+    await settle();
+    expect(leafletOf(tooltip).options.bubblingPointerEvents).toBe(false);
+    expect(click()).toEqual(["circle"]);
+    tooltip.bubblingPointerEvents = undefined;
+    await settle();
+    expect(click()).toEqual(["circle", "leaflet", "map"]);
   });
 
   it("unbinds when removed", () => {

@@ -185,7 +185,7 @@ export class WMSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLaye
   /**
    * Creates the layer from the element's options.
    *
-   * @returns The WMS tile layer, or `undefined` without a `url`.
+   * @returns The WMS tile layer, or `undefined` without a `url`, or without a value for a placeholder.
    */
   protected override createLayer(): WMSTileLayer | undefined {
     const { url, params } = this;
@@ -193,6 +193,9 @@ export class WMSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLaye
       return undefined;
     }
     const layer = new WMSTileLayer(url, this.layerOptions<WMSTileLayerOptions>());
+    if (!this.updateUrl(layer)) {
+      return undefined;
+    }
     if (params) {
       extraParamKeys.set(layer, Object.keys(params));
       const extra: Partial<WMSParams> = params;
