@@ -129,7 +129,9 @@ describe("loadImage", () => {
     const { signal } = new AbortController();
     const bitmap = { imageOrientation: "flipY", premultiplyAlpha: "none" } as const;
     await loadImage(`${MAP}/export`, { signal, bitmap });
-    expect(make).toHaveBeenLastCalledWith(expect.any(Blob), bitmap);
+    // Not by its class: with Node.js 22, that of an answer is not the `Blob` of jsdom.
+    const image: unknown = expect.objectContaining({ type: "image/png", size: 3 });
+    expect(make).toHaveBeenLastCalledWith(image, bitmap);
     expect(asks[0]?.init).toEqual({ signal });
   });
 
