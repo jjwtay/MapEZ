@@ -2,6 +2,7 @@ import { defineOptions, parseNumber, parseRecord, parseString } from "@mapez/ele
 import { type LoginNeeded, type LoginReason, serverOf } from "@mapez/arcgis-client";
 import type { Layer } from "leaflet";
 import type { Refusals } from "../internal/arcgis/refusals.js";
+import { LOADING_EVENTS, type LoadingEventMap } from "../internal/leaflet-events.js";
 import { InteractiveLayerElement } from "./interactive-layer-element.js";
 
 declare global {
@@ -42,7 +43,7 @@ type ArcGISLayer = Layer & {
 export abstract class ArcGISLayerElement<
   T extends ArcGISLayer = ArcGISLayer,
   Hit = unknown,
-> extends InteractiveLayerElement<T, Hit> {
+> extends InteractiveLayerElement<T, Hit, LoadingEventMap> {
   /** Attribute `url`: the address of the service, or of a layer in it. */
   declare url: string | undefined;
   /**
@@ -60,11 +61,24 @@ export abstract class ArcGISLayerElement<
   static {
     defineOptions<ArcGISLayerElement, ArcGISLayer>(this, {
       url: { parse: parseString, option: false },
-      params: { parse: parseRecord, update: (layer, params) => layer.set({ params }) },
+      params: {
+        parse: parseRecord,
+        onlyChanges: true,
+        update: (layer, params) => layer.set({ params }),
+      },
       opacity: { parse: parseNumber, update: (layer, opacity) => layer.set({ opacity }) },
       minZoom: { parse: parseNumber },
       maxZoom: { parse: parseNumber },
     });
+  }
+
+  /**
+   * The names of the events of Leaflet that the element has.
+   *
+   * @internal
+   */
+  protected override get leafletEvents(): readonly string[] {
+    return [...super.leafletEvents, ...LOADING_EVENTS];
   }
 
   /**

@@ -14,6 +14,8 @@ import {
   type SVGOverlay,
   type VideoOverlay,
 } from "leaflet";
+import { IMAGE_EVENTS, type ImageElementEventMap } from "../internal/leaflet-events.js";
+import type { LayerElementEventMap } from "../internal/pointer-events.js";
 import { LayerElement } from "./layer-element.js";
 
 /**
@@ -36,7 +38,10 @@ import { LayerElement } from "./layer-element.js";
  * ></leaflet-image-overlay>
  * ```
  */
-export class ImageOverlayElement extends LayerElement<ImageOverlay | VideoOverlay | SVGOverlay> {
+export class ImageOverlayElement extends LayerElement<
+  ImageOverlay | VideoOverlay | SVGOverlay,
+  LayerElementEventMap & ImageElementEventMap
+> {
   /** The element's tag name. */
   static readonly elementName: string = "leaflet-image-overlay";
 
@@ -68,7 +73,12 @@ export class ImageOverlayElement extends LayerElement<ImageOverlay | VideoOverla
 
   static {
     defineOptions<ImageOverlayElement, ImageOverlay | VideoOverlay | SVGOverlay>(this, {
-      url: { parse: parseString, option: false, update: (overlay, url) => overlay.setUrl(url) },
+      url: {
+        parse: parseString,
+        option: false,
+        onlyChanges: true,
+        update: (overlay, url) => overlay.setUrl(url),
+      },
       bounds: {
         parse: parseLatLngBounds,
         option: false,
@@ -84,6 +94,15 @@ export class ImageOverlayElement extends LayerElement<ImageOverlay | VideoOverla
       decoding: { parse: parseEnum("sync", "async", "auto") },
       padding: { parse: parseNumber },
     });
+  }
+
+  /**
+   * The names of the events of Leaflet that the element has.
+   *
+   * @internal
+   */
+  protected override get leafletEvents(): readonly string[] {
+    return [...super.leafletEvents, ...IMAGE_EVENTS];
   }
 
   /**

@@ -1,5 +1,6 @@
 import { ListenerRegistry } from "./listeners.js";
 import { optionForAttribute, optionsOf, type OptionAccessors } from "./options.js";
+import { copyOf, isSame } from "./same-value.js";
 import { SYNC, type Syncable } from "./sync.js";
 
 declare const EVENTS: unique symbol;
@@ -57,6 +58,8 @@ export abstract class ObjectElement<T extends object, Events extends object = Re
   declare readonly [EVENTS]?: Events;
 
   readonly #values = new Map<string, unknown>();
+  /** What was in the values when they were set, for options where the same value again is nothing. */
+  readonly #copies = new Map<string, unknown>();
   readonly #listeners = new ListenerRegistry();
   #object: T | undefined;
   #connected = false;
@@ -192,27 +195,39 @@ export abstract class ObjectElement<T extends object, Events extends object = Re
   }
 
   /**
-   * Sets an option and applies it to the object.
+   * Sets an option and applies it to the object. The value that it has already
+   * does not replace the object.
    *
    * @param property - The option's property name.
    * @param value - The new value, or `undefined` to restore the library's default.
    * @internal
    */
   setOption(property: string, value: unknown): void {
+    const spec = optionsOf(this.constructor).get(property)?.spec;
+    const isThere = this.#has(property, value);
     this.storeOption(property, value);
     const object = this.#object;
     if (!object) {
       this[SYNC]();
       return;
     }
-    const spec = optionsOf(this.constructor).get(property)?.spec;
+    if (isThere && spec?.onlyChanges) {
+      return;
+    }
     if (value !== undefined && spec?.update) {
       spec.update(object, value);
     } else if (value === undefined && spec?.reset) {
       spec.reset(object);
-    } else {
-      this.#queueRebuild();
+    } else if (!isThere) {
+      this.rebuildLater();
     }
+  }
+
+  /** Whether an option has a value already. That is not known of all options with an `update`. */
+  #has(property: string, value: unknown): boolean {
+    return value === undefined
+      ? !this.#values.has(property)
+      : this.#copies.has(property) && isSame(this.#copies.get(property), value);
   }
 
   /**
@@ -222,10 +237,15 @@ export abstract class ObjectElement<T extends object, Events extends object = Re
    * @param value - The value, or `undefined` to unset it.
    */
   protected storeOption(property: string, value: unknown): void {
+    this.#copies.delete(property);
     if (value === undefined) {
       this.#values.delete(property);
-    } else {
-      this.#values.set(property, value);
+      return;
+    }
+    this.#values.set(property, value);
+    const spec = optionsOf(this.constructor).get(property)?.spec;
+    if (spec?.onlyChanges || !spec?.update) {
+      this.#copies.set(property, copyOf(value));
     }
   }
 
@@ -334,7 +354,8 @@ export abstract class ObjectElement<T extends object, Events extends object = Re
     this[SYNC]();
   }
 
-  #queueRebuild(): void {
+  /** Replaces the object after the running code, once for however many changes there are. */
+  protected rebuildLater(): void {
     if (this.#rebuildQueued) {
       return;
     }

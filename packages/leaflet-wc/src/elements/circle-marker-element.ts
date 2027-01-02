@@ -5,6 +5,7 @@ import {
   type CircleMarkerOptions,
   type LatLngExpression,
 } from "leaflet";
+import { moveTo } from "../internal/view.js";
 import { PathElement } from "./path-element.js";
 
 /**
@@ -37,7 +38,7 @@ export class CircleMarkerElement extends PathElement<CircleMarker | Circle> {
         parse: parseLatLng,
         attribute: "latlng",
         option: false,
-        update: (layer, latLng) => layer.setLatLng(latLng),
+        update: (layer, latLng) => moveTo(layer, latLng, () => layer.redraw()),
       },
       radius: { parse: parseNumber, update: (layer, radius) => layer.setRadius(radius) },
     });

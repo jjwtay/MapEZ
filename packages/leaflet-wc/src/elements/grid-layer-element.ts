@@ -7,6 +7,7 @@ import {
 } from "@mapez/element-core";
 import type { GridLayer, GridLayerOptions } from "leaflet";
 import { parseNumberOrPoint } from "../internal/parsers.js";
+import { TILE_EVENTS, type TileElementEventMap } from "../internal/leaflet-events.js";
 import { InteractiveLayerElement } from "./interactive-layer-element.js";
 
 /**
@@ -24,7 +25,7 @@ import { InteractiveLayerElement } from "./interactive-layer-element.js";
 export abstract class GridLayerElement<
   T extends GridLayer = GridLayer,
   Hit = unknown,
-> extends InteractiveLayerElement<T, Hit> {
+> extends InteractiveLayerElement<T, Hit, TileElementEventMap> {
   /** Attribute `tile-size`: a number, or `"width, height"`. */
   declare tileSize: GridLayerOptions["tileSize"];
   /** Attribute `opacity`. */
@@ -83,6 +84,15 @@ export abstract class GridLayerElement<
       keepBuffer: { parse: parseNumber },
       drawnWithin: { parse: parseNumber, option: false },
     });
+  }
+
+  /**
+   * The names of the events of Leaflet that the element has.
+   *
+   * @internal
+   */
+  protected override get leafletEvents(): readonly string[] {
+    return [...super.leafletEvents, ...TILE_EVENTS];
   }
 
   /**

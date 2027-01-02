@@ -10,9 +10,17 @@ import {
 import { EPSG3857, Map as LeafletMap, type Handler, type MapOptions } from "leaflet";
 import { centerOn } from "../internal/center-on.js";
 import { hasView } from "../internal/has-view.js";
+import {
+  MAP_EVENTS,
+  type MapElementEventMap,
+  OVERLAY_EVENTS,
+  passOn,
+} from "../internal/leaflet-events.js";
 import { ownAttributionControl, ownZoomControl } from "../internal/own-controls.js";
 import { parseBooleanOrCenter, parseCrs } from "../internal/parsers.js";
+import { MapEvents } from "../internal/pointer-events.js";
 import { LAYER_TARGET, type LayerTarget } from "../internal/protocol.js";
+import { isCenteredOn, isZoomedTo } from "../internal/view.js";
 import { LeafletElement } from "./leaflet-element.js";
 
 const toggle = (handler: Handler, enabled: boolean): void => {
@@ -50,6 +58,12 @@ const NO_ANIMATION = { animate: false } as const;
  * current view, panes, layers and controls. Removing the element and adding it back
  * also keeps its view.
  *
+ * The element has the events of the Leaflet map, such as `moveend` and
+ * `popupopen`, with what Leaflet says of them. They do not bubble. The first view
+ * of a map is there before anybody can listen; `leaflet-ready` tells of it. A
+ * pointer event, such as `click`, is the browser's, with the `latlng` that it is
+ * at: see {@link MapPointerEvent}.
+ *
  * A new `crs` may not have the current center on its map, such as Europe on a
  * map of the Arctic. The map then moves to the middle of the bounds of the CRS.
  *
@@ -62,7 +76,7 @@ const NO_ANIMATION = { animate: false } as const;
  * </leaflet-map>
  * ```
  */
-export class MapElement extends LeafletElement<LeafletMap> {
+export class MapElement extends LeafletElement<LeafletMap, MapElementEventMap> {
   /** The element's tag name. */
   static readonly elementName: string = "leaflet-map";
 
@@ -162,7 +176,9 @@ export class MapElement extends LeafletElement<LeafletMap> {
         update(map, center) {
           map.options.center = center;
           if (hasView(map)) {
-            map.setView(center, map.getZoom(), NO_ANIMATION);
+            if (!isCenteredOn(map, center)) {
+              map.setView(center, map.getZoom(), NO_ANIMATION);
+            }
           } else if (map.options.zoom !== undefined) {
             map.setView(center, map.options.zoom, NO_ANIMATION);
           }
@@ -174,7 +190,9 @@ export class MapElement extends LeafletElement<LeafletMap> {
         update(map, zoom) {
           map.options.zoom = zoom;
           if (hasView(map)) {
-            map.setZoom(zoom, NO_ANIMATION);
+            if (!isZoomedTo(map, zoom)) {
+              map.setZoom(zoom, NO_ANIMATION);
+            }
           } else if (map.options.center !== undefined) {
             map.setView(map.options.center, zoom, NO_ANIMATION);
           }
@@ -346,6 +364,8 @@ export class MapElement extends LeafletElement<LeafletMap> {
     });
   }
 
+  readonly #events = new MapEvents((type) => this.hasListener(type));
+  #endEvents: (() => void) | undefined;
   #container: HTMLDivElement | undefined;
   /** The CRS of the last map. */
   #crs: MapOptions["crs"];
@@ -394,7 +414,10 @@ export class MapElement extends LeafletElement<LeafletMap> {
       options.center = centerOn(crs, options.center);
     }
     this.#crs = crs;
-    return new LeafletMap(container, options);
+    const map = new LeafletMap(container, options);
+    map.addEventParent(this.#events);
+    this.#endEvents = passOn(map, MAP_EVENTS, this);
+    return map;
   }
 
   /**
@@ -403,7 +426,13 @@ export class MapElement extends LeafletElement<LeafletMap> {
    * @param map - The map to remove.
    */
   protected override detach(map: LeafletMap): void {
+    this.#endEvents?.();
+    this.#endEvents = undefined;
+    // What is open closes with the map.
+    const endOverlayEvents = passOn(map, OVERLAY_EVENTS, this);
     map.remove();
+    endOverlayEvents();
+    map.removeEventParent(this.#events);
     this.#container?.remove();
     this.#container = undefined;
   }

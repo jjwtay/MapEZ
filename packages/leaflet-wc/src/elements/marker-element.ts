@@ -16,6 +16,9 @@ import {
 } from "leaflet";
 import { parsePoint } from "../internal/parsers.js";
 import { MATCH_ICON } from "../internal/protocol.js";
+import { MARKER_EVENTS, type MarkerElementEventMap } from "../internal/leaflet-events.js";
+import type { LayerElementEventMap } from "../internal/pointer-events.js";
+import { moveTo } from "../internal/view.js";
 import { LayerElement } from "./layer-element.js";
 import { MarkerIconElement } from "./marker-icon-element.js";
 
@@ -56,7 +59,10 @@ function changeIcon(marker: Marker, icon: Icon): void {
  * <leaflet-marker latlng="51.5, -0.09" leaflet-title="London" leaflet-draggable></leaflet-marker>
  * ```
  */
-export class MarkerElement extends LayerElement<Marker> {
+export class MarkerElement extends LayerElement<
+  Marker,
+  LayerElementEventMap & MarkerElementEventMap
+> {
   /** The element's tag name. */
   static readonly elementName: string = "leaflet-marker";
 
@@ -110,7 +116,7 @@ export class MarkerElement extends LayerElement<Marker> {
         parse: parseLatLng,
         attribute: "latlng",
         option: false,
-        update: (marker, latLng) => marker.setLatLng(latLng),
+        update: (marker, latLng) => moveTo(marker, latLng, () => marker.update()),
         read: (marker) => marker.getLatLng(),
       },
       icon: {},
@@ -147,6 +153,15 @@ export class MarkerElement extends LayerElement<Marker> {
       autoPanPadding: { parse: parsePoint },
       autoPanSpeed: { parse: parseNumber },
     });
+  }
+
+  /**
+   * The names of the events of Leaflet that the element has.
+   *
+   * @internal
+   */
+  protected override get leafletEvents(): readonly string[] {
+    return [...super.leafletEvents, ...MARKER_EVENTS];
   }
 
   /**

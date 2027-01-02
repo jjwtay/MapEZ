@@ -1,4 +1,4 @@
-import type { LatLngExpression, Map as LeafletMap, Marker } from "leaflet";
+import type { LatLng, LatLngExpression, Layer, Map as LeafletMap, Marker, Popup } from "leaflet";
 import type { JSX, Ref } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 import type {
@@ -13,6 +13,7 @@ import type {
   LayersControlElement,
   LayerFeature,
   LoginNeeded,
+  MapPointerEvent,
   MarkerElement,
   PopupElement,
 } from "../src/index.js";
@@ -149,6 +150,30 @@ describe("the types of the tags in React", () => {
     >();
     expectTypeOf<Tags["leaflet-marker"]["onkeydown"]>().toEqualTypeOf<Handler<KeyboardEvent>>();
     expectTypeOf<Tags["leaflet-popup"]>().not.toHaveProperty("onclick");
+  });
+
+  it("types the events of Leaflet, and has them only where they are", () => {
+    type EventOf<Tag extends keyof LeafletElements, Name extends string> =
+      LeafletElements[Tag] extends Partial<Record<Name, infer H>>
+        ? Parameters<Extract<H, (event: never) => void>>[0]
+        : never;
+    expectTypeOf<EventOf<"leaflet-map", "onpopupopen">["popup"]>().toEqualTypeOf<Popup>();
+    expectTypeOf<EventOf<"leaflet-map", "onclick">>().toEqualTypeOf<MapPointerEvent>();
+    expectTypeOf<Tags["leaflet-map"]>().toHaveProperty("onmoveend");
+    expectTypeOf<Tags["leaflet-map"]>().toHaveProperty("onclick");
+    expectTypeOf<EventOf<"leaflet-marker", "ondragend">["distance"]>().toEqualTypeOf<number>();
+    expectTypeOf<EventOf<"leaflet-marker", "onmove">["latlng"]>().toEqualTypeOf<LatLng>();
+    expectTypeOf<
+      EventOf<"leaflet-wms-tile-layer", "ontileerror">["tile"]
+    >().toEqualTypeOf<HTMLElement>();
+    expectTypeOf<EventOf<"leaflet-geojson", "onpopupopen">["layer"]>().toEqualTypeOf<Layer>();
+    expectTypeOf<Tags["leaflet-image-overlay"]>().toHaveProperty("onerror");
+    expectTypeOf<Tags["leaflet-video-overlay"]>().toHaveProperty("onload");
+    expectTypeOf<Tags["leaflet-arcgis-map-layer"]>().toHaveProperty("onloading");
+    expectTypeOf<Tags["leaflet-circle"]>().toHaveProperty("ontooltipclose");
+    expectTypeOf<Tags["leaflet-circle"]>().not.toHaveProperty("onmoveend");
+    expectTypeOf<Tags["leaflet-marker"]>().not.toHaveProperty("ontileload");
+    expectTypeOf<Tags["leaflet-popup"]>().not.toHaveProperty("onpopupopen");
   });
 
   it("types the functions and the hits of a canvas layer", () => {

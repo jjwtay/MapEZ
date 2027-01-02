@@ -66,17 +66,18 @@ class SoundElement extends ObjectElement<HTMLAudioElement> {
 defineElements([SoundElement]);
 ```
 
-| Of an option | What it does                                                                              | Without it                    |
-| ------------ | ----------------------------------------------------------------------------------------- | ----------------------------- |
-| `parse`      | Reads the attribute. `undefined` means that it is wrong, which the console says           | There is only a property      |
-| `attribute`  | The name of the attribute                                                                 | The property, in `kebab-case` |
-| `option`     | The name in `objectOptions()`, with the options for the library. `false` leaves it out    | The name of the property      |
-| `update`     | Changes the object when the option is set                                                 | The object is replaced        |
-| `reset`      | Changes the object back when the option is unset                                          | The object is replaced        |
-| `read`       | Reads what the object has now, such as the place of a map. It is kept for the next object | The value that was set        |
+| Of an option  | What it does                                                                                      | Without it                    |
+| ------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `parse`       | Reads the attribute. `undefined` means that it is wrong, which the console says                   | There is only a property      |
+| `attribute`   | The name of the attribute                                                                         | The property, in `kebab-case` |
+| `option`      | The name in `objectOptions()`, with the options for the library. `false` leaves it out            | The name of the property      |
+| `update`      | Changes the object when the option is set                                                         | The object is replaced        |
+| `onlyChanges` | Calls `update` only for a value that differs from the last one, as where the same one loads again | It is called each time        |
+| `reset`       | Changes the object back when the option is unset                                                  | The object is replaced        |
+| `read`        | Reads what the object has now, such as the place of a map. It is kept for the next object         | The value that was set        |
 
 - **The object is there while the element is on the page.** Protected `object` is the object itself. `attach` is tried again when an option is set, until it gives an object.
-- **Several changes at once replace it once,** after the running code.
+- **Several changes at once replace it once,** after the running code. The value that the option has does not replace it, also as a new list or object with the same in it. An object of a class always does.
 - **A parent updates its children** with `syncChildren(this)` in `afterSync`, such as the layers of a map. `isCurrent` says whether an object still fits where its element is.
 - **The events are typed** by the second type parameter, such as `ObjectElement<Lamp, { ring: RingEvent }>`. In a list of different elements, an event has the types of all of them. `EventsOf<E>` has all events of an element by name. Protected `hasListener("ring")` says whether somebody listens at the moment, also with `onring`.
 - **The parsers** read numbers, places, bounds, lists and JSON. They give `undefined` for anything else.

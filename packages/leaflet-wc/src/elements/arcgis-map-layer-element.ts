@@ -70,11 +70,16 @@ export class ArcGISMapLayerElement<Hit = readonly LayerFeature[]> extends ArcGIS
 
   static {
     defineOptions<ArcGISMapLayerElement, ArcGISMapLayer>(this, {
-      layers: { parse: parseString, update: (layer, layers) => layer.set({ layers }) },
+      layers: {
+        parse: parseString,
+        onlyChanges: true,
+        update: (layer, layers) => layer.set({ layers }),
+      },
       queryLayers: { parse: parseString, option: false, update: keepObject },
       tolerance: { parse: parseNumber, option: false, update: keepObject },
       transparent: {
         parse: parseBoolean,
+        onlyChanges: true,
         update: (layer, transparent) => layer.set({ transparent }),
       },
     });

@@ -177,6 +177,26 @@ An `onclick` attribute works too. As in Leaflet, a marker with a listener keeps 
 
 For one listener and one popup for many layers, put them in a `<leaflet-feature-group>`. Its events have the `layer` that was clicked. The [package page](/packages/leaflet-wc#clicks-and-other-pointer-events) lists the other events.
 
+The map has the `latlng` too. A click on a control, or one at the end of a drag, has none:
+
+```ts
+map.addEventListener("click", ({ latlng }) => {
+  if (latlng) console.log(latlng.lat, latlng.lng);
+});
+```
+
+## Follow the map
+
+The elements have the other events of Leaflet as well, with the same names:
+
+```ts
+map.addEventListener("moveend", () => console.log(map.center, map.zoom));
+pin.addEventListener("dragend", () => console.log(pin.latLng));
+pin.addEventListener("popupclose", () => console.log("closed"));
+```
+
+Your listeners stay when an element replaces its Leaflet object. The [package page](/packages/leaflet-wc#events-of-leaflet) lists the events of each element.
+
 ## Ask a server what was clicked
 
 Listen to a WMS layer, and it asks its server what is there. The `hit` is a list of features:
@@ -330,6 +350,8 @@ React 19 can use the elements as tags. Pass options as properties, and handlers 
 ```tsx
 <leaflet-marker latLng={[51.5, -0.09]} onclick={(event) => console.log(event.latlng)} />
 ```
+
+The events of Leaflet work in the same way, such as `onmoveend` on `<leaflet-map>` and `onpopupclose` on a layer.
 
 With TypeScript, import `@mapez/leaflet-wc/react` once for the types of the tags. The [package page](/packages/leaflet-wc#react-19) has the details, with a live example at its top.
 

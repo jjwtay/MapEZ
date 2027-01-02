@@ -9,6 +9,7 @@ import {
   type Popup,
   Tooltip,
 } from "leaflet";
+import { ownOverlay } from "../internal/leaflet-events.js";
 import { memberOf } from "../internal/member-of.js";
 import { parsePoint } from "../internal/parsers.js";
 import { targetOf } from "../internal/protocol.js";
@@ -210,8 +211,7 @@ export abstract class DivOverlayElement<
   }
 
   /**
-   * Creates the overlay, binds it to the parent layer or puts it at its
-   * `latlng`, and opens it if `open` is set.
+   * Creates the overlay, with its content and its `latlng`.
    *
    * @returns The overlay, or `undefined` without a parent layer or map, or
    * without a `latlng` when standalone.
@@ -224,6 +224,7 @@ export abstract class DivOverlayElement<
     }
     const content = this.takeContent();
     const overlay = this.createOverlay();
+    ownOverlay(overlay, this);
     this.#children = content;
     this.#source = source;
     this.#fill(overlay);
@@ -236,18 +237,36 @@ export abstract class DivOverlayElement<
     events.on("remove", this.#reflectState);
     this.#contentObserver.observe(content, { childList: true, subtree: true, characterData: true });
     if (!(source instanceof LeafletMap)) {
-      this.bindTo(source, overlay);
-    }
-    if (!(source instanceof LeafletMap)) {
       source.on("add", this.#stopWaiting);
     }
     if (source instanceof FeatureGroup) {
       source.on("layeradd", this.#stopWaiting);
     }
-    if (this.open === true || (overlay instanceof Tooltip && overlay.options.permanent)) {
+    return overlay;
+  }
+
+  /**
+   * Binds the overlay to the parent layer, opens it if `open` is set, and
+   * dispatches `leaflet-ready`.
+   *
+   * @param overlay - The new overlay.
+   */
+  protected override announce(overlay: T): void {
+    const source = this.#source;
+    if (source && !(source instanceof LeafletMap)) {
+      this.bindTo(source, overlay);
+    }
+    // In one of the events of opening it, the page can have removed the element.
+    const isThere = (): boolean => this.leaflet === overlay;
+    if (
+      isThere() &&
+      (this.open === true || (overlay instanceof Tooltip && overlay.options.permanent))
+    ) {
       this.#openOnSource(overlay);
     }
-    return overlay;
+    if (isThere()) {
+      super.announce(overlay);
+    }
   }
 
   /**

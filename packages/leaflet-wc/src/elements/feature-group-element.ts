@@ -1,4 +1,5 @@
 import { FeatureGroup, type LayerOptions } from "leaflet";
+import type { GroupOverlayEventMap } from "../internal/leaflet-events.js";
 import type { LayerGroupEventMap } from "../internal/pointer-events.js";
 import { GroupElement } from "./group-element.js";
 
@@ -24,7 +25,10 @@ import { GroupElement } from "./group-element.js";
  * </leaflet-feature-group>
  * ```
  */
-export class FeatureGroupElement extends GroupElement<FeatureGroup, LayerGroupEventMap> {
+export class FeatureGroupElement extends GroupElement<
+  FeatureGroup,
+  LayerGroupEventMap & GroupOverlayEventMap
+> {
   /** The element's tag name. */
   static readonly elementName: string = "leaflet-feature-group";
 

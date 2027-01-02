@@ -22,6 +22,15 @@ export interface LayerPointerEventProps {
  */
 export type LayerPointerEvent = PointerEvent & LayerPointerEventProps;
 
+/**
+ * A pointer event of `<leaflet-map>`: the browser's own event, with where it is on the map.
+ *
+ * One that is not on the map has no place, such as a click on a control, or the one at the end of a
+ * drag. Neither has one of a layer that keeps its events from the map.
+ */
+export type MapPointerEvent = PointerEvent &
+  Partial<Pick<LayerPointerEventProps, "latlng" | "containerPoint" | "layerPoint">>;
+
 /** The events of layer elements that differ from those of other elements. */
 export type LayerElementEventMap = Readonly<
   Record<
@@ -107,6 +116,39 @@ function keepsEvents(layer: unknown): boolean {
   );
 }
 
+/** What Leaflet adds to an event of the browser. */
+const PLACE = ["latlng", "containerPoint", "layerPoint"] as const;
+
+/**
+ * Adds where they are to the pointer events that `<leaflet-map>` gets from the browser. As an event
+ * parent of the map, it makes the map listen to what the element does.
+ */
+export class MapEvents extends Evented {
+  readonly #hasListener: (type: string) => boolean;
+
+  constructor(hasListener: (type: string) => boolean) {
+    super();
+    this.#hasListener = hasListener;
+  }
+
+  override listens(type: string): boolean {
+    return KEPT_FROM_MAP.has(type) && this.#hasListener(type);
+  }
+
+  override fire(_type: string, data: object = {}): this {
+    if ("latlng" in data && "originalEvent" in data && data.originalEvent instanceof Event) {
+      for (const name of PLACE) {
+        Object.defineProperty(data.originalEvent, name, {
+          value: Reflect.get(data, name),
+          configurable: true,
+          enumerable: true,
+        });
+      }
+    }
+    return this;
+  }
+}
+
 /**
  * Dispatches a layer's events on its element. As an event parent of the layer
  * it makes the layer listen to exactly what the element does. That matters
@@ -156,7 +198,7 @@ export class ElementEvents extends Evented {
         ? data.originalEvent
         : undefined;
     const isHit = "hit" in data;
-    const names = ["latlng", "containerPoint", "layerPoint", "originalEvent"];
+    const names = [...PLACE, "originalEvent"];
     // A group says which of its layers the event is on.
     const group = "target" in data && data.target instanceof FeatureGroup ? data.target : undefined;
     const layer = "propagatedFrom" in data ? data.propagatedFrom : undefined;

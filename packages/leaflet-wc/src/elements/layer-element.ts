@@ -1,5 +1,11 @@
 import { defineOptions, parseBoolean, parseString, syncChildren } from "@mapez/element-core";
 import { FeatureGroup, type Layer, type LayerOptions } from "leaflet";
+import {
+  type LayerOverlayEventMap,
+  OVERLAY_EVENTS,
+  passOn,
+  tellAfter,
+} from "../internal/leaflet-events.js";
 import { layersOf } from "../internal/map-layers.js";
 import { isSameTarget, type LayerTarget, MATCH_MAP, targetOf } from "../internal/protocol.js";
 import { ElementEvents, type LayerElementEventMap } from "../internal/pointer-events.js";
@@ -28,6 +34,10 @@ import { LeafletElement } from "./leaflet-element.js";
  * {@link LayerElement.bubblingPointerEvents} decides whether the map gets the
  * event too, and an element without a listener leaves the event to the map.
  *
+ * The element has the events of Leaflet for its popup and its tooltip too:
+ * `popupopen`, `popupclose`, `tooltipopen` and `tooltipclose`. Like all events of
+ * layers, they do not bubble.
+ *
  * @example
  * ```ts
  * marker.addEventListener("click", (event) => console.log(event.latlng));
@@ -39,7 +49,7 @@ import { LeafletElement } from "./leaflet-element.js";
 export abstract class LayerElement<
   T extends Layer = Layer,
   Events extends LayerElementEventMap = LayerElementEventMap,
-> extends LeafletElement<T, Events> {
+> extends LeafletElement<T, Events & LayerOverlayEventMap> {
   /** Attribute `pane`: used only when the element is directly inside a map. */
   declare pane: LayerOptions["pane"];
   /** Attribute `attribution`. */
@@ -82,6 +92,7 @@ export abstract class LayerElement<
   }
 
   #target: LayerTarget | undefined;
+  #endEvents: (() => void) | undefined;
   readonly #events = new ElementEvents(this, (type) => this.hasListener(type));
 
   /**
@@ -176,8 +187,16 @@ export abstract class LayerElement<
   }
 
   /**
-   * Creates the layer and adds it to the parent's map or group, unless it is
-   * `hidden`.
+   * The names of the events of Leaflet that the element has.
+   *
+   * @internal
+   */
+  protected get leafletEvents(): readonly string[] {
+    return OVERLAY_EVENTS;
+  }
+
+  /**
+   * Creates the layer for the parent's map or group.
    *
    * @returns The new layer, or `undefined` when the element is not in a map or cannot create it.
    */
@@ -190,12 +209,28 @@ export abstract class LayerElement<
     const layer = this.createLayer();
     if (layer) {
       layer.addEventParent(this.#events);
-      this.#showIfWanted(layer);
-      layersOf(target.map).changed();
+      this.#endEvents = passOn(layer, this.leafletEvents, this);
     } else {
       this.#target = undefined;
     }
     return layer;
+  }
+
+  /**
+   * Adds the layer to the parent's map or group, unless it is `hidden`, and
+   * dispatches `leaflet-ready`. Events of that, such as the `loading` of tiles,
+   * are before it.
+   *
+   * @param layer - The new layer.
+   */
+  protected override announce(layer: T): void {
+    this.#showIfWanted(layer);
+    // In one of the events, the page can have removed the element.
+    const map = this.#target?.map;
+    if (map && this.leaflet === layer) {
+      layersOf(map).changed();
+      super.announce(layer);
+    }
   }
 
   /**
@@ -210,6 +245,8 @@ export abstract class LayerElement<
       this.#hide(layer);
       layersOf(map).changed();
     }
+    this.#endEvents?.();
+    this.#endEvents = undefined;
     layer.removeEventParent(this.#events);
     this.#events.group = undefined;
     this.#target = undefined;
@@ -275,7 +312,7 @@ export abstract class LayerElement<
     if (this.baseLayer) {
       layersOf(map).setBase(this);
     }
-    (group ?? map).addLayer(layer);
+    tellAfter(() => (group ?? map).addLayer(layer));
     if (group instanceof FeatureGroup) {
       // Leaflet tells the older one of the two first, which is the group.
       layer.removeEventParent(group);

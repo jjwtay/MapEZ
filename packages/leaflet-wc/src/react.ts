@@ -16,6 +16,7 @@ import type { Layer } from "leaflet";
 import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
 import type { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 import type { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
+import type { ArcGISLayerElement } from "./elements/arcgis-layer-element.js";
 import type { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import type { AttributionControlElement } from "./elements/attribution-control-element.js";
 import type { CanvasLayerElement } from "./elements/canvas-layer-element.js";
@@ -28,6 +29,7 @@ import type { DivIconElement } from "./elements/div-icon-element.js";
 import type { FeatureGroupElement } from "./elements/feature-group-element.js";
 import type { FullscreenControlElement } from "./elements/fullscreen-control-element.js";
 import type { GeoJSONElement } from "./elements/geojson-element.js";
+import type { GridLayerElement } from "./elements/grid-layer-element.js";
 import type { IconElement } from "./elements/icon-element.js";
 import type { ImageOverlayElement } from "./elements/image-overlay-element.js";
 import type { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
@@ -53,6 +55,15 @@ import type { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.
 import type { WMTSTileLayerElement } from "./elements/wmts-tile-layer-element.js";
 import type { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
 import type { ZoomControlElement } from "./elements/zoom-control-element.js";
+import type {
+  GroupOverlayEventMap,
+  ImageElementEventMap,
+  LayerOverlayEventMap,
+  LoadingEventMap,
+  MapElementEventMap,
+  MarkerElementEventMap,
+  TileElementEventMap,
+} from "./internal/leaflet-events.js";
 import type {
   LayerElementEventMap,
   LayerGroupEventMap,
@@ -88,6 +99,11 @@ type PointerHandlers<Events extends LayerElementEventMap> = {
     | undefined;
 };
 
+/** The handlers of events, by the events. */
+type Handlers<Events> = {
+  [K in keyof Events & string as `on${K}`]?: ((event: Events[K]) => void) | undefined;
+};
+
 /**
  * The handlers of an element's own events: `on` and the event's exact name.
  *
@@ -112,6 +128,16 @@ export type LeafletElementHandlers<E extends HTMLElement> = (E extends
         "onleaflet-ready"?: ((event: CustomEvent<T>) => void) | undefined;
       }
     : unknown) &
+  (E extends MapElement ? Handlers<MapElementEventMap> : unknown) &
+  (E extends MarkerElement ? Handlers<MarkerElementEventMap> : unknown) &
+  (E extends ImageOverlayElement ? Handlers<ImageElementEventMap> : unknown) &
+  (E extends GridLayerElement ? Handlers<TileElementEventMap> : unknown) &
+  (E extends ArcGISLayerElement ? Handlers<LoadingEventMap> : unknown) &
+  (E extends FeatureGroupElement | GeoJSONElement
+    ? Handlers<GroupOverlayEventMap>
+    : E extends LayerElement
+      ? Handlers<LayerOverlayEventMap>
+      : unknown) &
   (E extends LayerElement
     ? (E extends InteractiveLayerElement<Layer, infer Hit>
         ? PointerHandlers<LayerHitEventMap<Hit>>

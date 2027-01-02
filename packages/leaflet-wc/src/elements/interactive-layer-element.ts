@@ -19,11 +19,13 @@ import { LayerElement } from "./layer-element.js";
  *
  * @typeParam T - The Leaflet layer the element manages.
  * @typeParam Hit - What `hitTest` gives.
+ * @typeParam Events - More events of the element, such as those of its tiles.
  */
 export abstract class InteractiveLayerElement<
   T extends Layer = Layer,
   Hit = unknown,
-> extends LayerElement<T, LayerHitEventMap<Hit>> {
+  Events extends object = Record<never, never>,
+> extends LayerElement<T, LayerHitEventMap<Hit> & Events> {
   /**
    * Attribute `yield-after`: after how many milliseconds without an answer of
    * `hitTest` a layer below can get a click. The default is that of the map's
@@ -123,7 +125,7 @@ export abstract class InteractiveLayerElement<
   }
 
   /**
-   * Creates the layer and adds it to the parent's map.
+   * Creates the layer, and has it in the registry of the parent's map.
    *
    * @returns The new layer, or `undefined` when the element is not in a map or cannot create it.
    */

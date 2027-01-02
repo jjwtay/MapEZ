@@ -146,9 +146,13 @@ const showView = (): void => {
     ? `${center.lat.toFixed(4)}, ${center.lng.toFixed(4)} @ zoom ${map.zoom}`
     : "";
 };
-onLeaflet(map, (leafletMap) => {
-  leafletMap.on("moveend", showView);
-  showView();
+map.addEventListener("moveend", showView);
+onLeaflet(map, showView);
+map.addEventListener("popupopen", ({ popup }) => {
+  const place = popup.getLatLng();
+  if (place) {
+    addLogEntry(`a popup opens at ${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}`);
+  }
 });
 
 // Map options ------------------------------------------------------------
@@ -291,10 +295,8 @@ const showMarker = (): void => {
   // The popup's content is this element's own children, so editing them updates the popup.
   markerPopupPosition.textContent = text;
 };
-onLeaflet(marker, (leafletMarker) => {
-  leafletMarker.on("move", showMarker);
-  showMarker();
-});
+marker.addEventListener("move", showMarker);
+onLeaflet(marker, showMarker);
 
 // Canvas and SVG ----------------------------------------------------------
 
