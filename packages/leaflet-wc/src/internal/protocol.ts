@@ -1,18 +1,20 @@
-import type { Map as LeafletMap } from "leaflet";
+import type { LayerGroup, Map as LeafletMap } from "leaflet";
 
 /**
- * Where a layer element should add its layer: the map, and the pane to put it
- * in (`undefined` for the layer's own `pane` option).
+ * Where a layer element should add its layer: the map, the pane to put it in
+ * (`undefined` for the layer's own `pane` option), and the group that it is
+ * in, if any.
  */
 export interface LayerTarget {
   readonly map: LeafletMap;
   readonly pane: string | undefined;
+  readonly group?: LayerGroup | undefined;
 }
 
 /** Method a parent element provides to tell child layers where to add themselves. */
 export const LAYER_TARGET: unique symbol = Symbol("mapez.leaflet-wc.layerTarget");
 
-/** An element that layer elements can be added to: a map or a pane. */
+/** An element that layer elements can be added to: a map, a pane or a group. */
 export interface LayerParent {
   [LAYER_TARGET](): LayerTarget | undefined;
 }

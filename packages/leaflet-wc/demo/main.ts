@@ -1,9 +1,11 @@
-import type { LatLngTuple } from "leaflet";
+import { CircleMarker, type LatLngTuple } from "leaflet";
 import {
   CircleElement,
   CircleMarkerElement,
   CustomControlElement,
   defineLeafletElements,
+  FeatureGroupElement,
+  GeoJSONElement,
   ImageOverlayElement,
   type LeafletElement,
   MapElement,
@@ -74,6 +76,9 @@ const marker = byId("marker", MarkerElement);
 const markerPopup = byId("marker-popup", PopupElement);
 const europePopup = byId("europe-popup", PopupElement);
 const circleTooltip = byId("circle-tooltip", TooltipElement);
+const geojson = byId("geojson", GeoJSONElement);
+const geojsonPopup = byId("geojson-popup", PopupElement);
+const group = byId("group", FeatureGroupElement);
 const legend = byId("legend", CustomControlElement);
 const scale = byId("scale", ScaleControlElement);
 
@@ -313,6 +318,43 @@ tooltipDirection.addEventListener("change", () => {
   // The element checks the value, as it does for any attribute.
   circleTooltip.setAttribute("direction", tooltipDirection.value);
   addLogEntry(`${describe(circleTooltip)} direction="${tooltipDirection.value}"`);
+});
+
+// GeoJSON and a group ----------------------------------------------------
+
+geojsonPopup.contentOf = ({ feature }) => feature?.properties?.["name"];
+geojson.addEventListener("click", ({ layer }) => {
+  addLogEntry(`clicked ${layer.feature?.properties?.["name"]} of ${describe(geojson)}`);
+});
+const geojsonColor = byId("geojson-color", HTMLInputElement);
+geojsonColor.addEventListener("input", () => {
+  set(geojson, "leafletStyle", { color: geojsonColor.value });
+});
+checkbox("geojson-dots", (checked) => {
+  geojson.pointToLayer = checked
+    ? (_, latlng) => new CircleMarker(latlng, { radius: 6 })
+    : undefined;
+  addLogEntry(`${describe(geojson)}.pointToLayer ${checked ? "is a function" : "is not set"}`);
+});
+checkbox("geojson-points", (checked) => {
+  geojson.filter = checked ? undefined : ({ geometry }) => !geometry.type.endsWith("Point");
+  addLogEntry(`${describe(geojson)}.filter ${checked ? "is not set" : "is a function"}`);
+});
+
+group.addEventListener("click", ({ layer }) => {
+  const clicked = [...group.children].find(
+    (child) => "leaflet" in child && child.leaflet === layer,
+  );
+  addLogEntry(`clicked ${clicked ? describe(clicked) : "?"} in ${describe(group)}`);
+});
+const groupPane = group.parentElement;
+checkbox("group-shown", (checked) => {
+  if (checked) {
+    groupPane?.append(group);
+  } else {
+    group.remove();
+  }
+  addLogEntry(`${checked ? "added" : "removed"} ${describe(group)}`);
 });
 
 // Controls ---------------------------------------------------------------

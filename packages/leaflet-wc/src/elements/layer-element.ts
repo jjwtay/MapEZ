@@ -1,5 +1,5 @@
 import { defineOptions, parseBoolean, parseString, syncChildren } from "@mapez/element-core";
-import type { Layer, LayerOptions } from "leaflet";
+import { FeatureGroup, type Layer, type LayerOptions } from "leaflet";
 import { LAYER_TARGET, isLayerParent, type LayerTarget } from "../internal/protocol.js";
 import { ElementEvents, type LayerElementEventMap } from "../internal/pointer-events.js";
 import { LeafletElement } from "./leaflet-element.js";
@@ -8,9 +8,10 @@ import { LeafletElement } from "./leaflet-element.js";
  * The base class of layer elements, mirroring Leaflet's `Layer`. A layer
  * element adds its layer to the map of its parent: a {@link PaneElement},
  * which puts the layer in that pane, or a {@link MapElement}, which uses the
- * layer's own `pane` option.
+ * layer's own `pane` option. In a {@link GroupElement}, the layer is in that
+ * group, and in the same pane.
  *
- * Moving the element to another pane or map moves the layer; removing the
+ * Moving the element to another pane, group or map moves the layer; removing the
  * element removes the layer.
  *
  * Pointer events on the drawn layer are dispatched on the element, so
@@ -77,7 +78,7 @@ export abstract class LayerElement<
   }
 
   /**
-   * Creates the layer and adds it to the parent's map.
+   * Creates the layer and adds it to the parent's map or group.
    *
    * @returns The new layer, or `undefined` when the element is not in a map or cannot create it.
    */
@@ -90,7 +91,13 @@ export abstract class LayerElement<
     const layer = this.createLayer();
     if (layer) {
       layer.addEventParent(this.#events);
-      target.map.addLayer(layer);
+      const { group, map } = target;
+      (group ?? map).addLayer(layer);
+      if (group instanceof FeatureGroup) {
+        // Leaflet tells the older one of the two first, which is the group.
+        layer.removeEventParent(group);
+        this.#events.group = group;
+      }
     } else {
       this.#target = undefined;
     }
@@ -98,27 +105,35 @@ export abstract class LayerElement<
   }
 
   /**
-   * Removes the layer from its map.
+   * Removes the layer from its map or group.
    *
    * @param layer - The layer to remove.
    */
   protected override detach(layer: T): void {
-    const map = this.#target?.map;
-    if (map?.hasLayer(layer)) {
+    const { group, map } = this.#target ?? {};
+    if (group) {
+      group.removeLayer(layer);
+    } else if (map?.hasLayer(layer)) {
       map.removeLayer(layer);
     }
     layer.removeEventParent(this.#events);
+    this.#events.group = undefined;
     this.#target = undefined;
   }
 
   /**
-   * Checks the layer is still in the parent's map and pane.
+   * Checks the layer is still in the parent's map, pane and group.
    *
    * @returns Whether to keep the layer.
    */
   protected override isCurrent(): boolean {
     const target = this.#parentTarget();
-    return target?.map === this.#target?.map && target?.pane === this.#target?.pane;
+    const current = this.#target;
+    return (
+      target?.map === current?.map &&
+      target?.pane === current?.pane &&
+      target?.group === current?.group
+    );
   }
 
   /** Brings child elements, such as a popup bound to the layer, up to date. */
@@ -133,6 +148,15 @@ export abstract class LayerElement<
    */
   protected get targetMap(): LayerTarget["map"] | undefined {
     return this.#target?.map;
+  }
+
+  /**
+   * The pane that the parent gives the layer.
+   *
+   * @internal
+   */
+  protected get targetPane(): LayerTarget["pane"] {
+    return this.#target?.pane;
   }
 
   #parentTarget(): LayerTarget | undefined {

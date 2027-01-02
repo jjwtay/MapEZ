@@ -152,6 +152,29 @@
       </section>
 
       <section>
+        <h2>GeoJSON and a group</h2>
+        <label>
+          GeoJSON <code>leaflet-style</code>
+          <input type="color" id="geojson-color" value="#5f3dc4" />
+        </label>
+        <label>
+          <input type="checkbox" id="geojson-dots" /> dots for points, with
+          <code>pointToLayer</code>
+        </label>
+        <label>
+          <input type="checkbox" id="geojson-points" checked /> points, with <code>filter</code>
+        </label>
+        <label>
+          <input type="checkbox" id="group-shown" checked />
+          <code>&lt;leaflet-feature-group&gt;</code>
+        </label>
+        <p class="hint">
+          The features have one popup, and so do the three circles of the group. The event log tells
+          which layer you click.
+        </p>
+      </section>
+
+      <section>
         <h2>Controls</h2>
         <label>
           legend <code>position</code>
@@ -284,6 +307,41 @@
         >
           <leaflet-tooltip direction="right" offset="10, 0">A hover tooltip</leaflet-tooltip>
         </leaflet-circle-marker>
+      </leaflet-pane>
+
+      <leaflet-pane name="places">
+        <leaflet-geojson
+          id="geojson"
+          leaflet-style='{"color": "#5f3dc4"}'
+          data='{"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {"name": "St Paul&#39;s"}, "geometry": {"type": "Point", "coordinates": [-0.0984, 51.5138]}},
+            {"type": "Feature", "properties": {"name": "Three stations"}, "geometry": {"type": "MultiPoint", "coordinates": [[-0.1246, 51.5308], [-0.0814, 51.5178], [-0.0863, 51.5052]]}},
+            {"type": "Feature", "properties": {"name": "Southwark Park"}, "geometry": {"type": "Polygon", "coordinates": [[[-0.0575, 51.4955], [-0.0515, 51.4965], [-0.0525, 51.4915], [-0.0565, 51.491], [-0.0575, 51.4955]]]}}
+          ]}'
+        >
+          <leaflet-popup id="geojson-popup"></leaflet-popup>
+        </leaflet-geojson>
+        <leaflet-feature-group id="group">
+          <leaflet-circle
+            id="north"
+            latlng="51.52, -0.06"
+            radius="150"
+            color="#0c8599"
+          ></leaflet-circle>
+          <leaflet-circle
+            id="middle"
+            latlng="51.516, -0.055"
+            radius="150"
+            color="#0c8599"
+          ></leaflet-circle>
+          <leaflet-circle
+            id="south"
+            latlng="51.512, -0.05"
+            radius="150"
+            color="#0c8599"
+          ></leaflet-circle>
+          <leaflet-popup>One popup for three circles</leaflet-popup>
+        </leaflet-feature-group>
       </leaflet-pane>
 
       <leaflet-pane name="markers">

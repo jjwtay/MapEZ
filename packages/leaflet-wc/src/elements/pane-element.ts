@@ -90,7 +90,8 @@ export class PaneElement extends HTMLElement {
    */
   [SYNC](): void {
     const parent = this.parentElement;
-    const map = this.isConnected && isLayerParent(parent) ? parent[LAYER_TARGET]()?.map : undefined;
+    const target = this.isConnected && isLayerParent(parent) ? parent[LAYER_TARGET]() : undefined;
+    const map = target?.group ? undefined : target?.map;
     if (!map || !parent) {
       this.#teardown();
       return;

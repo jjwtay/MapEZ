@@ -127,6 +127,9 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-rectangle>`            | `RectangleElement`          | `Rectangle`          | `PolygonElement`            | `bounds`                            |
 | `<leaflet-circle-marker>`        | `CircleMarkerElement`       | `CircleMarker`       | `PathElement`               | `latlng`                            |
 | `<leaflet-circle>`               | `CircleElement`             | `Circle`             | `CircleMarkerElement`       | `latlng`                            |
+| `<leaflet-layer-group>`          | `LayerGroupElement`         | `LayerGroup`         | `GroupElement`              |                                     |
+| `<leaflet-feature-group>`        | `FeatureGroupElement`       | `FeatureGroup`       | `GroupElement`              |                                     |
+| `<leaflet-geojson>`              | `GeoJSONElement`            | `GeoJSON`            | `LayerElement`              | `data`                              |
 | `<leaflet-control>`              | `CustomControlElement`      | `Control`            | `ControlElement`            |                                     |
 | `<leaflet-scale-control>`        | `ScaleControlElement`       | `ScaleControl`       | `ControlElement`            |                                     |
 | `<leaflet-zoom-control>`         | `ZoomControlElement`        | `ZoomControl`        | `ControlElement`            |                                     |
@@ -135,7 +138,7 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-popup>`                | `PopupElement`              | `Popup`              | `DivOverlayElement`         | a layer element parent, or `latlng` |
 | `<leaflet-tooltip>`              | `TooltipElement`            | `Tooltip`            | `DivOverlayElement`         | a layer element parent, or `latlng` |
 
-`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement`, `DivOverlayElement` and `ControlElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path`, `DivOverlay` and `Control`. `ContentElement` is the base of the last two, whose children can be shown elsewhere on the map. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of all three ArcGIS layers, with `ArcGISServiceLayerElement` for the two whose server makes the images, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
+`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement`, `GroupElement`, `DivOverlayElement` and `ControlElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path`, `LayerGroup`, `DivOverlay` and `Control`. `ContentElement` is the base of the last two, whose children can be shown elsewhere on the map. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of all three ArcGIS layers, with `ArcGISServiceLayerElement` for the two whose server makes the images, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
 
 ## Maps and panes
 
@@ -143,7 +146,7 @@ Each element class follows Leaflet's class hierarchy:
 
 `<leaflet-pane>` creates a Leaflet pane (`map.createPane`), and the layers inside it go in that pane. Panes stack by child order: the first gets z-index 400, the next 401, and so on, above Leaflet's tile pane (200) and below its marker, tooltip and popup panes (600 and up). Adding, moving or removing panes restacks them. A pane without a `name` gets a generated one; naming one of Leaflet's panes, such as `overlayPane`, uses it rather than creating one.
 
-Layers can also go directly in the map, where their own `pane` option applies.
+Layers can also go directly in the map, where their own `pane` option applies, or in a [group](#groups).
 
 ## Options: attributes and properties
 
@@ -168,7 +171,7 @@ Attribute values are text:
 
 Invalid values are ignored with a console warning. Options whose values are objects, such as a marker's `icon` or a path's `renderer`, are properties only.
 
-Six Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` and `leafletDraggable` (marker), `leafletClassName` (tile and image layers), `leafletPrefix` (attribution control), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name`, `leaflet-prefix` and `leaflet-aria-key-shortcuts`.
+Seven Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` and `leafletDraggable` (marker), `leafletClassName` (tile and image layers), `leafletPrefix` (attribution control), `leafletStyle` (GeoJSON), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name`, `leaflet-prefix`, `leaflet-style` and `leaflet-aria-key-shortcuts`. `onEachFeature` of GeoJSON is `leafletOnEachFeature`, because React takes a name that starts with `on` for that of an event.
 
 ## Reactivity
 
@@ -188,10 +191,11 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
 | video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
 | marker               | `latlng`, `opacity`, `z-index-offset`, `rotation`, `icon`, `leaflet-draggable`                                                                                                                                                                      |
+| GeoJSON              | `data`, `leaflet-style`, `pointToLayer`, `leafletOnEachFeature`, `filter`, `coordsToLatLng`, `markers-inherit-options`                                                                                                                              |
 | controls             | `position`                                                                                                                                                                                                                                          |
 | attribution control  | `position`, `leaflet-prefix`                                                                                                                                                                                                                        |
-| popup                | `latlng`, `open`, `offset`, `max-width`, `min-width`, `max-height`, `auto-pan`, `auto-pan-padding`, `auto-close`                                                                                                                                    |
-| tooltip              | `latlng`, `open`, `offset`, `direction`, `opacity`                                                                                                                                                                                                  |
+| popup                | `latlng`, `open`, `contentOf`, `offset`, `max-width`, `min-width`, `max-height`, `auto-pan`, `auto-pan-padding`, `auto-close`                                                                                                                       |
+| tooltip              | `latlng`, `open`, `contentOf`, `offset`, `direction`, `opacity`                                                                                                                                                                                     |
 | paths                | style options (`color`, `weight`, `fill-color`, `dash-array`, …), plus `latlngs`, `bounds`, `latlng`, `radius`                                                                                                                                      |
 
 Any other change replaces the Leaflet object, once per task however many options changed. A replaced map keeps its view, panes, layers and controls. Removing an attribute, or setting a property to `undefined`, restores Leaflet's default.
@@ -230,14 +234,14 @@ The events are `click`, `dblclick`, `contextmenu`, `pointerdown`, `pointerup`, `
 Whether the map also gets a `click`, `dblclick`, `contextmenu`, `pointerover` or `pointerout` follows Leaflet, for listeners on `<leaflet-map>` and on its Leaflet map alike:
 
 - A marker and a hit of a tile or canvas layer keep the event; shapes and other layers pass it on. Set `bubbling-pointer-events` to `true` or `false` to change that.
-- `event.stopPropagation()` keeps any event from the map.
+- `event.stopPropagation()` keeps any event from the map, and from the [groups](#groups) that the layer is in.
 - An element without a listener leaves the event to the map.
 
 An event that is kept from the map does not reach the rest of the page either.
 
 `<leaflet-map>` itself gets the browser's plain events: they have no `latlng`, and a `click` also comes from a control or at the end of a drag. For Leaflet's map events, use `map.leaflet.on("click", …)`.
 
-Listen on the layer element itself: its events don't bubble to `<leaflet-pane>`, so one listener on a parent can't handle them. Define the elements before you call `addEventListener`; attributes such as `onclick` work either way.
+Listen on the layer element itself, or on a [`<leaflet-feature-group>`](#groups) around it: the events don't bubble to `<leaflet-pane>` or other parents. Define the elements before you call `addEventListener`; attributes such as `onclick` work either way.
 
 ## TypeScript
 
@@ -287,6 +291,7 @@ The elements work as tags in React 19, which passes props to custom elements as 
 - **Options:** use the property names, with values rather than text: `center={[51.505, -0.09]}`, `latLng={position}`, `maxZoom={19}`.
 - **Events:** use `on` and the event's exact name, in lowercase: `onclick`, `onpointerover`, `onleaflet-ready`. React's own `onClick` does nothing on layer elements, because their events don't bubble.
 - **Popups, tooltips and `<leaflet-control>`:** the element moves its children to where they are shown. React can still change, add and remove them, and its handlers on them work, such as `onClick`. Leaflet keeps some events from the page, though: use `onPointerDownCapture`, `onDoubleClickCapture`, `onContextMenuCapture` and `onWheelCapture`, because these do not run without `Capture`.
+- **Functions of `<leaflet-geojson>`:** keep `pointToLayer`, `filter`, `coordsToLatLng` and `leafletOnEachFeature` the same between renders, such as with `useCallback` or outside of the component. With a new one, all features are made again.
 - **Reopening a popup:** Leaflet can close a popup without React knowing. Give it a new `key` to open a new one, as the example at the top does.
 
 For TypeScript, import the types of the tags once, anywhere in your project. They need `@types/react` 19:
@@ -295,7 +300,7 @@ For TypeScript, import the types of the tags once, anywhere in your project. The
 import "@mapez/leaflet-wc/react";
 ```
 
-They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a WMS, WMTS or ArcGIS map layer is a list of `LayerFeature`, that of an ArcGIS feature layer a list of `ShapeFeature`, and that of an ArcGIS image layer a `PixelValue`. That of another tile layer or a canvas layer is `unknown`, unless the handler says what it is, as in `onclick={(event: LayerHitEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
+They cover every element's options and events, and leave out `onClick` and React's other handlers on layers, so using one is a type error. The `event.hit` of a WMS, WMTS or ArcGIS map layer is a list of `LayerFeature`, that of an ArcGIS feature layer a list of `ShapeFeature`, and that of an ArcGIS image layer a `PixelValue`. Events of feature groups and GeoJSON have the `layer`. That of another tile layer or a canvas layer is `unknown`, unless the handler says what it is, as in `onclick={(event: LayerHitEvent<Aircraft>) => …}`. For a component that wraps an element, `LeafletElementProps<MarkerElement>` is the type of its props:
 
 ```tsx
 import type { MarkerElement } from "@mapez/leaflet-wc";
@@ -333,6 +338,125 @@ Single children can be changed with `removeChild()`, `insertBefore()` and `repla
 The `open` attribute works like `<details open>`: set it, or the `open` property, to open the overlay, and remove it to close the overlay. When Leaflet opens or closes the overlay itself, such as on a click, with the close button, or when another popup auto-closes it, the element sets or removes `open` to match, so you can watch the attribute. An overlay keeps its `open` state when its layer or map is replaced, including when a change such as `permanent` replaces the overlay itself.
 
 Popups close others when they open, as in Leaflet; set `auto-close="false"` to keep several open.
+
+## Groups
+
+Put layers in a group to add, move and remove them together. A group can have other groups in it, and its layers go in the pane that the group is in:
+
+```html
+<leaflet-feature-group id="shops">
+  <leaflet-marker latlng="51.5, -0.09"></leaflet-marker>
+  <leaflet-circle latlng="51.51, -0.1" radius="200"></leaflet-circle>
+  <leaflet-popup>One of our shops</leaflet-popup>
+</leaflet-feature-group>
+```
+
+- **`<leaflet-feature-group>`** has one popup, one tooltip and one listener for all layers in it. Its events have the `layer` that they are on, which is the Leaflet object of one of its elements.
+- **`<leaflet-layer-group>`** only keeps layers together. As in Leaflet, it does not get their events, also not for a feature group around it. A popup in it stands alone at its `latlng`.
+
+```js
+shops.addEventListener("click", ({ layer }) => {
+  const element = [...shops.children].find((child) => child.leaflet === layer);
+  console.log(element);
+});
+```
+
+An event goes to the element of the layer first, and then to the groups, from the inside to the outside. `stopPropagation()` ends that, and keeps the popups of the outer groups closed too. `bubbling-pointer-events` is an option of the layers, and has no effect on a group.
+
+A popup or tooltip with `open` or `permanent` opens on the first layer of the group. When the group is replaced, such as with a new `pane`, its popup closes.
+
+For layers directly in the map, `pane` of a group is that of all layers in it. Panes and controls cannot be in a group.
+
+To use a group of a plugin, extend `GroupElement` and create it in `createLayer()`.
+
+## GeoJSON
+
+`<leaflet-geojson>` draws GeoJSON, which you set as `data`:
+
+```html preview
+<leaflet-map center="51.505, -0.09" zoom="13" style="height: 400px">
+  <leaflet-pane name="base">
+    <leaflet-tile-layer
+      url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      attribution="&copy; OpenStreetMap contributors"
+    ></leaflet-tile-layer>
+  </leaflet-pane>
+  <leaflet-pane name="places">
+    <leaflet-geojson>
+      <leaflet-popup></leaflet-popup>
+    </leaflet-geojson>
+  </leaflet-pane>
+</leaflet-map>
+```
+
+```js preview
+const places = document.querySelector("leaflet-geojson");
+const feature = (name, color, type, coordinates) => ({
+  type: "Feature",
+  properties: { name, color },
+  geometry: { type, coordinates },
+});
+
+places.leafletStyle = ({ properties }) => ({ color: properties.color });
+places.data = [
+  feature("St Paul's", "", "Point", [-0.0984, 51.5138]),
+  feature("A walk", "#c2255c", "LineString", [
+    [-0.0984, 51.5138],
+    [-0.0985, 51.5095],
+    [-0.0994, 51.5081],
+  ]),
+  feature("Southwark Park", "#2f9e44", "Polygon", [
+    [
+      [-0.0575, 51.4955],
+      [-0.0515, 51.4965],
+      [-0.0525, 51.4915],
+      [-0.0565, 51.491],
+      [-0.0575, 51.4955],
+    ],
+  ]),
+];
+places.querySelector("leaflet-popup").contentOf = ({ feature }) => feature.properties.name;
+```
+
+New `data` replaces the features at once, and keeps the Leaflet object. So you can move the map to them right after it:
+
+```js
+places.data = await (await fetch("places.geojson")).json();
+map.leaflet.fitBounds(places.leaflet.getBounds());
+```
+
+After changing something inside of the data, set it again. In HTML, `data` is an attribute with JSON.
+
+**Style:** `leafletStyle` has the [options of lines and areas](https://leafletjs.com/reference.html), or is a function that gives them for a feature. It changes the existing features. As an attribute, it is JSON: `leaflet-style='{"color": "red"}'`.
+
+**Functions:** these are properties only. After a change, the data is read again, once for all changes of a task:
+
+| Property                               | What it does                                                                    |
+| -------------------------------------- | ------------------------------------------------------------------------------- |
+| `pointToLayer(feature, latlng)`        | Gives the layer for a point, such as a `CircleMarker`. The default is a marker. |
+| `filter(feature)`                      | Says whether to draw a feature.                                                 |
+| `coordsToLatLng(coords)`               | Gives the place for coordinates that are not in degrees.                        |
+| `leafletOnEachFeature(feature, layer)` | Is called with each feature and its layer. It is `onEachFeature` of Leaflet.    |
+
+Everything is drawn in the pane of the element, also markers. A layer of `pointToLayer` with a `pane` of its own is in that one.
+
+**Clicks:** the events are those of a [feature group](#groups). The `layer` has the `feature`:
+
+```js
+places.addEventListener("click", ({ layer }) => console.log(layer.feature.properties));
+```
+
+**Popups and tooltips:** one in the element is for all features. `contentOf` gives its content for the layer that it opens on, and works in a `<leaflet-feature-group>` too. A string is shown as text, and not as HTML. Return a node for more than text:
+
+```js
+tooltip.contentOf = ({ feature }) => {
+  const name = document.createElement("b");
+  name.textContent = feature.properties.name;
+  return name;
+};
+```
+
+The element has no other layers in it. To keep some together with the data, put them all in a group.
 
 ## Controls
 
@@ -1052,7 +1176,7 @@ The video options the element has (`autoplay`, `controls`, `loop`, `muted`, `pla
 
 ## Demo
 
-The `demo/` folder holds a page that uses almost every element: base tiles, a NASA GIBS WMS layer, image, video and SVG overlays, a marker, each vector shape, and popups and tooltips, in five panes, with a few controls. Its side panel changes their options, reorders the panes, and logs each Leaflet object the elements create, so you can see which changes update in place and which replace an object. Run it from this package's folder:
+The `demo/` folder holds a page that uses almost every element: base tiles, a NASA GIBS WMS layer, image, video and SVG overlays, a marker, each vector shape, GeoJSON, a group, and popups and tooltips, in six panes, with a few controls. Its side panel changes their options, reorders the panes, and logs each Leaflet object the elements create, so you can see which changes update in place and which replace an object. Run it from this package's folder:
 
 ```sh
 npm run demo
@@ -1064,4 +1188,4 @@ A second page, `wms.html`, browses a Web Map Service. It lists the layers of a s
 
 ## Not yet covered
 
-The layers control, layer groups and GeoJSON have no elements yet; use the `leaflet` property to reach Leaflet's API for them.
+The layers control has no element yet; use the `leaflet` property to reach Leaflet's API for it.
