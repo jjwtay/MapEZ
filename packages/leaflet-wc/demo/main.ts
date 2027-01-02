@@ -2,6 +2,7 @@ import type { LatLngTuple } from "leaflet";
 import {
   CircleElement,
   CircleMarkerElement,
+  CustomControlElement,
   defineLeafletElements,
   ImageOverlayElement,
   type LeafletElement,
@@ -11,6 +12,7 @@ import {
   PolygonElement,
   PolylineElement,
   PopupElement,
+  ScaleControlElement,
   SVGOverlayElement,
   TileLayerElement,
   TooltipElement,
@@ -72,6 +74,8 @@ const marker = byId("marker", MarkerElement);
 const markerPopup = byId("marker-popup", PopupElement);
 const europePopup = byId("europe-popup", PopupElement);
 const circleTooltip = byId("circle-tooltip", TooltipElement);
+const legend = byId("legend", CustomControlElement);
+const scale = byId("scale", ScaleControlElement);
 
 /** Sets an option on an element and logs it, so the log shows what followed. */
 function set<E extends LeafletElement<object>, K extends keyof E & string>(
@@ -309,4 +313,24 @@ tooltipDirection.addEventListener("change", () => {
   // The element checks the value, as it does for any attribute.
   circleTooltip.setAttribute("direction", tooltipDirection.value);
   addLogEntry(`${describe(circleTooltip)} direction="${tooltipDirection.value}"`);
+});
+
+// Controls ---------------------------------------------------------------
+
+const legendPosition = byId("legend-position", HTMLSelectElement);
+legendPosition.addEventListener("change", () => {
+  legend.setAttribute("position", legendPosition.value);
+  addLogEntry(`${describe(legend)} position="${legendPosition.value}"`);
+});
+checkbox("scale-imperial", (checked) => set(scale, "imperial", checked));
+
+const zoomControl = document.createElement("leaflet-zoom-control");
+zoomControl.position = "bottomright";
+checkbox("own-zoom", (checked) => {
+  if (checked) {
+    map.append(zoomControl);
+  } else {
+    zoomControl.remove();
+  }
+  addLogEntry(`${checked ? "added" : "removed"} ${describe(zoomControl)}`);
 });

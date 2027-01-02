@@ -7,16 +7,10 @@ import {
   parseNumber,
   syncChildren,
 } from "@mapez/element-core";
-import {
-  AttributionControl,
-  EPSG3857,
-  Map as LeafletMap,
-  ZoomControl,
-  type Handler,
-  type MapOptions,
-} from "leaflet";
+import { EPSG3857, Map as LeafletMap, type Handler, type MapOptions } from "leaflet";
 import { centerOn } from "../internal/center-on.js";
 import { hasView } from "../internal/has-view.js";
+import { ownAttributionControl, ownZoomControl } from "../internal/own-controls.js";
 import { parseBooleanOrCenter, parseCrs } from "../internal/parsers.js";
 import { LAYER_TARGET, type LayerTarget } from "../internal/protocol.js";
 import { LeafletElement } from "./leaflet-element.js";
@@ -53,7 +47,7 @@ const NO_ANIMATION = { animate: false } as const;
  *   `inertia`.
  *
  * Changing any other option, such as `crs`, replaces the map, keeping its
- * current view, panes and layers. Removing the element and adding it back
+ * current view, panes, layers and controls. Removing the element and adding it back
  * also keeps its view.
  *
  * A new `crs` may not have the current center on its map, such as Europe on a
@@ -146,9 +140,16 @@ export class MapElement extends LeafletElement<LeafletMap> {
   declare pinchZoom: MapOptions["pinchZoom"];
   /** Attribute `bounce-at-zoom-limits`. */
   declare bounceAtZoomLimits: MapOptions["bounceAtZoomLimits"];
-  /** Attribute `zoom-control`. */
+  /**
+   * Attribute `zoom-control`: whether the map has a zoom control on its own, as
+   * by default. A {@link ZoomControlElement} takes its place.
+   */
   declare zoomControl: MapOptions["zoomControl"];
-  /** Attribute `attribution-control`. */
+  /**
+   * Attribute `attribution-control`: whether the map has an attribution control
+   * on its own, as by default. An {@link AttributionControlElement} takes its
+   * place.
+   */
   declare attributionControl: MapOptions["attributionControl"];
   /** Property only: Leaflet's `translate` option, for translating its UI text. */
   declare leafletTranslate: MapOptions["translate"];
@@ -331,26 +332,14 @@ export class MapElement extends LeafletElement<LeafletMap> {
         parse: parseBoolean,
         update: (map, value) => {
           map.options.zoomControl = value;
-          if (value && !map.zoomControl) {
-            map.zoomControl = new ZoomControl();
-            map.addControl(map.zoomControl);
-          } else if (!value && map.zoomControl) {
-            map.zoomControl.remove();
-            map.zoomControl = undefined;
-          }
+          ownZoomControl.update(map);
         },
       },
       attributionControl: {
         parse: parseBoolean,
         update: (map, value) => {
           map.options.attributionControl = value;
-          if (value && !map.attributionControl) {
-            map.attributionControl = new AttributionControl();
-            map.addControl(map.attributionControl);
-          } else if (!value && map.attributionControl) {
-            map.attributionControl.remove();
-            map.attributionControl = undefined;
-          }
+          ownAttributionControl.update(map);
         },
       },
       leafletTranslate: { option: "translate" },
@@ -419,7 +408,7 @@ export class MapElement extends LeafletElement<LeafletMap> {
     this.#container = undefined;
   }
 
-  /** Brings the child panes and layers up to date with the map. */
+  /** Brings the child panes, layers and controls up to date with the map. */
   protected override afterSync(): void {
     syncChildren(this);
   }

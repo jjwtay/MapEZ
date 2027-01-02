@@ -55,6 +55,10 @@ const openPopupText = (): string | null | undefined => {
   return leaflet.isOpen() ? leaflet.getElement()?.querySelector("code")?.textContent : undefined;
 };
 
+/** The text of the controls in the corner at the bottom left. */
+const shownInCorner = (): string | null | undefined =>
+  host.querySelector(".leaflet-bottom.leaflet-left")?.textContent;
+
 describe("in React 19", () => {
   it("gives a canvas layer its functions, and draws again with new ones", async () => {
     await render(createElement("leaflet-canvas-layer", { draw: () => {}, hitTest: () => 1 }));
@@ -106,5 +110,31 @@ describe("in React 19", () => {
     expect(openPopupText()).toBe("two");
     await render();
     expect(host.querySelector("leaflet-popup")).toBeNull();
+  });
+
+  it("adds and removes what is in a control, and hears its events", async () => {
+    const onButton = vi.fn<() => void>();
+    const onControl = vi.fn<() => void>();
+    const control = (...items: readonly string[]): ReactNode =>
+      createElement(
+        "leaflet-control",
+        { position: "bottomleft", onClick: onControl },
+        ...items.map((item) => createElement("button", { key: item, onClick: onButton }, item)),
+      );
+    await render(control("b"));
+    expect(shownInCorner()).toBe("b");
+    await render(control("a", "b", "c"));
+    expect(shownInCorner()).toBe("abc");
+    await render(control("c", "a"));
+    expect(shownInCorner()).toBe("ca");
+    await act(async () => {
+      host
+        .querySelector(".leaflet-control button")
+        ?.dispatchEvent(new PointerEvent("click", { bubbles: true, cancelable: true }));
+    });
+    expect(onButton).toHaveBeenCalledOnce();
+    expect(onControl).toHaveBeenCalledOnce();
+    await render();
+    expect(shownInCorner()).toBe("");
   });
 });

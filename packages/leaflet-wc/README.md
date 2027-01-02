@@ -1,6 +1,6 @@
 # @mapez/leaflet-wc
 
-Web components for [Leaflet 2](https://leafletjs.com/): build maps in HTML with `<leaflet-map>`, `<leaflet-pane>` and one element per layer type. Every Leaflet option is an attribute and a property, and changing one updates the map.
+Web components for [Leaflet 2](https://leafletjs.com/): build maps in HTML with `<leaflet-map>`, `<leaflet-pane>` and one element per type of layer and control. Every Leaflet option is an attribute and a property, and changing one updates the map.
 
 ```html preview
 <leaflet-map center="51.505, -0.09" zoom="13" style="height: 400px">
@@ -105,36 +105,41 @@ Only [`<leaflet-wmts-tile-layer>`](#tiles-of-a-wmts-server) has an import of its
 
 Each element class follows Leaflet's class hierarchy:
 
-| Element                          | Class                       | Leaflet class  | Extends                     | Needs                               |
-| -------------------------------- | --------------------------- | -------------- | --------------------------- | ----------------------------------- |
-| `<leaflet-map>`                  | `MapElement`                | `Map`          | `LeafletElement`            | a size                              |
-| `<leaflet-pane>`                 | `PaneElement`               | a map pane     | `HTMLElement`               |                                     |
-| `<leaflet-tile-layer>`           | `TileLayerElement`          | `TileLayer`    | `GridLayerElement`          | `url`                               |
-| `<leaflet-wms-tile-layer>`       | `WMSTileLayerElement`       | `WMSTileLayer` | `TileLayerElement`          | `url`                               |
-| `<leaflet-wmts-tile-layer>`      | `WMTSTileLayerElement`      | `TileLayer`    | `TileLayerElement`          | `url`, `layer`                      |
-| `<leaflet-wms-worker-layer>`     | `WMSWorkerLayerElement`     | `GridLayer`    | `WorkerLayerElement`        | `client`, `layers`                  |
-| `<leaflet-wmts-worker-layer>`    | `WMTSWorkerLayerElement`    | `GridLayer`    | `WorkerLayerElement`        | `client`, `layers`                  |
-| `<leaflet-arcgis-map-layer>`     | `ArcGISMapLayerElement`     | `Layer`        | `ArcGISServiceLayerElement` | `url`                               |
-| `<leaflet-arcgis-image-layer>`   | `ArcGISImageLayerElement`   | `Layer`        | `ArcGISServiceLayerElement` | `url`                               |
-| `<leaflet-arcgis-feature-layer>` | `ArcGISFeatureLayerElement` | `Layer`        | `ArcGISLayerElement`        | `url`                               |
-| `<leaflet-canvas-layer>`         | `CanvasLayerElement`        | `Layer`        | `InteractiveLayerElement`   | `draw`                              |
-| `<leaflet-image-overlay>`        | `ImageOverlayElement`       | `ImageOverlay` | `LayerElement`              | `url`, `bounds`                     |
-| `<leaflet-video-overlay>`        | `VideoOverlayElement`       | `VideoOverlay` | `ImageOverlayElement`       | `url` or `<video>`, `bounds`        |
-| `<leaflet-svg-overlay>`          | `SVGOverlayElement`         | `SVGOverlay`   | `ImageOverlayElement`       | a child `<svg>`, `bounds`           |
-| `<leaflet-marker>`               | `MarkerElement`             | `Marker`       | `LayerElement`              | `latlng`                            |
-| `<leaflet-polyline>`             | `PolylineElement`           | `Polyline`     | `PathElement`               | `latlngs`                           |
-| `<leaflet-polygon>`              | `PolygonElement`            | `Polygon`      | `PolylineElement`           | `latlngs`                           |
-| `<leaflet-rectangle>`            | `RectangleElement`          | `Rectangle`    | `PolygonElement`            | `bounds`                            |
-| `<leaflet-circle-marker>`        | `CircleMarkerElement`       | `CircleMarker` | `PathElement`               | `latlng`                            |
-| `<leaflet-circle>`               | `CircleElement`             | `Circle`       | `CircleMarkerElement`       | `latlng`                            |
-| `<leaflet-popup>`                | `PopupElement`              | `Popup`        | `DivOverlayElement`         | a layer element parent, or `latlng` |
-| `<leaflet-tooltip>`              | `TooltipElement`            | `Tooltip`      | `DivOverlayElement`         | a layer element parent, or `latlng` |
+| Element                          | Class                       | Leaflet class        | Extends                     | Needs                               |
+| -------------------------------- | --------------------------- | -------------------- | --------------------------- | ----------------------------------- |
+| `<leaflet-map>`                  | `MapElement`                | `Map`                | `LeafletElement`            | a size                              |
+| `<leaflet-pane>`                 | `PaneElement`               | a map pane           | `HTMLElement`               |                                     |
+| `<leaflet-tile-layer>`           | `TileLayerElement`          | `TileLayer`          | `GridLayerElement`          | `url`                               |
+| `<leaflet-wms-tile-layer>`       | `WMSTileLayerElement`       | `WMSTileLayer`       | `TileLayerElement`          | `url`                               |
+| `<leaflet-wmts-tile-layer>`      | `WMTSTileLayerElement`      | `TileLayer`          | `TileLayerElement`          | `url`, `layer`                      |
+| `<leaflet-wms-worker-layer>`     | `WMSWorkerLayerElement`     | `GridLayer`          | `WorkerLayerElement`        | `client`, `layers`                  |
+| `<leaflet-wmts-worker-layer>`    | `WMTSWorkerLayerElement`    | `GridLayer`          | `WorkerLayerElement`        | `client`, `layers`                  |
+| `<leaflet-arcgis-map-layer>`     | `ArcGISMapLayerElement`     | `Layer`              | `ArcGISServiceLayerElement` | `url`                               |
+| `<leaflet-arcgis-image-layer>`   | `ArcGISImageLayerElement`   | `Layer`              | `ArcGISServiceLayerElement` | `url`                               |
+| `<leaflet-arcgis-feature-layer>` | `ArcGISFeatureLayerElement` | `Layer`              | `ArcGISLayerElement`        | `url`                               |
+| `<leaflet-canvas-layer>`         | `CanvasLayerElement`        | `Layer`              | `InteractiveLayerElement`   | `draw`                              |
+| `<leaflet-image-overlay>`        | `ImageOverlayElement`       | `ImageOverlay`       | `LayerElement`              | `url`, `bounds`                     |
+| `<leaflet-video-overlay>`        | `VideoOverlayElement`       | `VideoOverlay`       | `ImageOverlayElement`       | `url` or `<video>`, `bounds`        |
+| `<leaflet-svg-overlay>`          | `SVGOverlayElement`         | `SVGOverlay`         | `ImageOverlayElement`       | a child `<svg>`, `bounds`           |
+| `<leaflet-marker>`               | `MarkerElement`             | `Marker`             | `LayerElement`              | `latlng`                            |
+| `<leaflet-polyline>`             | `PolylineElement`           | `Polyline`           | `PathElement`               | `latlngs`                           |
+| `<leaflet-polygon>`              | `PolygonElement`            | `Polygon`            | `PolylineElement`           | `latlngs`                           |
+| `<leaflet-rectangle>`            | `RectangleElement`          | `Rectangle`          | `PolygonElement`            | `bounds`                            |
+| `<leaflet-circle-marker>`        | `CircleMarkerElement`       | `CircleMarker`       | `PathElement`               | `latlng`                            |
+| `<leaflet-circle>`               | `CircleElement`             | `Circle`             | `CircleMarkerElement`       | `latlng`                            |
+| `<leaflet-control>`              | `CustomControlElement`      | `Control`            | `ControlElement`            |                                     |
+| `<leaflet-scale-control>`        | `ScaleControlElement`       | `ScaleControl`       | `ControlElement`            |                                     |
+| `<leaflet-zoom-control>`         | `ZoomControlElement`        | `ZoomControl`        | `ControlElement`            |                                     |
+| `<leaflet-attribution-control>`  | `AttributionControlElement` | `AttributionControl` | `ControlElement`            |                                     |
+| `<leaflet-fullscreen-control>`   | `FullscreenControlElement`  | `FullscreenControl`  | `ControlElement`            |                                     |
+| `<leaflet-popup>`                | `PopupElement`              | `Popup`              | `DivOverlayElement`         | a layer element parent, or `latlng` |
+| `<leaflet-tooltip>`              | `TooltipElement`            | `Tooltip`            | `DivOverlayElement`         | a layer element parent, or `latlng` |
 
-`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement` and `DivOverlayElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path` and `DivOverlay`. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of all three ArcGIS layers, with `ArcGISServiceLayerElement` for the two whose server makes the images, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
+`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement`, `DivOverlayElement` and `ControlElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path`, `DivOverlay` and `Control`. `ContentElement` is the base of the last two, whose children can be shown elsewhere on the map. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of all three ArcGIS layers, with `ArcGISServiceLayerElement` for the two whose server makes the images, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
 
 ## Maps and panes
 
-`<leaflet-map>` renders the map in a container that fills it, so give it a size. Its children are panes and layers.
+`<leaflet-map>` renders the map in a container that fills it, so give it a size. Its children are panes, layers and [controls](#controls).
 
 `<leaflet-pane>` creates a Leaflet pane (`map.createPane`), and the layers inside it go in that pane. Panes stack by child order: the first gets z-index 400, the next 401, and so on, above Leaflet's tile pane (200) and below its marker, tooltip and popup panes (600 and up). Adding, moving or removing panes restacks them. A pane without a `name` gets a generated one; naming one of Leaflet's panes, such as `overlayPane`, uses it rather than creating one.
 
@@ -163,7 +168,7 @@ Attribute values are text:
 
 Invalid values are ignored with a console warning. Options whose values are objects, such as a marker's `icon` or a path's `renderer`, are properties only.
 
-Five Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` and `leafletDraggable` (marker), `leafletClassName` (tile and image layers), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name` and `leaflet-aria-key-shortcuts`.
+Six Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` and `leafletDraggable` (marker), `leafletClassName` (tile and image layers), `leafletPrefix` (attribution control), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name`, `leaflet-prefix` and `leaflet-aria-key-shortcuts`.
 
 ## Reactivity
 
@@ -183,11 +188,13 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
 | video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
 | marker               | `latlng`, `opacity`, `z-index-offset`, `rotation`, `icon`, `leaflet-draggable`                                                                                                                                                                      |
+| controls             | `position`                                                                                                                                                                                                                                          |
+| attribution control  | `position`, `leaflet-prefix`                                                                                                                                                                                                                        |
 | popup                | `latlng`, `open`, `offset`, `max-width`, `min-width`, `max-height`, `auto-pan`, `auto-pan-padding`, `auto-close`                                                                                                                                    |
 | tooltip              | `latlng`, `open`, `offset`, `direction`, `opacity`                                                                                                                                                                                                  |
 | paths                | style options (`color`, `weight`, `fill-color`, `dash-array`, …), plus `latlngs`, `bounds`, `latlng`, `radius`                                                                                                                                      |
 
-Any other change replaces the Leaflet object, once per task however many options changed. A replaced map keeps its view, panes and layers. Removing an attribute, or setting a property to `undefined`, restores Leaflet's default.
+Any other change replaces the Leaflet object, once per task however many options changed. A replaced map keeps its view, panes, layers and controls. Removing an attribute, or setting a property to `undefined`, restores Leaflet's default.
 
 The map's `center` and `zoom` and a marker's `latlng` read the Leaflet object's current state, so they stay right as the user pans, zooms and drags. When the element replaces the object, or is removed and added back, the new object starts from that state.
 
@@ -279,7 +286,7 @@ The elements work as tags in React 19, which passes props to custom elements as 
 
 - **Options:** use the property names, with values rather than text: `center={[51.505, -0.09]}`, `latLng={position}`, `maxZoom={19}`.
 - **Events:** use `on` and the event's exact name, in lowercase: `onclick`, `onpointerover`, `onleaflet-ready`. React's own `onClick` does nothing on layer elements, because their events don't bubble.
-- **Popups and tooltips:** the element moves its children into the overlay, so React fails if it has to add or remove one of them. Keep the children the same and change what is inside them, or wrap them in one element.
+- **Popups, tooltips and `<leaflet-control>`:** the element moves its children to where they are shown. React can still change, add and remove them, and its handlers on them work, such as `onClick`. Leaflet keeps some events from the page, though: use `onPointerDownCapture`, `onDoubleClickCapture`, `onContextMenuCapture` and `onWheelCapture`, because these do not run without `Capture`.
 - **Reopening a popup:** Leaflet can close a popup without React knowing. Give it a new `key` to open a new one, as the example at the top does.
 
 For TypeScript, import the types of the tags once, anywhere in your project. They need `@types/react` 19:
@@ -326,6 +333,77 @@ Single children can be changed with `removeChild()`, `insertBefore()` and `repla
 The `open` attribute works like `<details open>`: set it, or the `open` property, to open the overlay, and remove it to close the overlay. When Leaflet opens or closes the overlay itself, such as on a click, with the close button, or when another popup auto-closes it, the element sets or removes `open` to match, so you can watch the attribute. An overlay keeps its `open` state when its layer or map is replaced, including when a change such as `permanent` replaces the overlay itself.
 
 Popups close others when they open, as in Leaflet; set `auto-close="false"` to keep several open.
+
+## Controls
+
+Put the elements for controls directly in the map, beside its panes. `position` is the corner that a control is in: `topleft`, `topright`, `bottomleft` or `bottomright`.
+
+```html preview
+<leaflet-map center="51.505, -0.09" zoom="13" style="height: 400px">
+  <leaflet-pane name="base">
+    <leaflet-tile-layer
+      url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      attribution="&copy; OpenStreetMap contributors"
+    ></leaflet-tile-layer>
+  </leaflet-pane>
+
+  <leaflet-zoom-control position="topright"></leaflet-zoom-control>
+  <leaflet-fullscreen-control position="topright"></leaflet-fullscreen-control>
+  <leaflet-scale-control imperial="false"></leaflet-scale-control>
+  <leaflet-control position="topleft">
+    <button type="button" id="home" style="padding: 4px 8px; background: white; color: black">
+      Back to London
+    </button>
+  </leaflet-control>
+</leaflet-map>
+```
+
+```js preview
+const map = document.querySelector("leaflet-map");
+
+document.querySelector("#home").addEventListener("click", () => {
+  map.center = [51.505, -0.09];
+  map.zoom = 13;
+});
+```
+
+| Element                         | Corner by default | Options besides `position`                                                                     |
+| ------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `<leaflet-control>`             | `topright`        | none: its children are the control                                                             |
+| `<leaflet-scale-control>`       | `bottomleft`      | `max-width`, `metric`, `imperial`, `update-when-idle`                                          |
+| `<leaflet-zoom-control>`        | `topleft`         | `zoom-in-text`, `zoom-in-title`, `zoom-out-text`, `zoom-out-title`                             |
+| `<leaflet-attribution-control>` | `bottomright`     | `leaflet-prefix`: HTML before the attributions, or `false` for none                            |
+| `<leaflet-fullscreen-control>`  | `topleft`         | `enter-text`, `enter-title`, `exit-text`, `exit-title`, `pseudo`, and the property `container` |
+
+Controls in the same corner have the order of their elements. It goes from top to bottom in the top corners. In the bottom corners it goes from bottom to top, as in Leaflet, so the first control is the lowest.
+
+**Zoom and attribution:** a map has these two controls on its own. An element for one takes its place, whatever `zoom-control` and `attribution-control` of the map are. Without the element, the map has its own control again, unless the attribute is `false`.
+
+**HTML of your own:** the children of `<leaflet-control>` are shown on the map, and can be changed in the same ways as [those of a popup](#popups-and-tooltips). They have no style of their own, so give them a background if they need one. Clicks, double clicks, drags and the wheel in the control do not reach the map. Listen to events on the children: they are not inside the element while they are on the map, so it does not get their events.
+
+**Fullscreen:** the Leaflet map fires `enterfullscreen` and `exitfullscreen`. With `pseudo`, the map fills the window instead of the screen. Set `container` to show more than the map, such as an element that has a sidebar too.
+
+For a control that is a class of its own, extend `ControlElement`:
+
+```ts
+import { ControlElement } from "@mapez/leaflet-wc";
+import { Control, type ControlOptions } from "leaflet";
+
+class Compass extends Control {
+  override onAdd(): HTMLElement {
+    const element = document.createElement("div");
+    element.textContent = "N ↑";
+    return element;
+  }
+}
+
+class CompassElement extends ControlElement<Compass> {
+  protected override createControl(): Compass {
+    return new Compass(this.leafletOptions<ControlOptions>());
+  }
+}
+customElements.define("my-compass", CompassElement);
+```
 
 ## Layers drawn in a web worker
 
@@ -974,7 +1052,7 @@ The video options the element has (`autoplay`, `controls`, `loop`, `muted`, `pla
 
 ## Demo
 
-The `demo/` folder holds a page that uses almost every element: base tiles, a NASA GIBS WMS layer, image, video and SVG overlays, a marker, each vector shape, and popups and tooltips, in five panes. Its side panel changes their options, reorders the panes, and logs each Leaflet object the elements create, so you can see which changes update in place and which replace an object. Run it from this package's folder:
+The `demo/` folder holds a page that uses almost every element: base tiles, a NASA GIBS WMS layer, image, video and SVG overlays, a marker, each vector shape, and popups and tooltips, in five panes, with a few controls. Its side panel changes their options, reorders the panes, and logs each Leaflet object the elements create, so you can see which changes update in place and which replace an object. Run it from this package's folder:
 
 ```sh
 npm run demo
@@ -986,4 +1064,4 @@ A second page, `wms.html`, browses a Web Map Service. It lists the layers of a s
 
 ## Not yet covered
 
-Controls, layer groups and GeoJSON have no elements yet; use the `leaflet` property to reach Leaflet's API for them.
+The layers control, layer groups and GeoJSON have no elements yet; use the `leaflet` property to reach Leaflet's API for them.

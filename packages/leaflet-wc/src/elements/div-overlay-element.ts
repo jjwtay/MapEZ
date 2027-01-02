@@ -9,8 +9,8 @@ import {
 } from "leaflet";
 import { parsePoint } from "../internal/parsers.js";
 import { isLayerParent, LAYER_TARGET } from "../internal/protocol.js";
+import { ContentElement } from "./content-element.js";
 import { LayerElement } from "./layer-element.js";
-import { LeafletElement } from "./leaflet-element.js";
 
 /** A layer the overlay is bound to, or the map it stands alone in. */
 type OverlaySource = Layer | LeafletMap;
@@ -30,14 +30,7 @@ interface OverlayEvents {
  * click, a tooltip on hover. Directly inside a {@link MapElement} or
  * {@link PaneElement}, it stands alone at its `latlng`.
  *
- * The element's children are the overlay's content. They move into the
- * overlay while it exists, so changes to them show, and come back when it is
- * removed. To replace the content, use {@link replaceChildren},
- * {@link textContent}, {@link innerHTML} or {@link innerText}, and `append` to
- * add to it. {@link removeChild}, {@link insertBefore} and
- * {@link replaceChild} change single children, as React does. Members that
- * look for children, such as `firstChild`, `children` and `querySelector`, do
- * not find the content while it is in the overlay.
+ * The element's children are the overlay's content, see {@link ContentElement}.
  *
  * The `open` attribute opens the overlay and its removal closes it, like
  * `<details open>`. When Leaflet opens or closes the overlay, such as on a
@@ -51,7 +44,7 @@ interface OverlayEvents {
  */
 export abstract class DivOverlayElement<
   T extends Popup | Tooltip = Popup | Tooltip,
-> extends LeafletElement<T> {
+> extends ContentElement<T> {
   /**
    * Attribute `latlng`: `"lat, lng"`. Where a standalone overlay opens, which
    * it needs; a bound overlay opens there instead of at its layer.
@@ -94,7 +87,6 @@ export abstract class DivOverlayElement<
   }
 
   #source: OverlaySource | undefined;
-  #content: HTMLDivElement | undefined;
   readonly #reflectState = (): void => {
     // Wait for the current work to finish: a layer or map being replaced
     // closes the overlay before the element opens a new one, and an overlay
@@ -106,11 +98,6 @@ export abstract class DivOverlayElement<
       }
     });
   };
-  readonly #childObserver = new MutationObserver(() => {
-    if (this.#content && this.hasChildNodes()) {
-      this.#content.append(...this.childNodes);
-    }
-  });
   readonly #contentObserver = new MutationObserver(() => {
     this.leaflet?.update();
   });
@@ -144,112 +131,6 @@ export abstract class DivOverlayElement<
    * @param latLng - Where to open it, or `undefined` for the layer's position.
    */
   protected abstract openOnLayer(layer: Layer, latLng: LatLngExpression | undefined): void;
-
-  /**
-   * Replaces the content, also while it is in the overlay.
-   *
-   * @param nodes - The new content: nodes, or strings for text.
-   */
-  override replaceChildren(...nodes: (Node | string)[]): void {
-    if (this.#content) {
-      this.#dropAdded();
-      this.#content.replaceChildren(...nodes);
-    } else {
-      super.replaceChildren(...nodes);
-    }
-  }
-
-  /**
-   * Removes a child, also while it is in the overlay.
-   *
-   * @param child - The child to remove.
-   * @returns The child.
-   */
-  override removeChild<C extends Node>(child: C): C {
-    const content = this.#contentWith(child);
-    return content ? content.removeChild(child) : super.removeChild(child);
-  }
-
-  /**
-   * Puts a node before a child, also while that is in the overlay.
-   *
-   * @param node - The node to add.
-   * @param child - The child after it, or `null` to add the node at the end.
-   * @returns The node.
-   */
-  override insertBefore<C extends Node>(node: C, child: Node | null): C {
-    const content = this.#contentWith(child);
-    return content ? content.insertBefore(node, child) : super.insertBefore(node, child);
-  }
-
-  /**
-   * Replaces a child, also while it is in the overlay.
-   *
-   * @param node - The new child.
-   * @param child - The child to replace.
-   * @returns The replaced child.
-   */
-  override replaceChild<C extends Node>(node: Node, child: C): C {
-    const content = this.#contentWith(child);
-    return content ? content.replaceChild(node, child) : super.replaceChild(node, child);
-  }
-
-  /** The text of the content, also while it is in the overlay. Setting it replaces the content. */
-  override get textContent(): string {
-    return (this.#content?.textContent ?? "") + super.textContent;
-  }
-
-  override set textContent(text: string | null) {
-    if (this.#content) {
-      this.#dropAdded();
-      this.#content.textContent = text;
-    } else {
-      super.textContent = text;
-    }
-  }
-
-  /** The HTML of the content, also while it is in the overlay. Setting it replaces the content. */
-  override get innerHTML(): string {
-    return (this.#content?.innerHTML ?? "") + super.innerHTML;
-  }
-
-  override set innerHTML(html: string) {
-    if (this.#content) {
-      this.#dropAdded();
-      this.#content.innerHTML = html;
-    } else {
-      super.innerHTML = html;
-    }
-  }
-
-  /**
-   * The text of the content as it is shown, also while it is in the overlay.
-   * Setting it replaces the content, with a `<br>` for each line break.
-   */
-  override get innerText(): string {
-    return (this.#content?.innerText ?? "") + super.innerText;
-  }
-
-  override set innerText(text: string) {
-    if (this.#content) {
-      this.#dropAdded();
-      this.#content.innerText = text;
-    } else {
-      super.innerText = text;
-    }
-  }
-
-  /** Starts watching for new children. Called by the browser. */
-  override connectedCallback(): void {
-    this.#childObserver.observe(this, { childList: true });
-    super.connectedCallback();
-  }
-
-  /** Closes the overlay. Called by the browser. */
-  override disconnectedCallback(): void {
-    this.#childObserver.disconnect();
-    super.disconnectedCallback();
-  }
 
   /**
    * Sets an option; `open` opens or closes the existing overlay.
@@ -289,8 +170,7 @@ export abstract class DivOverlayElement<
     if (!source || (source instanceof LeafletMap && latLng === undefined)) {
       return undefined;
     }
-    const content = document.createElement("div");
-    content.append(...this.childNodes);
+    const content = this.takeContent();
     const overlay = this.createOverlay();
     overlay.setContent(content);
     if (latLng !== undefined) {
@@ -301,7 +181,6 @@ export abstract class DivOverlayElement<
     events.on("add", this.#reflectState);
     events.on("remove", this.#reflectState);
     this.#source = source;
-    this.#content = content;
     this.#contentObserver.observe(content, { childList: true, subtree: true, characterData: true });
     if (!(source instanceof LeafletMap)) {
       this.bindTo(source, overlay);
@@ -327,12 +206,8 @@ export abstract class DivOverlayElement<
     if (source && !(source instanceof LeafletMap)) {
       this.unbindFrom(source);
     }
-    if (this.#content) {
-      // Before what was added just now, and is not in the overlay yet.
-      this.prepend(...this.#content.childNodes);
-    }
+    this.returnContent();
     this.#source = undefined;
-    this.#content = undefined;
   }
 
   /**
@@ -343,16 +218,6 @@ export abstract class DivOverlayElement<
    */
   protected override isCurrent(): boolean {
     return this.#parentSource() === this.#source;
-  }
-
-  /** The content in the overlay, if a node is a child of it. */
-  #contentWith(child: Node | null): HTMLDivElement | undefined {
-    return child?.parentNode === this.#content ? this.#content : undefined;
-  }
-
-  /** Removes children that were added just now, and are not in the overlay yet. */
-  #dropAdded(): void {
-    super.replaceChildren();
   }
 
   #applyOpen(overlay: T): void {

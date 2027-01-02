@@ -7,7 +7,7 @@ import {
   watchLogin,
 } from "@mapez/arcgis-client";
 import type { FeatureStyle, ShapeFeature } from "@mapez/client-core";
-import type { LeafletMap } from "leaflet";
+import { Layer, type LeafletMap } from "leaflet";
 import type { CanvasLayerView } from "../canvas-layer.js";
 import { FeatureLayer, type FeatureLayerOptions } from "../feature-layer.js";
 import { namesIn } from "@mapez/element-core";
@@ -24,6 +24,23 @@ export interface ArcGISFeatureLayerOptions extends FeatureLayerOptions {
     | undefined;
 }
 
+/** Only says where data is from. Leaflet asks a layer for that when it is added, and no later. */
+class CreditLayer extends Layer {
+  readonly #html: string;
+
+  constructor(html: string) {
+    super();
+    this.#html = html;
+  }
+
+  override getAttribution(): string {
+    return this.#html;
+  }
+
+  override onAdd(): void {}
+  override onRemove(): void {}
+}
+
 /** A layer of a feature service of ArcGIS. */
 export class ArcGISFeatureLayer extends FeatureLayer<ArcGISFeatureLayerOptions> {
   readonly #url: string;
@@ -31,8 +48,7 @@ export class ArcGISFeatureLayer extends FeatureLayer<ArcGISFeatureLayerOptions> 
   #description: Description | undefined;
   #describing: AbortController | undefined;
   #stopWatching: (() => void) | undefined;
-  /** The source of the data, as HTML. Leaflet asks for it only when a layer is added. */
-  #attribution: string | undefined;
+  #credit: CreditLayer | undefined;
   #map: LeafletMap | undefined;
 
   constructor(url: string, options: ArcGISFeatureLayerOptions) {
@@ -100,15 +116,13 @@ export class ArcGISFeatureLayer extends FeatureLayer<ArcGISFeatureLayerOptions> 
 
   /** Says where the data is from, unless the app does. */
   #attribute(): void {
-    const control = this.#map?.attributionControl;
-    if (this.#attribution) {
-      control?.removeAttribution(this.#attribution);
-    }
-    const text = document.createElement("span");
-    text.textContent = this.#description?.copyright ?? "";
-    this.#attribution = this.options.attribution == null ? text.innerHTML : undefined;
-    if (this.#attribution) {
-      control?.addAttribution(this.#attribution);
+    this.#credit?.remove();
+    this.#credit = undefined;
+    const copyright = this.#description?.copyright;
+    if (this.#map && copyright && this.options.attribution == null) {
+      const text = document.createElement("span");
+      text.textContent = copyright;
+      this.#credit = new CreditLayer(text.innerHTML).addTo(this.#map);
     }
   }
 

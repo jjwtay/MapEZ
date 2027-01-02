@@ -1,5 +1,5 @@
 /**
- * Web components for Leaflet 2: declarative, reactive maps, panes and layers.
+ * Web components for Leaflet 2: declarative, reactive maps, panes, layers and controls.
  *
  * @packageDocumentation
  * @module @mapez/leaflet-wc
@@ -10,11 +10,16 @@ export { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.j
 export { ArcGISLayerElement } from "./elements/arcgis-layer-element.js";
 export { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 export { ArcGISServiceLayerElement } from "./elements/arcgis-service-layer-element.js";
+export { AttributionControlElement } from "./elements/attribution-control-element.js";
 export { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 export { CircleElement } from "./elements/circle-element.js";
 export { CircleMarkerElement } from "./elements/circle-marker-element.js";
+export { ContentElement } from "./elements/content-element.js";
+export { ControlElement } from "./elements/control-element.js";
+export { CustomControlElement } from "./elements/custom-control-element.js";
 export { DivOverlayElement } from "./elements/div-overlay-element.js";
 export { GridLayerElement } from "./elements/grid-layer-element.js";
+export { FullscreenControlElement } from "./elements/fullscreen-control-element.js";
 export { ImageOverlayElement } from "./elements/image-overlay-element.js";
 export {
   type BrowserLogin,
@@ -49,6 +54,7 @@ export { PolygonElement } from "./elements/polygon-element.js";
 export { PolylineElement } from "./elements/polyline-element.js";
 export { PopupElement } from "./elements/popup-element.js";
 export { RectangleElement } from "./elements/rectangle-element.js";
+export { ScaleControlElement } from "./elements/scale-control-element.js";
 export { SVGOverlayElement } from "./elements/svg-overlay-element.js";
 export { TileLayerElement } from "./elements/tile-layer-element.js";
 export { TooltipElement } from "./elements/tooltip-element.js";
@@ -56,6 +62,7 @@ export { VideoOverlayElement } from "./elements/video-overlay-element.js";
 export { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 export { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
 export { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
+export { ZoomControlElement } from "./elements/zoom-control-element.js";
 export { WorkerLayerElement } from "./elements/worker-layer-element.js";
 export type { CanvasLayerView } from "./internal/canvas-layer.js";
 export type { WMSWorkerLayerClient, WMSWorkerPointMap } from "./internal/wms-worker-layer.js";

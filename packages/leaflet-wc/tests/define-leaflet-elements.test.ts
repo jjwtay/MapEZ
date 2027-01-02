@@ -24,6 +24,11 @@ const TAGS = {
   "leaflet-rectangle": api.RectangleElement,
   "leaflet-circle-marker": api.CircleMarkerElement,
   "leaflet-circle": api.CircleElement,
+  "leaflet-control": api.CustomControlElement,
+  "leaflet-scale-control": api.ScaleControlElement,
+  "leaflet-zoom-control": api.ZoomControlElement,
+  "leaflet-attribution-control": api.AttributionControlElement,
+  "leaflet-fullscreen-control": api.FullscreenControlElement,
   "leaflet-popup": api.PopupElement,
   "leaflet-tooltip": api.TooltipElement,
 } satisfies { readonly [K in keyof Tags]: new () => Tags[K] };
