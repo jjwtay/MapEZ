@@ -3,6 +3,8 @@ import { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-eleme
 import { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 import { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import { MapElement } from "./elements/map-element.js";
+import { MarkerElement } from "./elements/marker-element.js";
+import { PopupElement } from "./elements/popup-element.js";
 import { TileLayerElement } from "./elements/tile-layer-element.js";
 import { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 
@@ -12,6 +14,8 @@ const ELEMENTS: readonly NamedElementClass[] = [
   ArcGISImageLayerElement,
   ArcGISMapLayerElement,
   MapElement,
+  MarkerElement,
+  PopupElement,
   TileLayerElement,
   WMSTileLayerElement,
 ];
@@ -30,6 +34,10 @@ export interface CesiumElementTagNameMap {
   "cesium-arcgis-map-layer": ArcGISMapLayerElement;
   /** `<cesium-map>`. */
   "cesium-map": MapElement;
+  /** `<cesium-marker>`. */
+  "cesium-marker": MarkerElement;
+  /** `<cesium-popup>`. */
+  "cesium-popup": PopupElement;
   /** `<cesium-tile-layer>`. */
   "cesium-tile-layer": TileLayerElement;
   /** `<cesium-wms-tile-layer>`. */

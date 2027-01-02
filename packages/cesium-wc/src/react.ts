@@ -19,6 +19,8 @@ import type { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.
 import type { CesiumElement } from "./elements/cesium-element.js";
 import type { LayerElement } from "./elements/layer-element.js";
 import type { MapElement } from "./elements/map-element.js";
+import type { MarkerElement } from "./elements/marker-element.js";
+import type { PopupElement } from "./elements/popup-element.js";
 import type { TileLayerElement } from "./elements/tile-layer-element.js";
 import type { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 import type { WMTSTileLayerElement } from "./elements/wmts-tile-layer-element.js";
@@ -60,6 +62,10 @@ export type CesiumElementHandlers<E extends HTMLElement> = (E extends Record<"ce
   ? {
       /** Called with each object of CesiumJS that the element creates, as `event.detail`. */
       "oncesium-ready"?: ((event: CustomEvent<NonNullable<T>>) => void) | undefined;
+      /** Called when a popup has opened: this one, or one inside this element. */
+      onpopupopen?: ((event: Event) => void) | undefined;
+      /** Called when a popup has closed: this one, or one inside this element. */
+      onpopupclose?: ((event: Event) => void) | undefined;
     }
   : unknown) &
   (E extends
@@ -105,6 +111,10 @@ export interface CesiumElements {
   "cesium-arcgis-map-layer": CesiumElementProps<ArcGISMapLayerElement>;
   /** The props of {@link MapElement}. */
   "cesium-map": CesiumElementProps<MapElement>;
+  /** The props of {@link MarkerElement}. */
+  "cesium-marker": CesiumElementProps<MarkerElement>;
+  /** The props of {@link PopupElement}. */
+  "cesium-popup": CesiumElementProps<PopupElement>;
   /** The props of {@link TileLayerElement}. */
   "cesium-tile-layer": CesiumElementProps<TileLayerElement>;
   /** The props of {@link WMSTileLayerElement}. */

@@ -8,6 +8,10 @@ import { ObjectElement } from "@mapez/element-core";
 export interface CesiumElementEventMap<T extends object> {
   /** There is a new object of CesiumJS, as `detail`. */
   readonly "cesium-ready": CustomEvent<T>;
+  /** A {@link PopupElement} has opened: this one, or one inside this element. It is the `target`. */
+  readonly popupopen: Event;
+  /** A {@link PopupElement} has closed: this one, or one inside this element. It is the `target`. */
+  readonly popupclose: Event;
 }
 
 /**

@@ -5,6 +5,7 @@
  * @packageDocumentation
  * @module @mapez/element-core
  */
+export { defineContent, returnContent, takeContent } from "./internal/content.js";
 export { defineElements, type NamedElementClass } from "./internal/define-elements.js";
 export { type EventsOf, ObjectElement } from "./internal/object-element.js";
 export {

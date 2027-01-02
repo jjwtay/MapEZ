@@ -13,6 +13,7 @@ const {
   ImageryLayerCollection,
   Math: CesiumMath,
   OrthographicOffCenterFrustum,
+  PrimitiveCollection,
   SceneMode,
 } = await vi.importActual<typeof Cesium>("cesium");
 
@@ -22,7 +23,7 @@ export const widgets: FakeWidget[] = [];
 export const failure: { error: Error | undefined } = { error: undefined };
 
 interface FakeGlobe {
-  readonly pick: () => Cesium.Cartesian3 | undefined;
+  readonly pick: ReturnType<typeof vi.fn<() => Cesium.Cartesian3 | undefined>>;
   /** How high the ground is that is loaded. */
   readonly getHeight: ReturnType<typeof vi.fn<(place: Cesium.Cartographic) => number | undefined>>;
   readonly tileLoadProgressEvent: Cesium.Event;
@@ -88,6 +89,13 @@ export class FakeWidget {
     });
     this.scene = {
       imageryLayers,
+      /** Billboards and what else is in the scene. */
+      primitives: new PrimitiveCollection(),
+      ellipsoid: Ellipsoid.WGS84,
+      frameState: { mode: SceneMode.SCENE3D as Cesium.SceneMode },
+      /** For things that stand on the ground. */
+      updateHeight: vi.fn<() => () => void>(() => () => {}),
+      getHeight: vi.fn<() => number | undefined>(),
       drawingBufferWidth: 800,
       drawingBufferHeight: 600,
       mode: SceneMode.SCENE3D as Cesium.SceneMode,

@@ -7,6 +7,8 @@ import {
   type CesiumElementTagNameMap,
   defineCesiumElements,
   MapElement,
+  MarkerElement,
+  PopupElement,
   TileLayerElement,
   WMSTileLayerElement,
 } from "../src/index.js";
@@ -16,6 +18,8 @@ const ELEMENTS = {
   "cesium-arcgis-image-layer": ArcGISImageLayerElement,
   "cesium-arcgis-map-layer": ArcGISMapLayerElement,
   "cesium-map": MapElement,
+  "cesium-marker": MarkerElement,
+  "cesium-popup": PopupElement,
   "cesium-tile-layer": TileLayerElement,
   "cesium-wms-tile-layer": WMSTileLayerElement,
 } satisfies {

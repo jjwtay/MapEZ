@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type * as Cesium from "cesium";
-import { act, createElement, StrictMode } from "react";
+import { Cartesian2 } from "cesium";
+import { act, createElement, type ReactNode, StrictMode, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerHitEvent } from "../src/index.js";
@@ -10,7 +11,10 @@ import { urlsOf } from "./helpers.js";
 
 vi.mock("cesium", async (original) => {
   const { FakeWidget: CesiumWidget } = await import("./fake-widget.js");
-  return { ...(await original<typeof Cesium>()), CesiumWidget };
+  class PinBuilder {
+    fromColor = (): HTMLCanvasElement => document.createElement("canvas");
+  }
+  return { ...(await original<typeof Cesium>()), CesiumWidget, PinBuilder };
 });
 
 let root: Root;
@@ -63,7 +67,52 @@ const render = (height: number, ...urls: readonly string[]) =>
     );
   });
 
+/** A marker with a popup that counts the clicks on its button, and can lose a part of its content. */
+function Town({ name }: { readonly name: string | undefined }): ReactNode {
+  const [count, setCount] = useState(0);
+  const [isOpen, setOpen] = useState(true);
+  const button = createElement("button", { onClick: () => setCount(count + 1) }, `${count}`);
+  return createElement(
+    "cesium-map",
+    { position: [46.8, 8.2], title: isOpen ? "open" : "closed" },
+    createElement(
+      "cesium-marker",
+      { latLng: [46.9, 7.4], color: "red" },
+      createElement(
+        "cesium-popup",
+        { open: isOpen, closeOnClick: true, onpopupclose: () => setOpen(false) },
+        name === undefined ? null : createElement("b", null, name),
+        button,
+      ),
+    ),
+  );
+}
+
+const showTown = (name?: string) =>
+  act(async () => root.render(createElement(StrictMode, null, createElement(Town, { name }))));
+
 describe("in React 19", () => {
+  it("shows what React has in a popup, with its events", async () => {
+    await showTown("Bern");
+    const [widget] = widgets;
+    if (!widget) throw new Error("Expected a globe");
+    widget.lookAt(46.8, 8.2);
+    widget.scene.cartesianToCanvasCoordinates.mockReturnValue(new Cartesian2(1, 1));
+    const shown = () => widget.element.querySelector(".cesium-wc-popup")?.textContent;
+    expect(shown()).toBe("Bern0");
+    await act(async () => widget.element.querySelector("button")?.click());
+    expect(shown()).toBe("Bern1");
+    await showTown();
+    expect(shown()).toBe("1");
+    await showTown("Thun");
+    expect(shown()).toBe("Thun1");
+    await act(async () => click(widget.canvas));
+    expect(shown()).toBeUndefined();
+    expect(document.querySelector("cesium-map")?.title).toBe("closed");
+    await act(async () => root.render(null));
+    expect(widget.isDestroyed()).toBe(true);
+  });
+
   it("has one globe, which follows the props and the order of the children", async () => {
     await render(3000, "a", "b", "c");
     const [widget] = widgets;

@@ -16,12 +16,17 @@ export { CesiumElement, type CesiumElementEventMap } from "./elements/cesium-ele
 export { ImageryLayerElement } from "./elements/imagery-layer-element.js";
 export { LayerElement } from "./elements/layer-element.js";
 export { MapElement } from "./elements/map-element.js";
+export { MarkerElement } from "./elements/marker-element.js";
+export { PopupElement } from "./elements/popup-element.js";
 export {
   type FeaturesAtOptions,
   ServerTileLayerElement,
 } from "./elements/server-tile-layer-element.js";
 export { TileLayerElement } from "./elements/tile-layer-element.js";
 export { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
+export type { MarkerImage } from "./internal/globe/images.js";
+export type { GlobePopup } from "./internal/globe/popup-box.js";
+export type { Place } from "./internal/place.js";
 export type { FeatureOverlay } from "./internal/globe/feature-overlay.js";
 export type {
   DrawnInScene,
