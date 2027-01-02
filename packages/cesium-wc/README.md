@@ -12,7 +12,7 @@ Web components for [CesiumJS](https://cesium.com/platform/cesiumjs/): a globe an
 </cesium-map>
 ```
 
-It works as [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) does for Leaflet. So far it has the globe and layers of tiles. Clicks on layers, WMS, WMTS and ArcGIS will follow.
+It works as [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) does for Leaflet. So far it has the globe, layers of tiles, and clicks on all of it. WMS, WMTS and ArcGIS will follow.
 
 ## Install
 
@@ -115,6 +115,111 @@ Layers go directly into the map. The order on the page is the order on the globe
 - **With `bounds`, nothing is asked outside them.** CesiumJS would also stretch the edges of the lowest layer over the rest of the globe, which the element prevents.
 - **The server has to allow other origins** (CORS), because the tiles are drawn with WebGL. Leaflet does not need that.
 
+## Clicks and other pointer events
+
+Listen to the map as to any element. Its events say where on the globe they are:
+
+```js
+const map = document.querySelector("cesium-map");
+
+map.addEventListener("click", ({ latlng }) => {
+  if (latlng) {
+    console.log(latlng.lat, latlng.lng, latlng.alt);
+  }
+});
+```
+
+| Of the event     | What it says                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `latlng`         | The place on the ground: `lat` and `lng` in degrees, and the height `alt` in meters above the ellipsoid |
+| `cartesian`      | The same place as a `Cartesian3` of CesiumJS                                                            |
+| `containerPoint` | The pixel on the canvas of CesiumJS, as a `Cartesian2`                                                  |
+
+These are `click`, `dblclick`, `contextmenu`, `pointerdown`, `pointerup`, `pointerover`, `pointermove` and `pointerout`.
+
+- **In the sky there is no place.** `latlng` and `cartesian` are `undefined` there.
+- **Turning the globe is no `click`,** and zooming with the right button is no `contextmenu`. On macOS and Linux, browsers send `contextmenu` as soon as the button goes down, so there it comes before such a zoom.
+- **With a [viewer of your own](#a-viewer-of-your-own),** the element has the events of the viewer too, wherever that is on the page.
+
+### Clicks on layers
+
+Say what a layer has at a place, and it gets the clicks there. `hitTest` gets the pixel, and where that is:
+
+```js
+const layer = document.querySelector("cesium-tile-layer");
+
+layer.hitTest = (point, { latlng }) => stations.find((one) => isNear(one, latlng));
+layer.addEventListener("click", ({ hit, latlng }) => console.log(hit.name, latlng));
+```
+
+What `hitTest` gives is the `hit` of the event. `undefined`, `null` and `false` are no hit.
+
+- **The topmost layer with a hit gets the event.** The layers below never hear of it, and neither does the map. `event.passOn()` lets it go on, and with the attribute `bubbling-pointer-events`, all events of the layer go on.
+- **A layer is asked only for events that it has a listener for,** and only where it can be seen: not in the sky, and not outside its `bounds`.
+- **`hitTest` can ask a server.** For `click` and `contextmenu` it can give a promise. Layers below wait for it for 500 ms (`yield-after`), and after 1000 ms (`give-up-after`) there is no hit. The map gets the click if nobody wants it and the globe has not moved.
+- **The globe can be turned from a hit,** unless the layer listens to `pointerdown`. It then has all moves until the button is up, such as to drag something.
+
+### Layers of your app
+
+Canvases, entities and imagery that your app adds itself can take part too, in the same order. `@mapez/cesium-wc/interactions` works with any `Viewer` or `CesiumWidget`, with and without the elements:
+
+```js
+import { Entity } from "cesium";
+import { interactionsOf } from "@mapez/cesium-wc/interactions";
+
+const interactions = interactionsOf(viewer);
+
+// A canvas over the globe
+const registration = interactions.add({
+  element: canvas,
+  hitTest: (point) => aircraft.find((one) => one.isAt(point)),
+  on: { click: ({ hit, latlng }) => open(hit, latlng) },
+});
+
+// Entities
+interactions.add({
+  scene: true,
+  hitTest(point, { pick }) {
+    const id = pick()?.id;
+    return id instanceof Entity && id;
+  },
+  on: { click: ({ hit: entity }) => (viewer.selectedEntity = entity) },
+});
+
+// An imagery layer
+interactions.add({
+  imagery: imageryLayer,
+  hitTest: (point, { latlng, signal }) => askYourServer(latlng, signal),
+  on: { click: ({ hit }) => show(hit) },
+});
+
+// When the canvas is removed
+registration.remove();
+```
+
+| A layer with | Its place among the others                                                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `element`    | Above all that CesiumJS draws. Several elements have the order of the page, with their `z-index`            |
+| `scene`      | Above all imagery, such as entities, models and 3D tiles. Of several, the last one that was added is on top |
+| `imagery`    | That of the `ImageryLayer`, or of the one that a function gives, if it is replaced from time to time        |
+
+- **Entities take part only when you add a layer for them,** as above. Without it, a click on an entity is a click on what is behind it.
+- **`pick()`** gives what `scene.pick` of CesiumJS gives. It takes a while, so it runs only when a layer calls it, and once for an event. It is fine for clicks, but can be too slow for `pointermove`.
+- **A canvas needs `pointer-events: none`.** Otherwise CesiumJS does not get the pointer, and the globe cannot be turned. What gets the pointer itself, such as a button, is above all layers.
+- **For the whole map,** `yieldAfter`, `giveUpAfter`, `onWaiting` and `onError` are the second argument of `interactionsOf`.
+
+The rules are those of [`@mapez/leaflet-wc/interactions`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc#layers-of-your-own-that-share-clicks), and come from [`@mapez/interactions`](https://jjwtay.github.io/MapEZ/packages/interactions).
+
+### Clicks that CesiumJS makes
+
+CesiumJS makes clicks of its own when a button goes down and up. They do not follow the order of the layers: the `LEFT_CLICK` of a `ScreenSpaceEventHandler` comes also where a layer has taken the `click`, and a `Viewer` still selects an entity there. Use `click` of the elements or `interactionsOf` in its place. To keep a `Viewer` from selecting entities:
+
+```js
+import { ScreenSpaceEventType } from "cesium";
+
+viewer.screenSpaceEventHandler.removeInputAction(ScreenSpaceEventType.LEFT_CLICK);
+```
+
 ## The objects of CesiumJS
 
 `element.cesium` is the object of CesiumJS: the `CesiumWidget` of a map, and the `ImageryLayer` of a layer. It is there while the element is on the page and has what it needs. Each new one is told with the event `cesium-ready`:
@@ -155,6 +260,8 @@ export function App() {
           maxZoom={19}
           attribution="&copy; OpenStreetMap contributors"
           opacity={opacity}
+          hitTest={(_point, { latlng }) => latlng && latlng.lat > 47 && "north"}
+          onclick={(event) => console.log(event.hit, event.latlng)}
         />
       </cesium-map>
       <input
@@ -168,6 +275,8 @@ export function App() {
   );
 }
 ```
+
+Handlers have the exact name of the event, such as `onclick` in lowercase.
 
 React sets a prop only when it changes, so the camera stays where someone has moved it. For a component that wraps an element, `CesiumElementProps<MapElement>` is the type of its props.
 
@@ -187,5 +296,9 @@ class GridLayerElement extends ImageryLayerElement {
 
 customElements.define("my-grid-layer", GridLayerElement);
 ```
+
+Give the class a `hitTest`, and it has events too. To ask a server, `askServer(latlng, signal)` is enough: the element calls it for `click` and `contextmenu` only, and takes an empty list for no hit.
+
+`LayerElement` is the base class for anything else, such as a canvas or a `Primitive`. It also needs `addLayer`, `removeLayer`, and `placeOf`, which says [where the layer is among the others](#layers-of-your-app).
 
 For options of its own, use `defineOptions` of [`@mapez/element-core`](https://jjwtay.github.io/MapEZ/packages/element-core).

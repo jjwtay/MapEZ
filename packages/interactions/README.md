@@ -2,7 +2,7 @@
 
 Gives each event of a map to the topmost layer that has something there, and to no other. Layers can ask a server before they answer. It knows no map library: a small adapter says how one works.
 
-It is for those who write layers for a map library that we have no package for. For Leaflet, [`@mapez/leaflet-wc/interactions`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc#layers-of-your-own-that-share-clicks) is ready to use.
+It is for those who write layers for a map library that we have no package for. For Leaflet and CesiumJS, [`@mapez/leaflet-wc/interactions`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc#layers-of-your-own-that-share-clicks) and [`@mapez/cesium-wc/interactions`](https://jjwtay.github.io/MapEZ/packages/cesium-wc#layers-of-your-app) are ready to use.
 
 ## Install
 
@@ -12,7 +12,7 @@ npm install @mapez/interactions
 
 ## Say how the map library works
 
-`interactionsFor` gives the registry of a map. Its adapter says where an event is, and which layer is above which. This one is for a canvas over CesiumJS:
+`interactionsFor` gives the registry of a map. Its adapter says where an event is, and which layer is above which. As an example, this short one is for a canvas over CesiumJS:
 
 ```ts
 import { type EventPosition, fromTop, interactionsFor } from "@mapez/interactions";
@@ -55,12 +55,12 @@ export const interactionsOf = (viewer: Viewer) =>
 | ------------------- | -------------------------------------------------------------------------------------------- | ---------------------- |
 | `container`         | The element with the map. The library has to listen to an element inside, or not `capture`   |                        |
 | `positionOf`        | Where an event is. Add what your library has, such as degrees. Layers get all of it          |                        |
-| `fromTop`           | The order of the layers. The function `fromTop` does it for elements on the page             |                        |
+| `fromTop`           | The order of the layers at an event. The function `fromTop` does it for elements on the page |                        |
 | `isStillAt`         | Whether a place is still where it was, after an event has waited for a server                |                        |
 | `isReady`           | Whether the map can say where an event is                                                    | It always can          |
 | `isAboveLayers`     | Whether an element is above all layers, such as a button                                     | None is                |
 | `ownAt`             | What the library itself has drawn at an event, such as a marker. Layers below it get nothing | There is nothing       |
-| `endsDrag`          | Whether a click is only the end of a drag                                                    | When the pointer moved |
+| `endsDrag`          | Whether a click or menu is only the end of a drag                                            | When the pointer moved |
 | `needs`             | Whether the library has to get an event also when a layer has it                             | It gets none of them   |
 | `makesDoubleClicks` | Whether the library makes a double click of two taps itself, in browsers that do not         | The registry makes it  |
 | `onRemove`          | Calls a function when the map is removed                                                     | It only asks `isReady` |
@@ -90,4 +90,23 @@ registration.remove();
 
 What needs a place among the layers is up to the adapter. Here it is an `element`. It can also be something else, such as the index of an imagery layer: `fromTop` of the adapter gets what each layer was added with.
 
-`copyEvent` makes a copy of a browser's event, such as to dispatch it on an element of your own.
+## Layers that are elements
+
+These help a layer that is an element of your own, such as a web component:
+
+```ts
+const registration = interactionsOf(viewer).add({
+  element: canvas,
+  hitTest: (point, { type, signal }) => askOnClick(type, () => askYourServer(point, signal)),
+  on: handlersFor(
+    (type) => isListening(element, type),
+    ({ type, originalEvent, hit, passOn }) =>
+      dispatchOn(element, type, originalEvent, { hit, passOn }),
+  ),
+});
+```
+
+- **`handlersFor`** has a handler for each event that somebody listens to at the moment. The layer is not asked for the others.
+- **`askOnClick`** asks a server for `click` and `contextmenu` only. An empty list is no hit.
+- **`dispatchOn`** tells the element with a copy of the browser's event that does not bubble. What listeners do with the copy, such as `preventDefault()`, counts for the original too.
+- **`copyEvent`** only makes the copy.

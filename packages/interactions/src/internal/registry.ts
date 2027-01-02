@@ -23,6 +23,7 @@ const HOVER_TYPES = ["pointerover", "pointermove", "pointerout"] as const;
 interface Press<At extends EventPosition> {
   readonly pointerId: number;
   readonly pointerType: string;
+  readonly button: number;
   readonly x: number;
   readonly y: number;
   /** The hit of the layer that has taken it. */
@@ -111,7 +112,7 @@ export class Registry<At extends EventPosition, Place extends object> implements
         container.addEventListener(
           type,
           (event) => {
-            if (!this.#forLibrary.has(event) && (this.#map.isReady?.() ?? true)) {
+            if (!this.#forLibrary.has(event) && this.#isReady()) {
               listener(event);
             }
           },
@@ -131,6 +132,10 @@ export class Registry<At extends EventPosition, Place extends object> implements
     if (forget) {
       signal.addEventListener("abort", forget, { once: true });
     }
+  }
+
+  #isReady(): boolean {
+    return this.#map.isReady?.() ?? true;
   }
 
   #stop(): void {
@@ -158,18 +163,22 @@ export class Registry<At extends EventPosition, Place extends object> implements
   #hold(event: Event): void {
     if (!this.#map.needs?.(event)) {
       event.stopPropagation();
+      return;
     }
+    // The library listens on what the event is on. It is not for the elements around that.
+    event.target?.addEventListener(event.type, () => event.stopPropagation(), { once: true });
   }
 
   /**
    * The layers to ask for an event, from top to bottom, down to what the library itself has there.
    */
   #layersAt(
-    target: Element,
+    event: MouseEvent,
     types: readonly InteractionType[],
     own: Place | undefined,
   ): Layer<At>[] {
-    if (this.#map.isAboveLayers?.(target)) {
+    const target = targetOf(event);
+    if (!target || this.#map.isAboveLayers?.(target)) {
       return [];
     }
     const places: [layer: Layer<At> | undefined, place: Place][] = [...this.#layers].filter(
@@ -178,7 +187,7 @@ export class Registry<At extends EventPosition, Place extends object> implements
     if (own) {
       places.push([undefined, own]);
     }
-    const sorted = this.#map.fromTop(places, ([, place]) => place).map(([layer]) => layer);
+    const sorted = this.#map.fromTop(places, ([, place]) => place, event).map(([layer]) => layer);
     const end = sorted.indexOf(undefined);
     return (end < 0 ? sorted : sorted.slice(0, end)).flatMap((layer) => (layer ? [layer] : []));
   }
@@ -258,7 +267,12 @@ export class Registry<At extends EventPosition, Place extends object> implements
 
   #onContextMenu(event: MouseEvent): void {
     const target = targetOf(event);
-    if (target && this.#route("contextmenu", event, target)) {
+    const press = this.#press;
+    const hasMoved = event.button === 2 && press?.button === 2 && press.hasMoved;
+    if (!target || (this.#map.endsDrag?.(event, hasMoved) ?? hasMoved)) {
+      return;
+    }
+    if (this.#route("contextmenu", event, target)) {
       this.#hold(event);
       event.preventDefault();
     }
@@ -282,7 +296,7 @@ export class Registry<At extends EventPosition, Place extends object> implements
   #route(type: "click" | "contextmenu", event: MouseEvent, target: Element): boolean {
     this.#forget();
     const own = this.#map.ownAt?.(event, type);
-    const layers = this.#layersAt(target, [type], own);
+    const layers = this.#layersAt(event, [type], own);
     if (layers.length === 0) {
       return false;
     }
@@ -314,7 +328,7 @@ export class Registry<At extends EventPosition, Place extends object> implements
   /** Gives the library an event that no layer wanted, after it was held back. */
   #handOver(at: At, target: Element): void {
     // When the map has moved, the place of the event is now somewhere else on it.
-    if (this.#map.isStillAt(at)) {
+    if (this.#isReady() && this.#map.isStillAt(at)) {
       this.#tellLibrary(at.originalEvent.type, at.originalEvent, target);
     }
   }
@@ -337,7 +351,7 @@ export class Registry<At extends EventPosition, Place extends object> implements
     }
     this.#forget();
     const own = this.#map.ownAt?.(event, "dblclick");
-    if (this.#tellTopmost("dblclick", event, this.#layersAt(target, ["dblclick"], own))) {
+    if (this.#tellTopmost("dblclick", event, this.#layersAt(event, ["dblclick"], own))) {
       this.#hold(event);
     }
   }
@@ -391,10 +405,10 @@ export class Registry<At extends EventPosition, Place extends object> implements
     if (!target || (this.#press?.isDown && this.#press.hit)) {
       return;
     }
-    const layers = this.#layersAt(target, ["pointerdown"], this.#map.ownAt?.(event));
+    const layers = this.#layersAt(event, ["pointerdown"], this.#map.ownAt?.(event));
     const hit = this.#tellTopmost("pointerdown", event, layers);
-    const { pointerId, pointerType, clientX: x, clientY: y } = event;
-    this.#press = { pointerId, pointerType, x, y, hit, hasMoved: false, isDown: true };
+    const { pointerId, pointerType, button, clientX: x, clientY: y } = event;
+    this.#press = { pointerId, pointerType, button, x, y, hit, hasMoved: false, isDown: true };
     if (hit) {
       this.#hold(event);
     }
@@ -433,7 +447,7 @@ export class Registry<At extends EventPosition, Place extends object> implements
   // The cursor ---------------------------------------------------------------
 
   /** Shows a hand where a click is for a layer, as far as the layers can tell that at once. */
-  #showHand(event: PointerEvent, target: Element): void {
+  #showHand(event: PointerEvent): void {
     // While a button is down, the map can be dragged, which has a cursor of its own.
     if (event.buttons !== 0 || ![...this.#layers.keys()].some(({ canTell }) => canTell)) {
       this.#setHand(false);
@@ -441,7 +455,7 @@ export class Registry<At extends EventPosition, Place extends object> implements
     }
     const at = this.#map.positionOf(event);
     // Markers and shapes have a cursor of their own, whatever is below them.
-    const layers = this.#layersAt(target, ["click"], undefined);
+    const layers = this.#layersAt(event, ["click"], undefined);
     this.#setHand(layers.some((layer) => layer.isDrawnAt(at) === true));
   }
 
@@ -467,11 +481,11 @@ export class Registry<At extends EventPosition, Place extends object> implements
     if (!target) {
       return;
     }
-    this.#showHand(event, target);
+    this.#showHand(event);
     if (event.buttons !== 0) {
       return;
     }
-    const layers = this.#layersAt(target, HOVER_TYPES, this.#map.ownAt?.(event));
+    const layers = this.#layersAt(event, HOVER_TYPES, this.#map.ownAt?.(event));
     if (layers.length === 0 && this.#isOverLibrary) {
       return;
     }

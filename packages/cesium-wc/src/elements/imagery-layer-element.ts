@@ -1,11 +1,10 @@
 import { defineOptions, parseNumber } from "@mapez/element-core";
-import type { ImageryLayer, ImageryLayerCollection, Scene } from "cesium";
-import { isLayerParent, SCENE } from "../internal/protocol.js";
-import { CesiumElement } from "./cesium-element.js";
+import type { CesiumWidget, ImageryLayer, ImageryLayerCollection } from "cesium";
+import type { LayerPlace } from "../internal/interactions/types.js";
+import { LayerElement } from "./layer-element.js";
 
 /**
- * The base class of elements for an `ImageryLayer`, which lies on the globe. The
- * element adds its layer to the {@link MapElement} that it is directly in.
+ * The base class of elements for an `ImageryLayer`, which lies on the globe.
  *
  * The order on the page is the order of the layers, with the last one on top.
  * Moving an element moves its layer. Layers that the app adds itself keep their
@@ -14,10 +13,12 @@ import { CesiumElement } from "./cesium-element.js";
  * `opacity` updates the existing layer. Other options replace it.
  *
  * @typeParam T - The layer that the element manages.
+ * @typeParam Hit - What `hitTest` gives.
  */
 export abstract class ImageryLayerElement<
   T extends ImageryLayer = ImageryLayer,
-> extends CesiumElement<T> {
+  Hit = unknown,
+> extends LayerElement<T, Hit> {
   /**
    * Attribute `opacity`: how much of the layer is seen, from `0` to `1`.
    *
@@ -40,75 +41,45 @@ export abstract class ImageryLayerElement<
     });
   }
 
-  #scene: Scene | undefined;
-
   /**
-   * Sets an option and applies it to the layer.
+   * Whether there is ground that the layer can lie on, which an app can leave
+   * out.
    *
-   * @param property - The option's property name.
-   * @param value - The new value, or `undefined` to restore the default.
-   * @internal
+   * @param widget - The globe.
+   * @returns Whether there is.
    */
-  override setOption(property: string, value: unknown): void {
-    super.setOption(property, value);
-    if (this.cesium) {
-      // An app can have CesiumJS draw only when something has changed, which it does not see here.
-      this.#scene?.requestRender();
-    }
+  protected override fitsOn({ scene }: CesiumWidget): boolean {
+    return Boolean(scene.globe);
   }
 
   /**
-   * Creates the layer, without adding it to the globe.
+   * Adds the layer to the globe, in its place among the others.
    *
-   * @returns The layer, or `undefined` when the element lacks what the layer
-   * needs, such as a URL.
+   * @param layer - The layer.
+   * @param widget - The globe.
    */
-  protected abstract createLayer(): T | undefined;
-
-  /**
-   * Creates the layer and adds it to the globe, in its place among the others.
-   *
-   * @returns The new layer, or `undefined` when there is no globe or no layer.
-   */
-  protected override attach(): T | undefined {
-    const scene = this.#parentScene();
-    const layer = scene?.globe && this.createLayer();
-    if (!scene || !layer) {
-      return undefined;
-    }
-    this.#scene = scene;
+  protected override addLayer(layer: T, { scene }: CesiumWidget): void {
     scene.imageryLayers.add(layer, this.#indexIn(scene.imageryLayers));
-    scene.requestRender();
-    return layer;
   }
 
   /**
    * Removes the layer from the globe, and destroys it.
    *
-   * @param layer - The layer to remove.
+   * @param layer - The layer.
+   * @param widget - The globe.
    */
-  protected override detach(layer: T): void {
-    const scene = this.#scene;
-    this.#scene = undefined;
-    // A globe destroys its layers with it.
-    if (scene && !scene.isDestroyed()) {
-      scene.imageryLayers.remove(layer);
-      scene.requestRender();
-    }
+  protected override removeLayer(layer: T, { scene }: CesiumWidget): void {
+    scene.imageryLayers.remove(layer);
   }
 
   /**
-   * Checks that the layer is still on the parent's globe.
+   * What decides which layers are above this one.
    *
-   * @returns Whether to keep the layer.
+   * @param imagery - The layer.
+   * @returns The layer, whose place is that among all imagery.
    */
-  protected override isCurrent(): boolean {
-    return this.#parentScene() === this.#scene;
-  }
-
-  #parentScene(): Scene | undefined {
-    const parent = this.parentElement;
-    return isLayerParent(parent) ? parent[SCENE]() : undefined;
+  protected override placeOf(imagery: T): LayerPlace {
+    return { imagery };
   }
 
   /** Where the layer belongs: right above that of the element before it, or else below the next. */

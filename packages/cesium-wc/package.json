@@ -27,6 +27,10 @@
       "types": "./dist/define.d.ts",
       "import": "./dist/define.js"
     },
+    "./interactions": {
+      "types": "./dist/interactions.d.ts",
+      "import": "./dist/interactions.js"
+    },
     "./react": {
       "types": "./dist/react.d.ts",
       "import": "./dist/react.js"
@@ -40,7 +44,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mapez/element-core": "^0.4.1"
+    "@mapez/element-core": "^0.4.1",
+    "@mapez/interactions": "^0.4.1",
+    "@mapez/mapi": "^0.4.1"
   },
   "devDependencies": {
     "cesium": "^1.148.1"

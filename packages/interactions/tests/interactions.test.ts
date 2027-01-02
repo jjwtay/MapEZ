@@ -331,6 +331,46 @@ describe("the events of a hit", () => {
     expect(needs.mock.calls.map(([event]) => event.type)).toContain("click");
   });
 
+  it("leave the next one alone when something else has kept one from the library", () => {
+    const { interactions, canvas, container, noticed } = setup({
+      needs: ({ type }) => type === "pointermove",
+    });
+    let hit: string | undefined = "hit";
+    layer(interactions, "one", 1, undefined, { types: ["pointermove"], hitTest: () => hit });
+    const around = vi.fn<(event: Event) => void>();
+    container.addEventListener("pointermove", around);
+    const onCanvas = vi.spyOn(canvas, "addEventListener");
+    container.addEventListener("pointermove", (event) => event.stopPropagation(), {
+      capture: true,
+      once: true,
+    });
+    pointer(canvas, "pointermove");
+    expect(noticed).toEqual(["pointerout"]);
+    hit = undefined;
+    pointer(canvas, "pointermove");
+    expect(around).toHaveBeenCalledTimes(1);
+    // So that there is not one more with each move.
+    expect(onCanvas.mock.calls.map(([, , options]) => options)).toEqual([{ once: true }]);
+  });
+
+  it("do not go on to the elements around the map, also when the library needs them", () => {
+    const { interactions, canvas, container, noticed } = setup({
+      needs: ({ type }) => type === "pointermove",
+    });
+    const around: string[] = [];
+    container.addEventListener("pointermove", () => around.push("container"));
+    document.body.addEventListener("pointermove", () => around.push("body"), { once: true });
+    let hit: string | undefined = "hit";
+    layer(interactions, "one", 1, undefined, { types: ["pointermove"], hitTest: () => hit });
+    pointer(canvas, "pointermove");
+    pointer(canvas, "pointermove");
+    expect(noticed).toEqual(["pointerout", "pointermove", "pointermove"]);
+    expect(around).toEqual([]);
+    hit = undefined;
+    pointer(canvas, "pointermove");
+    expect(around).toEqual(["container", "body"]);
+  });
+
   it("are for the library again when the pointer leaves the hit", () => {
     let hit: string | undefined = "hit";
     const { interactions, canvas, noticed } = setup();
@@ -361,6 +401,27 @@ describe("the events of a hit", () => {
   });
 });
 
+describe("the order of the layers", () => {
+  it("can depend on where the event is", () => {
+    const { adapter } = inventedMap();
+    const fromTop = vi.fn<(event: MouseEvent) => void>();
+    const { interactions, canvas } = setup({
+      fromTop(items, placeOf, event) {
+        fromTop(event);
+        // There is nothing on the left.
+        return event.clientX < 50 ? [] : adapter.fromTop(items, placeOf, event);
+      },
+    });
+    layer(interactions, "one", 1, "hit", { types: ["click", "dblclick", "pointerover"] });
+    const event = click(canvas);
+    expect(log).toEqual(["ask one", "one click"]);
+    expect(fromTop.mock.calls).toEqual([[event]]);
+    click(canvas, { clientX: 10 });
+    pointer(canvas, "pointermove", { clientX: 10 });
+    expect(log).toHaveLength(2);
+  });
+});
+
 describe("the end of a drag", () => {
   it("is no click, as far as the adapter does not say otherwise", () => {
     const { interactions, canvas, noticed } = setup();
@@ -385,6 +446,41 @@ describe("the end of a drag", () => {
     drag(canvas, 0);
     expect(log).toHaveLength(2);
     expect(endsDrag.mock.lastCall?.[1]).toBe(false);
+  });
+
+  it("is no menu either, when it is one with the right button", () => {
+    const { interactions, canvas } = setup();
+    layer(interactions, "one", 1, "hit", { types: ["contextmenu"] });
+    const menu = (button = 2) =>
+      canvas.dispatchEvent(new MouseEvent("contextmenu", { ...AT, button }));
+    const press = (button: number, by: number) => {
+      pointer(canvas, "pointerdown", { button, buttons: button === 2 ? 2 : 1 });
+      pointer(canvas, "pointermove", { buttons: button === 2 ? 2 : 1, clientX: 100 + by });
+      pointer(canvas, "pointerup", { button, clientX: 100 + by });
+    };
+    press(2, 30);
+    menu();
+    expect(log).toEqual([]);
+    press(2, 2);
+    menu();
+    expect(log).toEqual(["ask one", "one contextmenu"]);
+    // A drag with the left button is over, and a key can open the menu too.
+    press(0, 30);
+    menu();
+    press(2, 30);
+    menu(0);
+    expect(log).toHaveLength(6);
+  });
+
+  it("is what the adapter says for a menu too", () => {
+    const endsDrag = vi.fn<NonNullable<MapAdapter<Spot, Level>["endsDrag"]>>(() => true);
+    const { interactions, canvas } = setup({ endsDrag });
+    layer(interactions, "one", 1, "hit", { types: ["contextmenu"] });
+    canvas.dispatchEvent(new MouseEvent("contextmenu", { ...AT, button: 2 }));
+    expect(log).toEqual([]);
+    expect(endsDrag.mock.calls.map(([event, hasMoved]) => [event.type, hasMoved])).toEqual([
+      ["contextmenu", false],
+    ]);
   });
 
   it("is not asked of a library that has not seen the press, since a layer has taken it", () => {
@@ -427,6 +523,18 @@ describe("two taps", () => {
 });
 
 describe("the end", () => {
+  it("comes before the answer of a server, which is for nobody then", async () => {
+    let isReady = true;
+    const isStillAt = vi.fn<() => boolean>(() => true);
+    const { interactions, canvas, noticed } = setup({ isReady: () => isReady, isStillAt });
+    layer(interactions, "one", 1, undefined, { hitTest: async () => undefined });
+    click(canvas);
+    isReady = false;
+    await wait(0);
+    expect(noticed).toEqual([]);
+    expect(isStillAt).not.toHaveBeenCalled();
+  });
+
   it("comes with the map, and a layer that is added later starts again", () => {
     const { interactions, canvas, noticed, remove } = setup();
     layer(interactions, "one", 1, "hit");

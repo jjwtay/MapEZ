@@ -33,8 +33,10 @@ const parseBounds: Parser<Bounds> = (text) => {
  *   attribution="&copy; OpenStreetMap contributors"
  * ></cesium-tile-layer>
  * ```
+ *
+ * @typeParam Hit - What `hitTest` gives.
  */
-export class TileLayerElement extends ImageryLayerElement {
+export class TileLayerElement<Hit = unknown> extends ImageryLayerElement<ImageryLayer, Hit> {
   /** The element's tag name. */
   static readonly elementName: string = "cesium-tile-layer";
 

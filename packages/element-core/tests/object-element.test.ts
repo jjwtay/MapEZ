@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   defineElements,
   defineOptions,
@@ -261,5 +261,77 @@ describe("defineElements", () => {
       get: (name) => (name === "x-lamp" ? LampElement : undefined),
     });
     expect(define.mock.calls).toEqual([["x-other", OtherElement]]);
+  });
+});
+
+const nothing = (): void => {};
+
+describe("the listeners of an element", () => {
+  interface RingEvent extends Event {
+    readonly rings: number;
+  }
+
+  class BellElement extends ObjectElement<Lamp, { ring: RingEvent; click: RingEvent }> {
+    isHeard(type: string): boolean {
+      return this.hasListener(type);
+    }
+    protected override attach(): undefined {}
+    protected override detach(): void {}
+    protected override announce(): void {}
+  }
+  customElements.define("x-bell", BellElement);
+
+  it("are known, as the page does not tell them", () => {
+    const bell = new BellElement();
+    const isHeard = () => bell.isHeard("ring");
+    expect(isHeard()).toBe(false);
+    bell.addEventListener("ring", nothing);
+    bell.addEventListener("ring", nothing);
+    expect([isHeard(), bell.isHeard("click")]).toEqual([true, false]);
+    bell.addEventListener("ring", nothing, true);
+    bell.removeEventListener("ring", nothing);
+    expect(isHeard()).toBe(true);
+    bell.removeEventListener("ring", nothing, { capture: true });
+    expect(isHeard()).toBe(false);
+    bell.addEventListener("ring", null);
+    bell.removeEventListener("ring", null);
+    expect(isHeard()).toBe(false);
+  });
+
+  it("are gone after they have been called once, or with their signal", () => {
+    const bell = new BellElement();
+    const once = vi.fn<(event: Event) => void>();
+    bell.addEventListener("ring", once, { once: true });
+    expect(bell.isHeard("ring")).toBe(true);
+    bell.dispatchEvent(new Event("ring"));
+    bell.dispatchEvent(new Event("ring"));
+    expect(once).toHaveBeenCalledTimes(1);
+    expect(bell.isHeard("ring")).toBe(false);
+    const controller = new AbortController();
+    bell.addEventListener("ring", nothing, { signal: controller.signal });
+    expect(bell.isHeard("ring")).toBe(true);
+    controller.abort();
+    expect(bell.isHeard("ring")).toBe(false);
+    bell.addEventListener("ring", nothing, { signal: controller.signal });
+    expect(bell.isHeard("ring")).toBe(false);
+  });
+
+  it("can be a property, such as onclick", () => {
+    const bell = new BellElement();
+    Object.assign(bell, { onclick: nothing });
+    expect(bell.isHeard("click")).toBe(true);
+    Object.assign(bell, { onclick: null });
+    expect(bell.isHeard("click")).toBe(false);
+  });
+
+  it("know the events of the element", () => {
+    const bell = new BellElement();
+    bell.addEventListener("click", (event) => expectTypeOf(event).toEqualTypeOf<RingEvent>());
+    bell.addEventListener("ring", ({ rings }) => expectTypeOf(rings).toEqualTypeOf<number>());
+    bell.addEventListener("keydown", (event) => expectTypeOf(event).toEqualTypeOf<KeyboardEvent>());
+    bell.addEventListener("other", (event) => expectTypeOf(event).toEqualTypeOf<Event>());
+    const lamp = new LampElement();
+    lamp.addEventListener("click", (event) => expectTypeOf(event).toExtend<MouseEvent>());
+    expect(bell.isHeard("other")).toBe(true);
   });
 });

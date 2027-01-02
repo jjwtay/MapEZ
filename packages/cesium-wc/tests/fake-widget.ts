@@ -2,8 +2,15 @@ import type * as Cesium from "cesium";
 import { vi } from "vitest";
 
 // Not with an import, since the tests replace the module by one with this widget.
-const { Camera, Ellipsoid, GeographicProjection, ImageryLayerCollection, SceneMode } =
-  await vi.importActual<typeof Cesium>("cesium");
+const {
+  Camera,
+  Cartesian3,
+  Ellipsoid,
+  GeographicProjection,
+  ImageryLayerCollection,
+  Math: CesiumMath,
+  SceneMode,
+} = await vi.importActual<typeof Cesium>("cesium");
 
 /** All that were made in a test, in order. */
 export const widgets: FakeWidget[] = [];
@@ -23,6 +30,10 @@ export class FakeWidget {
   ) {
     this.element.className = "cesium-widget";
     this.element.append(this.canvas);
+    Object.defineProperties(this.canvas, {
+      clientWidth: { value: 800 },
+      clientHeight: { value: 600 },
+    });
     container.append(this.element);
     if (failure.error) {
       throw failure.error;
@@ -41,7 +52,17 @@ export class FakeWidget {
     };
     this.scene = {
       imageryLayers,
-      globe: { imageryLayers } as object | undefined,
+      mode: SceneMode.SCENE3D as Cesium.SceneMode,
+      canvas: this.canvas,
+      globe: {
+        imageryLayers,
+        /** As where the ground is not loaded yet. */
+        pick: vi.fn<() => Cesium.Cartesian3 | undefined>(),
+      } as { pick: () => Cesium.Cartesian3 | undefined } | undefined,
+      /** What is drawn in the scene at a pixel, such as an entity. */
+      pick: vi.fn<(at: Cesium.Cartesian2) => unknown>(),
+      cartesianToCanvasCoordinates:
+        vi.fn<(position: Cesium.Cartesian3) => Cesium.Cartesian2 | undefined>(),
       // What a camera needs of a scene, as far as it is used here.
       camera: new Camera(world as unknown as Cesium.Scene),
       requestRender: vi.fn<() => void>(),
@@ -63,6 +84,14 @@ export class FakeWidget {
     return this.scene.camera;
   }
 
+  /** Looks straight down from so high that the pixels are almost flat on the ground. */
+  lookAt(lat: number, lng: number): void {
+    this.camera.setView({
+      destination: Cartesian3.fromDegrees(lng, lat, 100_000),
+      orientation: { heading: 0, pitch: -CesiumMath.PI_OVER_TWO, roll: 0 },
+    });
+  }
+
   isDestroyed(): boolean {
     return this.#isDestroyed;
   }
@@ -74,5 +103,7 @@ export class FakeWidget {
     this.#isDestroyed = true;
     this.element.remove();
     this.scene.destroy();
+    // That of CesiumJS has none any more either.
+    Reflect.deleteProperty(this, "scene");
   }
 }

@@ -13,9 +13,10 @@
  */
 import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
 import type { CesiumElement } from "./elements/cesium-element.js";
-import type { ImageryLayerElement } from "./elements/imagery-layer-element.js";
+import type { LayerElement } from "./elements/layer-element.js";
 import type { MapElement } from "./elements/map-element.js";
 import type { TileLayerElement } from "./elements/tile-layer-element.js";
+import type { LayerHitEventMap, MapElementEventMap } from "./internal/pointer-events.js";
 
 /**
  * The options of an element, by property name.
@@ -26,20 +27,28 @@ export type CesiumElementOptions<E extends HTMLElement> = Partial<
   Pick<E, Exclude<Extract<keyof E, string>, keyof HTMLElement | keyof CesiumElement<object>>>
 >;
 
+/** The handlers of pointer events, which can take an event of a narrower type, as React's do. */
+type PointerHandlers<Events extends MapElementEventMap> = {
+  [K in keyof MapElementEventMap as `on${K}`]?:
+    | { bivarianceHack(event: Events[K]): void }["bivarianceHack"]
+    | undefined;
+};
+
 /**
  * The handlers of an element's own events: `on` and the event's exact name.
  *
  * @typeParam E - The element's class.
  */
-export type CesiumElementHandlers<E extends HTMLElement> =
-  E extends CesiumElement<infer T>
-    ? {
-        /** Called with each object of CesiumJS that the element creates, as `event.detail`. */
-        "oncesium-ready"?: ((event: CustomEvent<T>) => void) | undefined;
-      }
-    : unknown;
+export type CesiumElementHandlers<E extends HTMLElement> = (E extends Record<"cesium", infer T>
+  ? {
+      /** Called with each object of CesiumJS that the element creates, as `event.detail`. */
+      "oncesium-ready"?: ((event: CustomEvent<NonNullable<T>>) => void) | undefined;
+    }
+  : unknown) &
+  (E extends MapElement ? PointerHandlers<MapElementEventMap> : unknown) &
+  (E extends LayerElement<object, infer Hit> ? PointerHandlers<LayerHitEventMap<Hit>> : unknown);
 
-/** React's handlers, such as `onClick`. They never run on layers, which are not drawn on the page. */
+/** React's handlers, such as `onClick`. They never run on layers, whose events do not bubble. */
 type ReactHandlers = Exclude<
   keyof DOMAttributes<HTMLElement>,
   "children" | "dangerouslySetInnerHTML"
@@ -54,7 +63,7 @@ type ReactHandlers = Exclude<
 export type CesiumElementProps<E extends HTMLElement> = ClassAttributes<E> &
   Omit<
     HTMLAttributes<E>,
-    keyof CesiumElementOptions<E> | (E extends ImageryLayerElement ? ReactHandlers : never)
+    keyof CesiumElementOptions<E> | (E extends LayerElement ? ReactHandlers : never)
   > &
   CesiumElementOptions<E> &
   CesiumElementHandlers<E>;

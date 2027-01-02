@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, expectTypeOf, it } from "vitest";
-import { copyEvent, type DrawnOnPage, fromTop, interactionsFor } from "../src/index.js";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import {
+  askOnClick,
+  copyEvent,
+  dispatchOn,
+  type DrawnOnPage,
+  fromTop,
+  handlersFor,
+  type InteractionType,
+  interactionsFor,
+} from "../src/index.js";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -32,6 +41,16 @@ describe("fromTop", () => {
     show(`<div id="a"><i id="b"></i></div>`);
     expect(order("a", "b")).toEqual(["b", "a"]);
     expect(order("b", "a")).toEqual(["b", "a"]);
+  });
+
+  it("can go by the whole page, or by a part that is hidden from it", () => {
+    show(`<i id="a"></i><i id="b"></i>`);
+    const ids = (root: Node) => fromTop(["a", "b"], (id) => ({ element: byId(id) }), root);
+    expect(ids(document)).toEqual(["b", "a"]);
+    const shadow = byId("outside").attachShadow({ mode: "open" });
+    expect(ids(shadow)).toEqual([]);
+    const element = shadow.appendChild(document.createElement("i"));
+    expect(fromTop([1], () => ({ element }), shadow)).toEqual([1]);
   });
 
   it("leaves out what is not in the map, and asks for an element that can change", () => {
@@ -109,5 +128,104 @@ describe("copyEvent", () => {
     const key = copyEvent("keyup", new KeyboardEvent("keydown", { key: "Enter" }));
     expect(key).toMatchObject({ type: "keyup", key: "Enter" });
     expect(key).toBeInstanceOf(KeyboardEvent);
+  });
+});
+
+function copied(listener: (event: Event) => void, original?: Event, stop?: () => void) {
+  const element = document.createElement("div");
+  const parent = document.createElement("div");
+  parent.append(element);
+  const around = vi.fn<(event: Event) => void>();
+  parent.addEventListener("click", around);
+  element.addEventListener("click", listener);
+  dispatchOn(element, "click", original, { hit: "ship", latlng: undefined }, stop);
+  expect(around).not.toHaveBeenCalled();
+}
+
+describe("dispatchOn", () => {
+  it("tells an element of an event somewhere else, with more that is known of it", () => {
+    const original = new PointerEvent("pointerup", { bubbles: true, composed: true, clientX: 3 });
+    const got = vi.fn<(event: Event) => void>();
+    copied(got, original);
+    expect(got.mock.calls[0]?.[0]).toBeInstanceOf(PointerEvent);
+    expect(Object.keys(got.mock.calls[0]?.[0] ?? {})).toEqual(
+      expect.arrayContaining(["hit", "latlng"]),
+    );
+    expect(got.mock.calls[0]?.[0]).toMatchObject({
+      type: "click",
+      clientX: 3,
+      hit: "ship",
+      latlng: undefined,
+      bubbles: false,
+      composed: false,
+    });
+    expect("latlng" in (got.mock.calls[0]?.[0] ?? {})).toBe(true);
+  });
+
+  it("does to the original what a listener does to the copy", () => {
+    const original = new MouseEvent("click", { bubbles: true, cancelable: true });
+    const stop = vi.spyOn(original, "stopPropagation");
+    copied(() => {}, original);
+    expect([original.defaultPrevented, stop.mock.calls.length]).toEqual([false, 0]);
+    copied((event) => event.stopPropagation(), original);
+    copied((event) => event.stopImmediatePropagation(), original);
+    copied((event) => event.preventDefault(), original);
+    expect([original.defaultPrevented, stop.mock.calls.length]).toEqual([true, 2]);
+    const own = vi.fn<() => void>();
+    copied((event) => event.stopPropagation(), original, own);
+    expect([own.mock.calls.length, stop.mock.calls.length]).toEqual([1, 2]);
+  });
+
+  it("stops the other listeners of the element", () => {
+    const element = document.createElement("div");
+    const second = vi.fn<(event: Event) => void>();
+    element.addEventListener("click", (event) => event.stopImmediatePropagation());
+    element.addEventListener("click", second);
+    dispatchOn(element, "click", new MouseEvent("click"), {});
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it("works without an original", () => {
+    const got = vi.fn<(event: Event) => void>((event) => event.preventDefault());
+    copied(got);
+    expect(got.mock.calls[0]?.[0]).toMatchObject({ hit: "ship", defaultPrevented: true });
+  });
+});
+
+describe("handlersFor", () => {
+  it("has a handler for what somebody listens to at the time", () => {
+    const heard = new Set<InteractionType>(["click"]);
+    const tell = vi.fn<(event: { readonly type: string }) => void>();
+    const on = handlersFor((type) => heard.has(type), tell);
+    expect([on.click, on.pointerout]).toEqual([tell, undefined]);
+    heard.add("pointerout");
+    heard.delete("click");
+    expect([on.click, on.pointerout]).toEqual([undefined, tell]);
+    expect(Object.keys(on)).toEqual([
+      "click",
+      "dblclick",
+      "contextmenu",
+      "pointerdown",
+      "pointerup",
+      "pointerover",
+      "pointermove",
+      "pointerout",
+    ]);
+  });
+});
+
+describe("askOnClick", () => {
+  it("asks for the two events that can wait, and takes an empty list for no hit", async () => {
+    const ask = vi.fn<() => Promise<readonly string[]> | undefined>(async () => ["a"]);
+    await expect(askOnClick("click", ask)).resolves.toEqual(["a"]);
+    await expect(askOnClick("contextmenu", ask)).resolves.toEqual(["a"]);
+    ask.mockClear();
+    for (const type of ["dblclick", "pointerdown", "pointermove"] as const) {
+      expect(askOnClick(type, ask)).toBeUndefined();
+    }
+    expect(ask).not.toHaveBeenCalled();
+    await expect(askOnClick("click", async () => [])).resolves.toBeUndefined();
+    await expect(askOnClick("click", async () => 0)).resolves.toBe(0);
+    expect(askOnClick("click", () => undefined)).toBeUndefined();
   });
 });

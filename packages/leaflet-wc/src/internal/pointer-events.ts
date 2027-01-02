@@ -1,4 +1,4 @@
-import { copyEvent } from "@mapez/interactions";
+import { dispatchOn } from "@mapez/interactions";
 import { DomEvent, Evented, type LatLng, type Point } from "leaflet";
 
 /** What Leaflet adds to the pointer events of a layer. */
@@ -74,73 +74,6 @@ const KEPT_FROM_MAP: ReadonlyMap<string, boolean> = new Map([
   ["keyup", false],
 ]);
 
-interface Registration {
-  readonly listener: EventListenerOrEventListenerObject;
-  readonly capture: boolean;
-}
-
-const isCapture = (options: boolean | EventListenerOptions | undefined): boolean =>
-  typeof options === "object" ? options.capture === true : options === true;
-
-/** Knows which events an element has listeners for, which the DOM does not tell. */
-export class ListenerRegistry {
-  readonly #types = new Map<string, Set<Registration>>();
-
-  /**
-   * Records a listener, as `addEventListener` adds it.
-   *
-   * @returns A function that forgets the listener, or `undefined` when it is
-   * not added: it is there already, or its signal is aborted.
-   */
-  add(
-    type: string,
-    listener: EventListenerOrEventListenerObject,
-    options?: boolean | AddEventListenerOptions,
-  ): (() => void) | undefined {
-    const signal = typeof options === "object" ? options.signal : undefined;
-    const registrations = this.#types.get(type) ?? new Set<Registration>();
-    const capture = isCapture(options);
-    if (signal?.aborted || find(registrations, listener, capture)) {
-      return undefined;
-    }
-    const registration = { listener, capture };
-    this.#types.set(type, registrations.add(registration));
-    const forget = (): void => {
-      registrations.delete(registration);
-    };
-    signal?.addEventListener("abort", forget, { once: true });
-    return forget;
-  }
-
-  /** Forgets a listener, as `removeEventListener` removes it. */
-  remove(
-    type: string,
-    listener: EventListenerOrEventListenerObject,
-    options?: boolean | EventListenerOptions,
-  ): void {
-    const registrations = this.#types.get(type);
-    const registration = registrations && find(registrations, listener, isCapture(options));
-    if (registration) {
-      registrations.delete(registration);
-    }
-  }
-
-  /** Whether there is a listener for an event. */
-  has(type: string): boolean {
-    return (this.#types.get(type)?.size ?? 0) > 0;
-  }
-}
-
-function find(
-  registrations: ReadonlySet<Registration>,
-  listener: EventListenerOrEventListenerObject,
-  capture: boolean,
-): Registration | undefined {
-  return [...registrations].find(
-    (registration) => registration.listener === listener && registration.capture === capture,
-  );
-}
-
 /** Keeps an event from the map, both in Leaflet and in the DOM. */
 function stop(originalEvent: Event): void {
   DomEvent.stopPropagation({ originalEvent });
@@ -166,19 +99,16 @@ function keepsEvents(layer: unknown): boolean {
  */
 export class ElementEvents extends Evented {
   readonly #element: HTMLElement;
-  readonly #listeners: ListenerRegistry;
+  readonly #hasListener: (type: string) => boolean;
 
-  constructor(element: HTMLElement, listeners: ListenerRegistry) {
+  constructor(element: HTMLElement, hasListener: (type: string) => boolean) {
     super();
     this.#element = element;
-    this.#listeners = listeners;
+    this.#hasListener = hasListener;
   }
 
   override listens(type: string): boolean {
-    return (
-      KEPT_FROM_MAP.has(type) &&
-      (this.#listeners.has(type) || typeof Reflect.get(this.#element, `on${type}`) === "function")
-    );
+    return KEPT_FROM_MAP.has(type) && this.#hasListener(type);
   }
 
   override fire(type: string, data: object = {}): this {
@@ -189,28 +119,20 @@ export class ElementEvents extends Evented {
       "originalEvent" in data && data.originalEvent instanceof Event
         ? data.originalEvent
         : undefined;
-    const event = original
-      ? copyEvent(type, original, { bubbles: false, composed: false })
-      : new MouseEvent(type, { cancelable: true });
     const isHit = "hit" in data;
     const names = ["latlng", "containerPoint", "layerPoint", "originalEvent"];
-    for (const name of isHit ? [...names, "hit", "passOn"] : names) {
-      Object.defineProperty(event, name, { value: Reflect.get(data, name), enumerable: true });
-    }
-    if (original) {
-      for (const name of ["stopPropagation", "stopImmediatePropagation"] as const) {
-        Object.defineProperty(event, name, {
-          value: () => {
-            stop(original);
-            Event.prototype[name].call(event);
-          },
-        });
-      }
-    }
-    this.#element.dispatchEvent(event);
-    if (original && event.defaultPrevented) {
-      original.preventDefault();
-    }
+    dispatchOn(
+      this.#element,
+      type,
+      original,
+      Object.fromEntries(
+        (isHit ? [...names, "hit", "passOn"] : names).map((name) => [
+          name,
+          Reflect.get(data, name),
+        ]),
+      ),
+      original && (() => stop(original)),
+    );
     const source = "sourceTarget" in data ? data.sourceTarget : undefined;
     if (original && !isHit && KEPT_FROM_MAP.get(type) && keepsEvents(source)) {
       // Leaflet does not tell its map; this keeps it from <leaflet-map> too. For a hit, the registry

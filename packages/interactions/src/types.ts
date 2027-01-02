@@ -218,9 +218,10 @@ export interface MapAdapter<At extends EventPosition, Place extends object = Dra
    * @typeParam T - What is sorted.
    * @param items - What to sort.
    * @param placeOf - Gives the place of each, which is a layer or comes from `ownAt`.
-   * @returns The items from top to bottom, without those that are not on the map.
+   * @param event - The browser's event, for layers that are only on a part of the map.
+   * @returns The items from top to bottom, without those that are not on the map, or not there.
    */
-  fromTop<T>(items: readonly T[], placeOf: (item: T) => Place): T[];
+  fromTop<T>(items: readonly T[], placeOf: (item: T) => Place, event: MouseEvent): T[];
   /**
    * Says whether a place is still where the event was. While an event waited for a server, the map
    * can have moved. The library does not get it then.
@@ -256,17 +257,18 @@ export interface MapAdapter<At extends EventPosition, Place extends object = Dra
    */
   ownAt?(event: MouseEvent, type?: InteractionType): Place | undefined;
   /**
-   * Says whether a click is only the end of a drag.
+   * Says whether a `click` or a `contextmenu` is only the end of a drag. Some systems send a
+   * `contextmenu` when the right button goes up.
    *
    * @defaultValue It is when the pointer has moved.
-   * @param event - The click.
-   * @param hasMoved - Whether the pointer has moved by 3 pixels or more since it was pressed.
+   * @param event - The click, or the `contextmenu`.
+   * @param hasMoved - Whether the pointer has moved by 3 pixels or more since that button went down.
    * @returns Whether it is.
    */
   endsDrag?(event: MouseEvent, hasMoved: boolean): boolean;
   /**
    * Says whether the library has to get an event also when a layer has it, such as to know where the
-   * pointer is.
+   * pointer is. It comes to what the event is on, and not to the elements around that.
    *
    * @defaultValue It gets none of them.
    * @param event - The browser's event.

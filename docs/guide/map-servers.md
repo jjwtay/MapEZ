@@ -159,9 +159,11 @@ async function addCounties(viewer: Viewer, context: CanvasRenderingContext2D) {
 
 ## Share clicks between layers
 
-With several layers, a click should go to the topmost one that has something there. [`@mapez/interactions`](/packages/interactions) decides that, and waits for the servers of the layers. Its page has an adapter for CesiumJS:
+With several layers, a click should go to the topmost one that has something there. [`@mapez/interactions`](/packages/interactions) decides that, and waits for the servers of the layers. For CesiumJS, it is ready to use in [`@mapez/cesium-wc`](/packages/cesium-wc#layers-of-your-app), also without the elements:
 
 ```ts
+import { interactionsOf } from "@mapez/cesium-wc/interactions";
+
 interactionsOf(viewer).add({
   element: context.canvas,
   hitTest: ({ x, y }) => countiesAt(x, y)[0],

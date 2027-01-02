@@ -1,5 +1,5 @@
 import { defineOptions, keepObject, parseNumber } from "@mapez/element-core";
-import type { InteractionTimes, NoHit } from "@mapez/interactions";
+import { askOnClick, type InteractionTimes, type NoHit } from "@mapez/interactions";
 import type { LatLng, Layer, Point } from "leaflet";
 import { isDrawnNear } from "../internal/drawn-pixels.js";
 import type { HitTestContext, InteractionPosition } from "../internal/interactions/types.js";
@@ -151,12 +151,7 @@ export abstract class InteractiveLayerElement<
       const point = this.hitPoint(layer, context);
       return point && this.hitTest(point, context);
     }
-    if (context.type !== "click" && context.type !== "contextmenu") {
-      return undefined;
-    }
-    return this.askServer?.(context.latlng, context.signal)?.then((hit) =>
-      Array.isArray(hit) && hit.length === 0 ? undefined : hit,
-    );
+    return askOnClick(context.type, () => this.askServer?.(context.latlng, context.signal));
   }
 
   /** Says whether the layer has drawn something at a place, if the element can tell. */

@@ -3,7 +3,7 @@ import type { DrawnOnPage } from "../types.js";
 /** An element, and those around it up to the map's container, from the outside in. */
 type Path = readonly Element[];
 
-function pathOf(element: Element, root: Element): Path {
+function pathOf(element: Element, root: Node): Path {
   const path: Element[] = [];
   for (let at: Element | null = element; at && at !== root; at = at.parentElement) {
     path.unshift(at);
@@ -34,13 +34,13 @@ function compare(a: Path, b: Path): number {
  * @typeParam T - What is sorted.
  * @param items - What to sort.
  * @param placeOf - Gives the element of an item.
- * @param root - The map's container.
- * @returns The items whose element is in the container.
+ * @param root - What the elements have to be in, such as the map's container.
+ * @returns The items whose element is in it.
  */
 export function fromTop<T>(
   items: readonly T[],
   placeOf: (item: T) => DrawnOnPage,
-  root: Element,
+  root: Node,
 ): T[] {
   const found = items.flatMap((item) => {
     const { element: given } = placeOf(item);

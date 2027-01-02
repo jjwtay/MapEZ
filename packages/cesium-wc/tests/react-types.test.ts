@@ -1,7 +1,7 @@
 import type { CesiumWidget, ImageryLayer, Viewer } from "cesium";
 import type { JSX, Ref } from "react";
 import { describe, expectTypeOf, it } from "vitest";
-import type { MapElement, TileLayerElement } from "../src/index.js";
+import type { LayerHitEvent, MapElement, MapPointerEvent, TileLayerElement } from "../src/index.js";
 import type { CesiumElementProps, CesiumElements } from "../src/react.js";
 
 type Tags = JSX.IntrinsicElements;
@@ -33,6 +33,28 @@ describe("the types of the tags in React", () => {
     expectTypeOf<Tags["cesium-map"]>().toHaveProperty("style");
     expectTypeOf<Tags["cesium-map"]>().toHaveProperty("children");
     expectTypeOf<Tags["cesium-map"]>().toHaveProperty("onClick");
+  });
+
+  it("knows the events of the map and of its layers", () => {
+    type Of<P, K extends string> = P extends { [Key in K]?: infer H }
+      ? NonNullable<H> extends (event: infer E) => void
+        ? E
+        : never
+      : never;
+    expectTypeOf<Of<Tags["cesium-map"], "onclick">>().toEqualTypeOf<MapPointerEvent>();
+    expectTypeOf<Of<Tags["cesium-tile-layer"], "onclick">>().toEqualTypeOf<LayerHitEvent>();
+    expectTypeOf<Of<Tags["cesium-tile-layer"], "onpointerout">>().toEqualTypeOf<LayerHitEvent>();
+    expectTypeOf<Of<CesiumElementProps<TileLayerElement<"town">>, "onclick">>().toEqualTypeOf<
+      LayerHitEvent<"town">
+    >();
+    // A handler can say what the hit is.
+    expectTypeOf<{ onclick: (event: LayerHitEvent<"town">) => void }>().toExtend<
+      Tags["cesium-tile-layer"]
+    >();
+    expectTypeOf<{ hitTest: () => number; yieldAfter: number; giveUpAfter: number }>().toExtend<
+      Tags["cesium-tile-layer"]
+    >();
+    expectTypeOf<Tags["cesium-tile-layer"]>().not.toHaveProperty("onClick");
   });
 
   it("knows what is ready", () => {

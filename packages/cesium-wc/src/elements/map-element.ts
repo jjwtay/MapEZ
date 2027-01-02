@@ -6,9 +6,12 @@ import {
   type Parser,
   syncChildren,
 } from "@mapez/element-core";
-import { CesiumWidget, type Scene } from "cesium";
+import { CesiumWidget } from "cesium";
 import { type CameraView, DOWN, look, viewOf } from "../internal/camera-view.js";
-import { SCENE } from "../internal/protocol.js";
+import { listenToGlobe } from "../internal/map-events.js";
+import type { MapElementEventMap } from "../internal/pointer-events.js";
+import { WIDGET } from "../internal/protocol.js";
+import { type Globe, widgetOf } from "../internal/widget-of.js";
 import { CesiumElement } from "./cesium-element.js";
 
 /** `"lat, lng"`. The height is an option of its own, so a third number is an error. */
@@ -56,6 +59,9 @@ function cameraOption<K extends keyof CameraView>(
  * the camera at once. As properties, they give what the camera sees now. For a
  * flight, use `map.cesium.camera.flyTo`.
  *
+ * It has the events of the globe that no layer has, such as `click`. Each is a
+ * {@link MapPointerEvent}, with the `latlng` that it is at.
+ *
  * The globe has no imagery of its own. Removing the element destroys the
  * globe. Adding it back makes a new one with the same view.
  *
@@ -66,7 +72,7 @@ function cameraOption<K extends keyof CameraView>(
  * </cesium-map>
  * ```
  */
-export class MapElement extends CesiumElement<CesiumWidget> {
+export class MapElement extends CesiumElement<CesiumWidget, MapElementEventMap> {
   /** The element's tag name. */
   static readonly elementName: string = "cesium-map";
 
@@ -109,13 +115,7 @@ export class MapElement extends CesiumElement<CesiumWidget> {
    * new globe. The element moves its camera and adds the layers to it. It does
    * not place it on the page, and never destroys it.
    */
-  declare viewer:
-    | CesiumWidget
-    | {
-        /** The globe of a `Viewer`. */
-        readonly cesiumWidget: CesiumWidget;
-      }
-    | undefined;
+  declare viewer: Globe | undefined;
 
   static {
     defineOptions<MapElement, CesiumWidget>(this, {
@@ -128,6 +128,7 @@ export class MapElement extends CesiumElement<CesiumWidget> {
     });
   }
 
+  #listening: AbortController | undefined;
   /** Where our own globe is. */
   #container: HTMLDivElement | undefined;
   /** Whether there can be no globe, such as without WebGL. */
@@ -151,11 +152,11 @@ export class MapElement extends CesiumElement<CesiumWidget> {
   /**
    * Where child layers should add themselves.
    *
-   * @returns The scene, or `undefined` before there is a globe.
+   * @returns The globe, or `undefined` before there is one.
    * @internal
    */
-  [SCENE](): Scene | undefined {
-    return this.cesium?.scene;
+  [WIDGET](): CesiumWidget | undefined {
+    return this.cesium;
   }
 
   /**
@@ -184,6 +185,8 @@ export class MapElement extends CesiumElement<CesiumWidget> {
     if (view) {
       look(widget.camera, { ...DOWN, ...view });
     }
+    this.#listening = new AbortController();
+    listenToGlobe(this, widget, (type) => this.hasListener(type), this.#listening.signal);
     return widget;
   }
 
@@ -212,6 +215,7 @@ export class MapElement extends CesiumElement<CesiumWidget> {
    * @param widget - The globe.
    */
   protected override detach(widget: CesiumWidget): void {
+    this.#listening?.abort();
     if (this.#container && !widget.isDestroyed()) {
       widget.destroy();
     }
@@ -258,6 +262,3 @@ export class MapElement extends CesiumElement<CesiumWidget> {
     this.#container = undefined;
   }
 }
-
-const widgetOf = (viewer: NonNullable<MapElement["viewer"]>): CesiumWidget =>
-  "cesiumWidget" in viewer ? viewer.cesiumWidget : viewer;

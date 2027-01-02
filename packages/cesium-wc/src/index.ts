@@ -5,7 +5,25 @@
  * @module @mapez/cesium-wc
  */
 export { defineCesiumElements } from "./define-cesium-elements.js";
-export { CesiumElement } from "./elements/cesium-element.js";
+export { CesiumElement, type CesiumElementEventMap } from "./elements/cesium-element.js";
 export { ImageryLayerElement } from "./elements/imagery-layer-element.js";
+export { LayerElement } from "./elements/layer-element.js";
 export { MapElement } from "./elements/map-element.js";
 export { TileLayerElement } from "./elements/tile-layer-element.js";
+export type {
+  DrawnInScene,
+  DrawnOnGround,
+  HitTestContext,
+  InteractionPosition,
+  LayerPlace,
+  Picked,
+  PlaceOnGlobe,
+} from "./internal/interactions/types.js";
+export type {
+  LayerHitEvent,
+  LayerHitEventMap,
+  MapElementEventMap,
+  MapPointerEvent,
+} from "./internal/pointer-events.js";
+export type { Globe } from "./internal/widget-of.js";
+export type { DrawnOnPage } from "@mapez/interactions";
