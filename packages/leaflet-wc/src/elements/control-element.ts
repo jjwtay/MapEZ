@@ -1,7 +1,7 @@
 import { defineOptions, parseEnum } from "@mapez/element-core";
 import type { Control, ControlOptions, LeafletMap } from "leaflet";
 import type { OwnControl } from "../internal/own-controls.js";
-import { isLayerParent, LAYER_TARGET } from "../internal/protocol.js";
+import { mapOf, targetOf } from "../internal/protocol.js";
 import { ContentElement } from "./content-element.js";
 
 /**
@@ -143,11 +143,10 @@ export abstract class ControlElement<T extends Control = Control> extends Conten
     }
   }
 
-  /** The map that this element is directly in, and not in one of its panes or groups. */
+  /** The map that this element is directly in, and not in one of its panes, groups or renderers. */
   #parentMap(): LeafletMap | undefined {
-    const parent = this.parentElement;
-    const target = isLayerParent(parent) ? parent[LAYER_TARGET]() : undefined;
-    return target?.pane === undefined && !target?.group ? target?.map : undefined;
+    const target = targetOf(this);
+    return target?.pane === undefined ? mapOf(target) : undefined;
   }
 }
 

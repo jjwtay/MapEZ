@@ -1,6 +1,6 @@
 import { SYNC, syncChildren } from "@mapez/element-core";
 import type { Map as LeafletMap } from "leaflet";
-import { LAYER_TARGET, isLayerParent, type LayerTarget } from "../internal/protocol.js";
+import { LAYER_TARGET, type LayerTarget, mapOf, targetOf } from "../internal/protocol.js";
 
 /** The z-index of a map's first pane element; each later one is one higher. */
 const Z_INDEX_BASE = 400;
@@ -90,8 +90,7 @@ export class PaneElement extends HTMLElement {
    */
   [SYNC](): void {
     const parent = this.parentElement;
-    const target = this.isConnected && isLayerParent(parent) ? parent[LAYER_TARGET]() : undefined;
-    const map = target?.group ? undefined : target?.map;
+    const map = this.isConnected ? mapOf(targetOf(this)) : undefined;
     if (!map || !parent) {
       this.#teardown();
       return;
@@ -101,8 +100,11 @@ export class PaneElement extends HTMLElement {
       this.#create(map);
     }
     const siblings = [...parent.children].filter((child) => child instanceof PaneElement);
-    if (this.#pane) {
-      this.#pane.style.zIndex = String(Z_INDEX_BASE + siblings.indexOf(this));
+    // All of them, since a canvas compares them when it is added.
+    for (const [index, { leaflet }] of siblings.entries()) {
+      if (leaflet) {
+        leaflet.style.zIndex = String(Z_INDEX_BASE + index);
+      }
     }
     syncChildren(this);
   }

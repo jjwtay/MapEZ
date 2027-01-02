@@ -130,6 +130,8 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-rectangle>`            | `RectangleElement`          | `Rectangle`          | `PolygonElement`            | `bounds`                            |
 | `<leaflet-circle-marker>`        | `CircleMarkerElement`       | `CircleMarker`       | `PathElement`               | `latlng`                            |
 | `<leaflet-circle>`               | `CircleElement`             | `Circle`             | `CircleMarkerElement`       | `latlng`                            |
+| `<leaflet-canvas-renderer>`      | `CanvasRendererElement`     | `Canvas`             | `RendererElement`           |                                     |
+| `<leaflet-svg-renderer>`         | `SVGRendererElement`        | `SVG`                | `RendererElement`           |                                     |
 | `<leaflet-layer-group>`          | `LayerGroupElement`         | `LayerGroup`         | `GroupElement`              |                                     |
 | `<leaflet-feature-group>`        | `FeatureGroupElement`       | `FeatureGroup`       | `GroupElement`              |                                     |
 | `<leaflet-geojson>`              | `GeoJSONElement`            | `GeoJSON`            | `LayerElement`              | `data`                              |
@@ -142,7 +144,7 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-popup>`                | `PopupElement`              | `Popup`              | `DivOverlayElement`         | a layer element parent, or `latlng` |
 | `<leaflet-tooltip>`              | `TooltipElement`            | `Tooltip`            | `DivOverlayElement`         | a layer element parent, or `latlng` |
 
-`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement`, `GroupElement`, `DivOverlayElement`, `ControlElement` and `MarkerIconElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path`, `LayerGroup`, `DivOverlay`, `Control` and `Icon`. `ContentElement` is the base of the last three, whose children can be shown elsewhere on the map. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of all three ArcGIS layers, with `ArcGISServiceLayerElement` for the two whose server makes the images, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
+`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement`, `GroupElement`, `DivOverlayElement`, `ControlElement`, `MarkerIconElement` and `RendererElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path`, `LayerGroup`, `DivOverlay`, `Control`, `Icon` and `Renderer`. `ContentElement` is the base of the elements for overlays, controls and icons, whose children can be shown elsewhere on the map. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of all three ArcGIS layers, with `ArcGISServiceLayerElement` for the two whose server makes the images, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
 
 ## Maps and panes
 
@@ -150,7 +152,7 @@ Each element class follows Leaflet's class hierarchy:
 
 `<leaflet-pane>` creates a Leaflet pane (`map.createPane`), and the layers inside it go in that pane. Panes stack by child order: the first gets z-index 400, the next 401, and so on, above Leaflet's tile pane (200) and below its marker, tooltip and popup panes (600 and up). Adding, moving or removing panes restacks them. A pane without a `name` gets a generated one; naming one of Leaflet's panes, such as `overlayPane`, uses it rather than creating one.
 
-Layers can also go directly in the map, where their own `pane` option applies, or in a [group](#groups). Any layer can be [`hidden`](#hidden-layers).
+Layers can also go directly in the map, where their own `pane` option applies, or in a [group](#groups). Shapes can go in a [renderer](#canvas-and-svg). Any layer can be [`hidden`](#hidden-layers).
 
 ## Options: attributes and properties
 
@@ -455,6 +457,44 @@ A popup or tooltip with `open` or `permanent` opens on the first layer of the gr
 For layers directly in the map, `pane` of a group is that of all layers in it. Panes and controls cannot be in a group.
 
 To use a group of a plugin, extend `GroupElement` and create it in `createLayer()`.
+
+## Canvas and SVG
+
+Leaflet draws shapes as SVG. With many of them, a canvas is faster: put them in a `<leaflet-canvas-renderer>`, which draws all of them on one `<canvas>`.
+
+```html preview
+<leaflet-map center="51.505, -0.09" zoom="13" style="height: 400px">
+  <leaflet-tile-layer
+    url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    attribution="&copy; OpenStreetMap contributors"
+  ></leaflet-tile-layer>
+
+  <leaflet-canvas-renderer tolerance="5">
+    <leaflet-polyline latlngs="[[51.513, -0.13], [51.5, -0.1], [51.51, -0.05]]" color="#e8590c">
+      <leaflet-popup>A line on a canvas</leaflet-popup>
+    </leaflet-polyline>
+    <leaflet-circle latlng="51.5, -0.07" radius="400" color="#5f3dc4">
+      <leaflet-popup>A circle on the same canvas</leaflet-popup>
+    </leaflet-circle>
+  </leaflet-canvas-renderer>
+</leaflet-map>
+```
+
+| Option      | Elements | What it is                                                                                                                                         |
+| ----------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `padding`   | both     | How much to draw around what the map shows, as a part of its size: `0.1` by default. With more, shapes are there sooner when a user drags the map. |
+| `tolerance` | canvas   | How far next to a shape a click is still on it, in pixels: `0` by default.                                                                         |
+| `pane`      | both     | The pane, when it is not in a `<leaflet-pane>`.                                                                                                    |
+
+- **What is in it:** shapes and [GeoJSON](#geojson), also in a [group](#groups). Other layers, such as markers, are as if they were next to it. Panes and controls cannot be in it.
+- **On a canvas,** shapes have their events, popups and tooltips as with SVG. They have no element of their own in the page, so they cannot be reached with the keyboard.
+- **What is on top:** in one pane, SVG is above a canvas, so use panes for another order. Markers and SVG shapes that are under a shape on a canvas still get the clicks there.
+- **To turn the shapes on and off,** put a group around the renderer or in it, since the renderer has no `hidden` and no `layer-name`.
+- **`<leaflet-svg-renderer>`** is for SVG with another `padding`, or next to shapes on a canvas.
+
+A change of an option replaces the renderer and the shapes in it. To draw all shapes of a map on a canvas, you can also set the property `renderer` of the map to a Leaflet `Canvas`. A shape with a `renderer` of its own is drawn by that one.
+
+To draw things that are not elements, such as thousands of points, there is a [canvas for your own data](#a-canvas-for-your-own-data).
 
 ## GeoJSON
 
@@ -1341,5 +1381,4 @@ A second page, `wms.html`, browses a Web Map Service. It lists the layers of a s
 
 ## Not yet covered
 
-- The canvas and SVG renderers have no elements. Set them as the property `renderer`.
 - Leaflet's own events, such as `moveend`, are not events of the elements. Listen to them on the `leaflet` property.

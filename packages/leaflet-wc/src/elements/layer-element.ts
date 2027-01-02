@@ -1,7 +1,7 @@
 import { defineOptions, parseBoolean, parseString, syncChildren } from "@mapez/element-core";
 import { FeatureGroup, type Layer, type LayerOptions } from "leaflet";
 import { layersOf } from "../internal/map-layers.js";
-import { LAYER_TARGET, isLayerParent, type LayerTarget, MATCH_MAP } from "../internal/protocol.js";
+import { isSameTarget, type LayerTarget, MATCH_MAP, targetOf } from "../internal/protocol.js";
 import { ElementEvents, type LayerElementEventMap } from "../internal/pointer-events.js";
 import { LeafletElement } from "./leaflet-element.js";
 
@@ -10,7 +10,8 @@ import { LeafletElement } from "./leaflet-element.js";
  * element adds its layer to the map of its parent: a {@link PaneElement},
  * which puts the layer in that pane, or a {@link MapElement}, which uses the
  * layer's own `pane` option. In a {@link GroupElement}, the layer is in that
- * group, and in the same pane.
+ * group, and in the same pane. In a {@link RendererElement}, shapes are drawn by
+ * that renderer.
  *
  * Moving the element to another pane, group or map moves the layer; removing the
  * element removes the layer.
@@ -181,7 +182,7 @@ export abstract class LayerElement<
    * @returns The new layer, or `undefined` when the element is not in a map or cannot create it.
    */
   protected override attach(): T | undefined {
-    const target = this.#parentTarget();
+    const target = targetOf(this);
     if (!target) {
       return undefined;
     }
@@ -220,13 +221,7 @@ export abstract class LayerElement<
    * @returns Whether to keep the layer.
    */
   protected override isCurrent(): boolean {
-    const target = this.#parentTarget();
-    const current = this.#target;
-    return (
-      target?.map === current?.map &&
-      target?.pane === current?.pane &&
-      target?.group === current?.group
-    );
+    return isSameTarget(targetOf(this), this.#target);
   }
 
   /** Brings child elements, such as a popup bound to the layer, up to date. */
@@ -250,6 +245,15 @@ export abstract class LayerElement<
    */
   protected get targetPane(): LayerTarget["pane"] {
     return this.#target?.pane;
+  }
+
+  /**
+   * The renderer that the element is in, if any.
+   *
+   * @internal
+   */
+  protected get targetRenderer(): LayerTarget["renderer"] {
+    return this.#target?.renderer;
   }
 
   /** Shows the layer, unless it is `hidden`, or a base layer while there is another. */
@@ -289,10 +293,5 @@ export abstract class LayerElement<
     if (map?.hasLayer(layer)) {
       map.removeLayer(layer);
     }
-  }
-
-  #parentTarget(): LayerTarget | undefined {
-    const parent = this.parentElement;
-    return isLayerParent(parent) ? parent[LAYER_TARGET]() : undefined;
   }
 }

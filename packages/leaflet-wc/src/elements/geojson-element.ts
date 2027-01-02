@@ -115,6 +115,6 @@ export class GeoJSONElement extends LayerElement<GeoJSON, LayerGroupEventMap> {
    * @returns The layer, which has no features without `data`.
    */
   protected override createLayer(): GeoJSON {
-    return new GeoJSONLayer(this.data, this.layerOptions<GeoJSONOptions>());
+    return new GeoJSONLayer(this.data, this.layerOptions<GeoJSONOptions>(), this.targetRenderer);
   }
 }

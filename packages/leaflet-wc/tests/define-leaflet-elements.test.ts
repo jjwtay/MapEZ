@@ -27,6 +27,8 @@ const TAGS = {
   "leaflet-rectangle": api.RectangleElement,
   "leaflet-circle-marker": api.CircleMarkerElement,
   "leaflet-circle": api.CircleElement,
+  "leaflet-canvas-renderer": api.CanvasRendererElement,
+  "leaflet-svg-renderer": api.SVGRendererElement,
   "leaflet-layer-group": api.LayerGroupElement,
   "leaflet-feature-group": api.FeatureGroupElement,
   "leaflet-geojson": api.GeoJSONElement,

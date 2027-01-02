@@ -5,7 +5,7 @@ import {
   parseNumber,
   parseString,
 } from "@mapez/element-core";
-import type { Layer, PathOptions } from "leaflet";
+import type { Layer, LayerOptions, PathOptions } from "leaflet";
 import { parseDashArray } from "../internal/parsers.js";
 import { LayerElement } from "./layer-element.js";
 
@@ -52,7 +52,11 @@ export abstract class PathElement<T extends PathLayer = PathLayer> extends Layer
   declare fillRule: PathOptions["fillRule"];
   /** Attribute `interactive`. */
   declare interactive: PathOptions["interactive"];
-  /** Property only: the renderer to draw with, such as a Leaflet `Canvas`. */
+  /**
+   * Property only: the renderer to draw with, such as a Leaflet `Canvas`. Without
+   * it, that is the one of the {@link RendererElement} that the element is in, or
+   * else that of the map.
+   */
   declare renderer: PathOptions["renderer"];
 
   static {
@@ -90,5 +94,17 @@ export abstract class PathElement<T extends PathLayer = PathLayer> extends Layer
       interactive: { parse: parseBoolean },
       renderer: {},
     });
+  }
+
+  /**
+   * The options to pass to Leaflet, with the pane and the renderer that the
+   * element is in.
+   *
+   * @typeParam O - The Leaflet options type.
+   * @returns The options.
+   */
+  protected override layerOptions<O extends LayerOptions>(): Partial<O> {
+    const renderer = this.renderer ?? this.targetRenderer;
+    return { ...super.layerOptions<O>(), ...(renderer && { renderer }) };
   }
 }
