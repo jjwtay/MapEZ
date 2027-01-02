@@ -72,6 +72,12 @@ export abstract class LayerElement<T extends object = object, Hit = unknown> ext
   }
 
   #widget: CesiumWidget | undefined;
+
+  /** The globe that the layer is on, while there is one. */
+  protected get widget(): CesiumWidget | undefined {
+    return this.#widget;
+  }
+
   #registration: InteractionRegistration | undefined;
 
   /**

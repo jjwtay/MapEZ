@@ -156,22 +156,32 @@ const rounded = (value: number): number => Number(value.toPrecision(12));
 /**
  * Says why no grid of a server fits to a map, and what to do.
  *
- * @param map - The grid of the map.
+ * @param map - The grid of the map, or those that it can have.
  * @param layer - The name of the layer.
  * @param grids - The grids that {@link fittingGrid} found none of.
  * @returns The error, to throw or to show.
  */
-export function misfit(map: MapGrid, layer: string, grids: readonly TileGrid[]): Error {
-  const same = grids.find((grid) => isSameCrs(grid.crs, map.crs));
-  if (!same) {
-    const others = grids.map(({ id, crs }) => `${crs} (${id})`).join(" and ");
-    return new Error(
-      `The layer "${layer}" has no tiles for a map in ${map.crs ?? "another system"}, only in ${others}`,
-    );
+export function misfit(
+  map: MapGrid | readonly MapGrid[],
+  layer: string,
+  grids: readonly TileGrid[],
+): Error {
+  const isOne = "crs" in map;
+  const maps = isOne ? [map] : map;
+  for (const { crs, at } of maps) {
+    const same = grids.find((grid) => isSameCrs(grid.crs, crs));
+    if (same) {
+      const resolutions = same.levels.map(({ resolution }) => rounded(resolution)).join(", ");
+      const corner = same.levels[0]?.corner.join(", ");
+      const own = `The tiles of "${layer}" do not fit to the zooms of the map, which begin with ${rounded(at(0).resolution)} units per pixel`;
+      return new Error(
+        isOne
+          ? `${own}. Give the map a CRS with the resolutions of "${same.id}" (${resolutions}) and its origin (${corner})`
+          : `${own} in ${crs}. Those of "${same.id}" have ${resolutions}`,
+      );
+    }
   }
-  const resolutions = same.levels.map(({ resolution }) => rounded(resolution)).join(", ");
-  const corner = same.levels[0]?.corner.join(", ");
-  return new Error(
-    `The tiles of "${layer}" do not fit to the zooms of the map, which begin with ${rounded(map.at(0).resolution)} units per pixel. Give the map a CRS with the resolutions of "${same.id}" (${resolutions}) and its origin (${corner})`,
-  );
+  const systems = maps.map(({ crs }) => crs ?? "another system").join(" or ");
+  const others = grids.map(({ id, crs }) => `${crs} (${id})`).join(" and ");
+  return new Error(`The layer "${layer}" has no tiles for a map in ${systems}, only in ${others}`);
 }

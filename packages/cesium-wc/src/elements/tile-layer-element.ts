@@ -8,8 +8,8 @@ import {
   parseStringOrStrings,
 } from "@mapez/element-core";
 import { Credit, ImageryLayer, UrlTemplateImageryProvider } from "cesium";
-import { PartialImageryLayer } from "../internal/partial-imagery-layer.js";
 import { type Bounds, rectangleOf } from "../internal/rectangle.js";
+import { stretchOnlyWorlds } from "../internal/stretch-only-worlds.js";
 import { ImageryLayerElement } from "./imagery-layer-element.js";
 
 const parseBounds: Parser<Bounds> = (text) => {
@@ -121,13 +121,13 @@ export class TileLayerElement<Hit = unknown> extends ImageryLayerElement<Imagery
       ...(bounds && { rectangle: rectangleOf(bounds) }),
       ...(attribution !== undefined && { credit: new Credit(attribution, true) }),
     });
-    const Layer = bounds ? PartialImageryLayer : ImageryLayer;
-    return new Layer(provider, {
+    const layer = new ImageryLayer(provider, {
       alpha: opacity,
       // The ground has about half as many details as imagery of the same level. Without this, the
       // globe would ask for all tiles of the first zoom that it can see.
       ...(minZoom > 0 && { minimumTerrainLevel: minZoom - 1 }),
     });
+    return stretchOnlyWorlds(layer);
   }
 }
 

@@ -20,13 +20,18 @@ interface Description {
   readonly sets?: readonly string[];
 }
 
-const set = (id: string, crs: string, scale = 559082264.0287178): string =>
+const set = (
+  id: string,
+  crs: string,
+  scale = 559082264.0287178,
+  corner = `${-HALF} ${HALF}`,
+): string =>
   `<TileMatrixSet><ows:Identifier>${id}</ows:Identifier><ows:SupportedCRS>urn:ogc:def:crs:EPSG::${crs}</ows:SupportedCRS>${[
     0, 1, 2, 3,
   ]
     .map(
       (zoom) => `<TileMatrix><ows:Identifier>L${zoom}</ows:Identifier>
-      <ScaleDenominator>${scale / 2 ** zoom}</ScaleDenominator><TopLeftCorner>${-HALF} ${HALF}</TopLeftCorner>
+      <ScaleDenominator>${scale / 2 ** zoom}</ScaleDenominator><TopLeftCorner>${corner}</TopLeftCorner>
       <TileWidth>256</TileWidth><TileHeight>256</TileHeight>
       <MatrixWidth>${2 ** zoom}</MatrixWidth><MatrixHeight>${2 ** zoom}</MatrixHeight></TileMatrix>`,
     )
@@ -50,7 +55,7 @@ const describeLayer = ({
     ${infoFormats.map((format) => `<InfoFormat>${format}</InfoFormat>`).join("")}
     <Dimension><ows:Identifier>Year</ows:Identifier><Default>2024</Default><Value>2024</Value><Value>2023</Value></Dimension>
     ${sets.map((id) => `<TileMatrixSetLink><TileMatrixSet>${id}</TileMatrixSet>${limits}</TileMatrixSetLink>`).join("")}${more}</Layer>
-  ${set("web", "3857")}${set("rd", "28992")}${set("half", "3857", 4e8)}</Contents></Capabilities>`;
+  ${set("web", "3857")}${set("rd", "28992")}${set("half", "3857", 4e8)}${set("degrees", "4326", 279541132.0143589, "90 -180")}</Contents></Capabilities>`;
 
 const request = vi.fn<typeof fetch>();
 const FEATURE = { type: "Feature", id: 1, properties: { name: "A1" } };
@@ -202,6 +207,40 @@ describe("chooseTiles", () => {
     await expect(tilesOf({}, {}, DEGREES)).rejects.toThrow("only in EPSG:3857 (web)");
     await expect(tilesOf({ sets: ["web", "rd"] }, { matrixSet: "rd" })).rejects.toThrow("(rd)");
     await expect(tilesOf({ sets: ["half"] })).rejects.toThrow("do not fit to the zooms of the map");
+  });
+});
+
+describe("chooseTiles for a map that can have several grids", () => {
+  const MAPS = [DEGREES, WEB_MERCATOR];
+  const choose = async (sets: readonly string[], limits = ""): Promise<WMTSTiles> => {
+    description = describeLayer({ sets, limits });
+    const capabilities = await loadCapabilities(`https://tiles.example/several/${++count}`);
+    return chooseTiles(capabilities, MAPS, { layer: "roads" });
+  };
+
+  it("has the tiles of the one that they fit to", async () => {
+    const web = await choose(["rd", "web"]);
+    expect([web.map, web.source.grid.id]).toEqual([WEB_MERCATOR, "web"]);
+    const degrees = await choose(["degrees"]);
+    expect([degrees.map, degrees.source.grid.id]).toEqual([DEGREES, "degrees"]);
+    expect(degrees.urlOf({ x: 1, y: 0, z: 0 })).toBeUndefined();
+    expect(degrees.urlOf({ x: 1, y: 1, z: 1 })).toMatch(/TileMatrix=L1&TileRow=1&TileCol=1/i);
+  });
+
+  it("has the one with the most zooms, and else the first", async () => {
+    expect((await choose(["web", "degrees"])).map).toBe(DEGREES);
+    const capabilities = await loadCapabilities(`https://tiles.example/several/${count}`);
+    const layer = { layer: "roads" };
+    expect(chooseTiles(capabilities, [WEB_MERCATOR, DEGREES], layer).map).toBe(WEB_MERCATOR);
+    expect(chooseTiles(capabilities, DEGREES, layer).map).toBe(DEGREES);
+    const short = { ...DEGREES, at: (zoom: number) => DEGREES.at(zoom < 2 ? zoom : 99) };
+    expect(chooseTiles(capabilities, [short, WEB_MERCATOR], layer).map).toBe(WEB_MERCATOR);
+  });
+
+  it("says which ones there could be when none fits", async () => {
+    await expect(choose(["rd"])).rejects.toThrow(
+      'The layer "roads" has no tiles for a map in EPSG:4326 or EPSG:3857, only in EPSG:28992 (rd)',
+    );
   });
 });
 

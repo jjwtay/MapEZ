@@ -6,6 +6,7 @@ const {
   Camera,
   Cartesian3,
   Ellipsoid,
+  EllipsoidTerrainProvider,
   GeographicProjection,
   ImageryLayerCollection,
   Math: CesiumMath,
@@ -16,6 +17,12 @@ const {
 export const widgets: FakeWidget[] = [];
 /** What the next ones throw, as where there is no WebGL. */
 export const failure: { error: Error | undefined } = { error: undefined };
+
+interface FakeGlobe {
+  readonly pick: () => Cesium.Cartesian3 | undefined;
+  terrainProvider: Cesium.TerrainProvider;
+  maximumScreenSpaceError: number;
+}
 
 /** A widget without WebGL, which jsdom does not have. Its camera and its layers are those of CesiumJS. */
 export class FakeWidget {
@@ -44,6 +51,7 @@ export class FakeWidget {
       canvas: this.canvas,
       drawingBufferWidth: 800,
       drawingBufferHeight: 600,
+      pixelRatio: 1,
       mapProjection: new GeographicProjection(),
       ellipsoid: Ellipsoid.WGS84,
       mode: SceneMode.SCENE3D,
@@ -52,13 +60,17 @@ export class FakeWidget {
     };
     this.scene = {
       imageryLayers,
+      drawingBufferWidth: 800,
+      drawingBufferHeight: 600,
       mode: SceneMode.SCENE3D as Cesium.SceneMode,
       canvas: this.canvas,
       globe: {
         imageryLayers,
         /** As where the ground is not loaded yet. */
         pick: vi.fn<() => Cesium.Cartesian3 | undefined>(),
-      } as { pick: () => Cesium.Cartesian3 | undefined } | undefined,
+        terrainProvider: new EllipsoidTerrainProvider(),
+        maximumScreenSpaceError: 2,
+      } as FakeGlobe | undefined,
       /** What is drawn in the scene at a pixel, such as an entity. */
       pick: vi.fn<(at: Cesium.Cartesian2) => unknown>(),
       cartesianToCanvasCoordinates:
@@ -84,10 +96,10 @@ export class FakeWidget {
     return this.scene.camera;
   }
 
-  /** Looks straight down from so high that the pixels are almost flat on the ground. */
-  lookAt(lat: number, lng: number): void {
+  /** Looks straight down, by default from so high that the pixels are almost flat on the ground. */
+  lookAt(lat: number, lng: number, height = 100_000): void {
     this.camera.setView({
-      destination: Cartesian3.fromDegrees(lng, lat, 100_000),
+      destination: Cartesian3.fromDegrees(lng, lat, height),
       orientation: { heading: 0, pitch: -CesiumMath.PI_OVER_TWO, roll: 0 },
     });
   }

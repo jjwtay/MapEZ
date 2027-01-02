@@ -16,6 +16,8 @@ import type { CesiumElement } from "./elements/cesium-element.js";
 import type { LayerElement } from "./elements/layer-element.js";
 import type { MapElement } from "./elements/map-element.js";
 import type { TileLayerElement } from "./elements/tile-layer-element.js";
+import type { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
+import type { WMTSTileLayerElement } from "./elements/wmts-tile-layer-element.js";
 import type { LayerHitEventMap, MapElementEventMap } from "./internal/pointer-events.js";
 
 /**
@@ -74,6 +76,10 @@ export interface CesiumElements {
   "cesium-map": CesiumElementProps<MapElement>;
   /** The props of {@link TileLayerElement}. */
   "cesium-tile-layer": CesiumElementProps<TileLayerElement>;
+  /** The props of {@link WMSTileLayerElement}. */
+  "cesium-wms-tile-layer": CesiumElementProps<WMSTileLayerElement>;
+  /** The props of `WMTSTileLayerElement` of `@mapez/cesium-wc/wmts`. */
+  "cesium-wmts-tile-layer": CesiumElementProps<WMTSTileLayerElement>;
 }
 
 declare module "react" {

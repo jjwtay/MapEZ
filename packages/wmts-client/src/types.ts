@@ -1,4 +1,11 @@
-import type { Box, FittingTiles, MapTile, ReadInfo, RequestParameters } from "@mapez/client-core";
+import type {
+  Box,
+  FittingTiles,
+  MapGrid,
+  MapTile,
+  ReadInfo,
+  RequestParameters,
+} from "@mapez/client-core";
 import type { parseCapabilities } from "@wmts-ts/parser";
 import type { TileSource } from "@wmts-ts/request";
 
@@ -45,6 +52,8 @@ export interface WMTSOptions {
 export interface WMTSTiles extends FittingTiles {
   /** The name of the layer. */
   readonly layer: string;
+  /** The grid of the map that they fit to, for a map that can have several. */
+  readonly map: MapGrid;
   /** How to ask for the tiles, for `@wmts-ts/request`. */
   readonly source: TileSource;
   /** The formats in which the server says what is at a place. */

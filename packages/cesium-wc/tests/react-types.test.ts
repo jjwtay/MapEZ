@@ -9,7 +9,7 @@ type Tags = JSX.IntrinsicElements;
 describe("the types of the tags in React", () => {
   it("has every element", () => {
     expectTypeOf<Extract<keyof Tags, `cesium-${string}`>>().toEqualTypeOf<
-      "cesium-map" | "cesium-tile-layer"
+      "cesium-map" | "cesium-tile-layer" | "cesium-wms-tile-layer" | "cesium-wmts-tile-layer"
     >();
     expectTypeOf<Tags["cesium-map"]>().toEqualTypeOf<CesiumElements["cesium-map"]>();
   });
