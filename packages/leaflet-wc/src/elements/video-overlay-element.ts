@@ -2,6 +2,22 @@ import { defineOptions, parseBoolean, parseString } from "@mapez/element-core";
 import { VideoOverlay, type VideoOverlayOptions } from "leaflet";
 import { ImageOverlayElement } from "./image-overlay-element.js";
 
+/** The videos that were given to an overlay. Leaflet has them only once the overlay is on a map. */
+const givenVideos = new WeakMap<VideoOverlay, HTMLVideoElement>();
+
+/** Changes an option of an overlay, and its video if there is one yet. */
+function changeVideo(
+  overlay: VideoOverlay,
+  options: Partial<VideoOverlayOptions>,
+  change: (video: HTMLVideoElement) => void,
+): void {
+  Object.assign(overlay.options, options);
+  const video: HTMLVideoElement | undefined = overlay.getElement() ?? givenVideos.get(overlay);
+  if (video) {
+    change(video);
+  }
+}
+
 /**
  * `<leaflet-video-overlay>`: a Leaflet `VideoOverlay`, a video stretched over
  * geographic bounds. Needs `bounds`, and either a `url` or a child `<video>`
@@ -47,37 +63,49 @@ export class VideoOverlayElement extends ImageOverlayElement {
       autoplay: {
         parse: parseBoolean,
         update: (overlay, autoplay) => {
-          overlay.getElement().autoplay = autoplay;
+          changeVideo(overlay, { autoplay }, (video) => {
+            video.autoplay = autoplay;
+          });
         },
       },
       controls: {
         parse: parseBoolean,
         update: (overlay, controls) => {
-          overlay.getElement().controls = controls;
+          changeVideo(overlay, { controls }, (video) => {
+            video.controls = controls;
+          });
         },
       },
       loop: {
         parse: parseBoolean,
         update: (overlay, loop) => {
-          overlay.getElement().loop = loop;
+          changeVideo(overlay, { loop }, (video) => {
+            video.loop = loop;
+          });
         },
       },
       keepAspectRatio: {
         parse: parseBoolean,
         update: (overlay, keep) => {
-          overlay.getElement().style.objectFit = keep ? "" : "fill";
+          changeVideo(overlay, { keepAspectRatio: keep }, (video) => {
+            video.style.objectFit = keep ? "" : "fill";
+          });
         },
       },
       muted: {
         parse: parseBoolean,
         update: (overlay, muted) => {
-          overlay.getElement().muted = muted;
+          changeVideo(overlay, { muted }, (video) => {
+            video.muted = muted;
+          });
         },
       },
       playsInline: {
         parse: parseBoolean,
         update: (overlay, playsInline) => {
-          overlay.getElement().playsInline = playsInline;
+          changeVideo(overlay, { playsInline }, (video) => {
+            video.playsInline = playsInline;
+          });
         },
       },
     });
@@ -124,7 +152,11 @@ export class VideoOverlayElement extends ImageOverlayElement {
     if (video) {
       this.#applyOptionsTo(video);
     }
-    return new VideoOverlay(source, bounds, this.layerOptions<VideoOverlayOptions>());
+    const overlay = new VideoOverlay(source, bounds, this.layerOptions<VideoOverlayOptions>());
+    if (video) {
+      givenVideos.set(overlay, video);
+    }
+    return overlay;
   }
 
   /**

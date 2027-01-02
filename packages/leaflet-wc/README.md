@@ -135,6 +135,7 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-zoom-control>`         | `ZoomControlElement`        | `ZoomControl`        | `ControlElement`            |                                     |
 | `<leaflet-attribution-control>`  | `AttributionControlElement` | `AttributionControl` | `ControlElement`            |                                     |
 | `<leaflet-fullscreen-control>`   | `FullscreenControlElement`  | `FullscreenControl`  | `ControlElement`            |                                     |
+| `<leaflet-layers-control>`       | `LayersControlElement`      | `LayersControl`      | `ControlElement`            |                                     |
 | `<leaflet-popup>`                | `PopupElement`              | `Popup`              | `DivOverlayElement`         | a layer element parent, or `latlng` |
 | `<leaflet-tooltip>`              | `TooltipElement`            | `Tooltip`            | `DivOverlayElement`         | a layer element parent, or `latlng` |
 
@@ -146,7 +147,7 @@ Each element class follows Leaflet's class hierarchy:
 
 `<leaflet-pane>` creates a Leaflet pane (`map.createPane`), and the layers inside it go in that pane. Panes stack by child order: the first gets z-index 400, the next 401, and so on, above Leaflet's tile pane (200) and below its marker, tooltip and popup panes (600 and up). Adding, moving or removing panes restacks them. A pane without a `name` gets a generated one; naming one of Leaflet's panes, such as `overlayPane`, uses it rather than creating one.
 
-Layers can also go directly in the map, where their own `pane` option applies, or in a [group](#groups).
+Layers can also go directly in the map, where their own `pane` option applies, or in a [group](#groups). Any layer can be [`hidden`](#hidden-layers).
 
 ## Options: attributes and properties
 
@@ -171,7 +172,7 @@ Attribute values are text:
 
 Invalid values are ignored with a console warning. Options whose values are objects, such as a marker's `icon` or a path's `renderer`, are properties only.
 
-Seven Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` and `leafletDraggable` (marker), `leafletClassName` (tile and image layers), `leafletPrefix` (attribution control), `leafletStyle` (GeoJSON), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name`, `leaflet-prefix`, `leaflet-style` and `leaflet-aria-key-shortcuts`. `onEachFeature` of GeoJSON is `leafletOnEachFeature`, because React takes a name that starts with `on` for that of an event.
+Seven Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` (marker and layers control), `leafletDraggable` (marker), `leafletClassName` (tile and image layers), `leafletPrefix` (attribution control), `leafletStyle` (GeoJSON), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name`, `leaflet-prefix`, `leaflet-style` and `leaflet-aria-key-shortcuts`. `onEachFeature` of GeoJSON is `leafletOnEachFeature`, because React takes a name that starts with `on` for that of an event.
 
 ## Reactivity
 
@@ -180,6 +181,7 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | Element              | Updated in place                                                                                                                                                                                                                                    |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | map                  | `center`, `zoom` (no animation), `min-zoom`, `max-zoom`, `max-bounds`, interaction handlers (`dragging`, `scroll-wheel-zoom`, …), `zoom-control`, `attribution-control`, and options Leaflet reads on use (`zoom-snap`, `zoom-delta`, `inertia`, …) |
+| all layers           | `hidden`, `layer-name`, `base-layer`                                                                                                                                                                                                                |
 | grid and tile layers | `url`, `opacity`, `z-index`, `hitTest`                                                                                                                                                                                                              |
 | WMS tile layer       | WMS parameters (`layers`, `styles`, `format`, `transparent`, `version`, …), `params`, and `info-format`, `query-layers`, `feature-count`, `readInfo`                                                                                                |
 | WMTS tile layer      | `layer-style`, `format`, `dimensions`, and `info-format`, `wms-url`, `query-layers`, `feature-count`, `readInfo`                                                                                                                                    |
@@ -194,6 +196,7 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | GeoJSON              | `data`, `leaflet-style`, `pointToLayer`, `leafletOnEachFeature`, `filter`, `coordsToLatLng`, `markers-inherit-options`                                                                                                                              |
 | controls             | `position`                                                                                                                                                                                                                                          |
 | attribution control  | `position`, `leaflet-prefix`                                                                                                                                                                                                                        |
+| layers control       | `position`, `collapse-delay`, `auto-z-index`, `sort-layers`, `sortFunction`, and the layers in it                                                                                                                                                   |
 | popup                | `latlng`, `open`, `contentOf`, `offset`, `max-width`, `min-width`, `max-height`, `auto-pan`, `auto-pan-padding`, `auto-close`                                                                                                                       |
 | tooltip              | `latlng`, `open`, `contentOf`, `offset`, `direction`, `opacity`                                                                                                                                                                                     |
 | paths                | style options (`color`, `weight`, `fill-color`, `dash-array`, …), plus `latlngs`, `bounds`, `latlng`, `radius`                                                                                                                                      |
@@ -206,7 +209,7 @@ A new `crs` keeps the view of the map. If the center is not on the map of the ne
 
 ## Leaflet objects and events
 
-Each element's `leaflet` property is its Leaflet object (`L.Map`, `L.TileLayer`, …) while it is in a map, or `undefined`. A pane's is its pane element.
+Each element's `leaflet` property is its Leaflet object (`L.Map`, `L.TileLayer`, …) while it is in a map, or `undefined`. A pane's is its pane element, and that of a [`hidden`](#hidden-layers) layer is not on the map.
 
 Whenever an element creates a Leaflet object, including when it replaces one, it dispatches a `leaflet-ready` event whose `detail` is the new object. An element already in the document has fired it, so set up the current object too:
 
@@ -292,6 +295,7 @@ The elements work as tags in React 19, which passes props to custom elements as 
 - **Events:** use `on` and the event's exact name, in lowercase: `onclick`, `onpointerover`, `onleaflet-ready`. React's own `onClick` does nothing on layer elements, because their events don't bubble.
 - **Popups, tooltips and `<leaflet-control>`:** the element moves its children to where they are shown. React can still change, add and remove them, and its handlers on them work, such as `onClick`. Leaflet keeps some events from the page, though: use `onPointerDownCapture`, `onDoubleClickCapture`, `onContextMenuCapture` and `onWheelCapture`, because these do not run without `Capture`.
 - **Functions of `<leaflet-geojson>`:** keep `pointToLayer`, `filter`, `coordsToLatLng` and `leafletOnEachFeature` the same between renders, such as with `useCallback` or outside of the component. With a new one, all features are made again.
+- **Layers that users turn off:** [the layers control](#layers-control) sets `hidden` without React knowing, like Leaflet closes a popup. A layer stays off when your component renders again with the same `hidden`.
 - **Reopening a popup:** Leaflet can close a popup without React knowing. Give it a new `key` to open a new one, as the example at the top does.
 
 For TypeScript, import the types of the tags once, anywhere in your project. They need `@types/react` 19:
@@ -458,6 +462,31 @@ tooltip.contentOf = ({ feature }) => {
 
 The element has no other layers in it. To keep some together with the data, put them all in a group.
 
+## Hidden layers
+
+Set `hidden`, the attribute that all HTML elements have, to take a layer or a group off the map. The element keeps its Leaflet object and its options, which can still change:
+
+```html
+<leaflet-marker id="office" latlng="51.5, -0.09" hidden></leaflet-marker>
+```
+
+```js
+office.hidden = false; // shows it
+```
+
+A hidden layer gets no clicks, and a hidden tile layer loads no tiles. A popup or permanent tooltip that is `open` in it opens when the layer is shown.
+
+**Base layers:** of all layers with `base-layer`, the map shows only one at a time. That is the first one without `hidden`, and the others get `hidden`. To switch to another, remove its `hidden`:
+
+```html
+<leaflet-tile-layer id="streets" base-layer url="…"></leaflet-tile-layer>
+<leaflet-tile-layer id="satellite" base-layer url="…"></leaflet-tile-layer>
+```
+
+```js
+satellite.hidden = false; // hides the streets
+```
+
 ## Controls
 
 Put the elements for controls directly in the map, beside its panes. `position` is the corner that a control is in: `topleft`, `topright`, `bottomleft` or `bottomright`.
@@ -491,13 +520,14 @@ document.querySelector("#home").addEventListener("click", () => {
 });
 ```
 
-| Element                         | Corner by default | Options besides `position`                                                                     |
-| ------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
-| `<leaflet-control>`             | `topright`        | none: its children are the control                                                             |
-| `<leaflet-scale-control>`       | `bottomleft`      | `max-width`, `metric`, `imperial`, `update-when-idle`                                          |
-| `<leaflet-zoom-control>`        | `topleft`         | `zoom-in-text`, `zoom-in-title`, `zoom-out-text`, `zoom-out-title`                             |
-| `<leaflet-attribution-control>` | `bottomright`     | `leaflet-prefix`: HTML before the attributions, or `false` for none                            |
-| `<leaflet-fullscreen-control>`  | `topleft`         | `enter-text`, `enter-title`, `exit-text`, `exit-title`, `pseudo`, and the property `container` |
+| Element                         | Corner by default | Options besides `position`                                                                                                         |
+| ------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `<leaflet-control>`             | `topright`        | none: its children are the control                                                                                                 |
+| `<leaflet-scale-control>`       | `bottomleft`      | `max-width`, `metric`, `imperial`, `update-when-idle`                                                                              |
+| `<leaflet-zoom-control>`        | `topleft`         | `zoom-in-text`, `zoom-in-title`, `zoom-out-text`, `zoom-out-title`                                                                 |
+| `<leaflet-attribution-control>` | `bottomright`     | `leaflet-prefix`: HTML before the attributions, or `false` for none                                                                |
+| `<leaflet-fullscreen-control>`  | `topleft`         | `enter-text`, `enter-title`, `exit-text`, `exit-title`, `pseudo`, and the property `container`                                     |
+| `<leaflet-layers-control>`      | `topright`        | `collapsed`, `collapse-delay`, `leaflet-title`, `auto-z-index`, `hide-single-base`, `sort-layers`, and the property `sortFunction` |
 
 Controls in the same corner have the order of their elements. It goes from top to bottom in the top corners. In the bottom corners it goes from bottom to top, as in Leaflet, so the first control is the lowest.
 
@@ -506,6 +536,46 @@ Controls in the same corner have the order of their elements. It goes from top t
 **HTML of your own:** the children of `<leaflet-control>` are shown on the map, and can be changed in the same ways as [those of a popup](#popups-and-tooltips). They have no style of their own, so give them a background if they need one. Clicks, double clicks, drags and the wheel in the control do not reach the map. Listen to events on the children: they are not inside the element while they are on the map, so it does not get their events.
 
 **Fullscreen:** the Leaflet map fires `enterfullscreen` and `exitfullscreen`. With `pseudo`, the map fills the window instead of the screen. Set `container` to show more than the map, such as an element that has a sidebar too.
+
+### Layers control
+
+With `<leaflet-layers-control>`, users turn layers on and off. It lists the layers and groups that have a `layer-name`, in any pane. Those with `base-layer` are at the top, and users choose one of them:
+
+```html preview
+<leaflet-map center="51.505, -0.09" zoom="13" style="height: 400px">
+  <leaflet-layers-control collapsed="false"></leaflet-layers-control>
+
+  <leaflet-pane name="base">
+    <leaflet-tile-layer
+      layer-name="Streets"
+      base-layer
+      url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      attribution="&copy; OpenStreetMap contributors"
+    ></leaflet-tile-layer>
+    <leaflet-tile-layer
+      layer-name="Terrain"
+      base-layer
+      url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
+      attribution="&copy; OpenStreetMap contributors, &copy; OpenTopoMap (CC-BY-SA)"
+    ></leaflet-tile-layer>
+  </leaflet-pane>
+
+  <leaflet-pane name="places">
+    <leaflet-marker layer-name="St Paul's" latlng="51.5138, -0.0984"></leaflet-marker>
+    <leaflet-feature-group layer-name="Parks" hidden>
+      <leaflet-circle latlng="51.494, -0.0545" radius="300" color="#2f9e44"></leaflet-circle>
+      <leaflet-circle latlng="51.5073, -0.1657" radius="700" color="#2f9e44"></leaflet-circle>
+    </leaflet-feature-group>
+  </leaflet-pane>
+</leaflet-map>
+```
+
+- **State:** turning a layer off sets [`hidden`](#hidden-layers) of its element, and turning it on removes it. So a layer stays off when one of its options changes, and setting `hidden` changes the control. To know what users turn on and off, watch the attribute, or listen to `overlayadd`, `overlayremove` and `baselayerchange` of the Leaflet map.
+- **Names:** these are text, and not HTML as in Leaflet. The list has the order of the page, unless you set `sort-layers`. It sorts by name, or as `sortFunction(layerA, layerB, nameA, nameB)` says. The events of the Leaflet map have the name as HTML.
+- **Groups:** a group is one line in the list. Layers in it can have a `layer-name` too, and come and go with the group.
+- **Order on the map:** tile layers and images in the list, and in its groups, get a z-index in the order of the page, so that they keep it when they are turned on again. A layer with a `z-index` keeps its own, and with `auto-z-index="false"` all do. Markers and shapes go on top of the others in their pane when they are turned on, as in Leaflet. Put them in panes of their own to keep their order.
+
+### Controls of your own
 
 For a control that is a class of its own, extend `ControlElement`:
 
@@ -1188,4 +1258,5 @@ A second page, `wms.html`, browses a Web Map Service. It lists the layers of a s
 
 ## Not yet covered
 
-The layers control has no element yet; use the `leaflet` property to reach Leaflet's API for it.
+- Icons for markers and the canvas and SVG renderers have no elements. Set them as the properties `icon` and `renderer`.
+- Leaflet's own events, such as `moveend`, are not events of the elements. Listen to them on the `leaflet` property.

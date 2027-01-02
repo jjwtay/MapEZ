@@ -7,6 +7,7 @@ import {
   FeatureGroupElement,
   GeoJSONElement,
   ImageOverlayElement,
+  LayersControlElement,
   type LeafletElement,
   MapElement,
   MarkerElement,
@@ -79,6 +80,7 @@ const circleTooltip = byId("circle-tooltip", TooltipElement);
 const geojson = byId("geojson", GeoJSONElement);
 const geojsonPopup = byId("geojson-popup", PopupElement);
 const group = byId("group", FeatureGroupElement);
+const layers = byId("layers", LayersControlElement);
 const legend = byId("legend", CustomControlElement);
 const scale = byId("scale", ScaleControlElement);
 
@@ -376,3 +378,21 @@ checkbox("own-zoom", (checked) => {
   }
   addLogEntry(`${checked ? "added" : "removed"} ${describe(zoomControl)}`);
 });
+
+// Layers control ---------------------------------------------------------
+
+checkbox("layers-collapsed", (checked) => set(layers, "collapsed", checked));
+checkbox("layers-sorted", (checked) => set(layers, "sortLayers", checked));
+
+const markerShown = byId("marker-shown", HTMLInputElement);
+markerShown.addEventListener("change", () => {
+  marker.hidden = !markerShown.checked;
+});
+new MutationObserver((changes) => {
+  for (const { target } of changes) {
+    if (target instanceof HTMLElement) {
+      addLogEntry(`${describe(target)} ${target.hidden ? "is hidden" : "is shown"}`);
+    }
+  }
+  markerShown.checked = !marker.hidden;
+}).observe(map, { attributeFilter: ["hidden"], subtree: true });

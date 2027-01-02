@@ -113,7 +113,7 @@ export abstract class DivOverlayElement<
   #source: OverlaySource | undefined;
   /** The children, in the element that shows them. */
   #children: HTMLElement | undefined;
-  /** Whether it has to open once the group that it is in has a layer. */
+  /** Whether it has to open once its layer is on the map, or the group that it is in has one. */
   #isWaiting = false;
   readonly #stopWaiting = (): void => {
     const overlay = this.leaflet;
@@ -225,6 +225,9 @@ export abstract class DivOverlayElement<
     if (!(source instanceof LeafletMap)) {
       this.bindTo(source, overlay);
     }
+    if (!(source instanceof LeafletMap)) {
+      source.on("add", this.#stopWaiting);
+    }
     if (source instanceof FeatureGroup) {
       source.on("layeradd", this.#stopWaiting);
     }
@@ -248,6 +251,9 @@ export abstract class DivOverlayElement<
     const source = this.#source;
     if (source && !(source instanceof LeafletMap)) {
       this.unbindFrom(source);
+    }
+    if (source && !(source instanceof LeafletMap)) {
+      source.off("add", this.#stopWaiting);
     }
     if (source instanceof FeatureGroup) {
       source.off("layeradd", this.#stopWaiting);
@@ -298,7 +304,7 @@ export abstract class DivOverlayElement<
         this.openOnLayer(source, this.latLng);
       }
     }
-    this.#isWaiting = source instanceof FeatureGroup && !overlay.isOpen();
+    this.#isWaiting = !overlay.isOpen();
   }
 
   /** Shows the content: that of `contentOf`, or else the children. */
@@ -324,11 +330,11 @@ export abstract class DivOverlayElement<
   #parentSource(): OverlaySource | undefined {
     const parent = this.parentElement;
     const layer = parent instanceof LayerElement ? parent.leaflet : undefined;
+    if (layer && (layer instanceof FeatureGroup || !(layer instanceof LayerGroup))) {
+      return layer;
+    }
     // A plain group does not get the events of its layers, so nothing would open there.
-    return layer && (layer instanceof FeatureGroup || !(layer instanceof LayerGroup))
-      ? layer
-      : isLayerParent(parent)
-        ? parent[LAYER_TARGET]()?.map
-        : undefined;
+    const { group, map } = (isLayerParent(parent) && parent[LAYER_TARGET]()) || {};
+    return group && !map?.hasLayer(group) ? undefined : map;
   }
 }

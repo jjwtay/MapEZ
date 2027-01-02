@@ -19,5 +19,11 @@ export interface LayerParent {
   [LAYER_TARGET](): LayerTarget | undefined;
 }
 
+/**
+ * Method of a layer element that sets its `hidden` to what the map shows, after somebody else, such
+ * as a layers control, has added the layer to the map or removed it.
+ */
+export const MATCH_MAP: unique symbol = Symbol("mapez.leaflet-wc.matchMap");
+
 export const isLayerParent = (node: unknown): node is LayerParent =>
   typeof node === "object" && node !== null && LAYER_TARGET in node;

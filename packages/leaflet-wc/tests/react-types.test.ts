@@ -8,6 +8,7 @@ import type {
   LayerHitEvent,
   CanvasLayerView,
   LayerPointerEvent,
+  LayersControlElement,
   LayerFeature,
   LoginNeeded,
   MarkerElement,
@@ -48,6 +49,7 @@ describe("the types of the tags in React", () => {
       | "leaflet-zoom-control"
       | "leaflet-attribution-control"
       | "leaflet-fullscreen-control"
+      | "leaflet-layers-control"
       | "leaflet-popup"
       | "leaflet-tooltip"
     >();
@@ -90,6 +92,18 @@ describe("the types of the tags in React", () => {
     expectTypeOf<Tags["leaflet-geojson"]["data"]>().toEqualTypeOf<GeoJSONElement["data"]>();
     expectTypeOf<Tags["leaflet-geojson"]>().toHaveProperty("leafletOnEachFeature");
     expectTypeOf<Tags["leaflet-popup"]["contentOf"]>().toEqualTypeOf<PopupElement["contentOf"]>();
+  });
+
+  it("takes what the layers control knows of a layer", () => {
+    expectTypeOf<Tags["leaflet-geojson"]["layerName"]>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<Tags["leaflet-tile-layer"]["baseLayer"]>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<Tags["leaflet-marker"]["hidden"]>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<Tags["leaflet-layers-control"]["sortFunction"]>().toEqualTypeOf<
+      LayersControlElement["sortFunction"]
+    >();
+    expectTypeOf<Tags["leaflet-layers-control"]["leafletTitle"]>().toEqualTypeOf<
+      string | undefined
+    >();
   });
 
   it("leaves out what is not an option", () => {
