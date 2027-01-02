@@ -22,11 +22,14 @@ import type { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import type { CircleElement } from "./elements/circle-element.js";
 import type { CircleMarkerElement } from "./elements/circle-marker-element.js";
 import type { CustomControlElement } from "./elements/custom-control-element.js";
+import type { FeatureGroupElement } from "./elements/feature-group-element.js";
 import type { FullscreenControlElement } from "./elements/fullscreen-control-element.js";
+import type { GeoJSONElement } from "./elements/geojson-element.js";
 import type { ImageOverlayElement } from "./elements/image-overlay-element.js";
 import type { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 import type { LayerElement } from "./elements/layer-element.js";
 import type { LeafletElement } from "./elements/leaflet-element.js";
+import type { LayerGroupElement } from "./elements/layer-group-element.js";
 import type { MapElement } from "./elements/map-element.js";
 import type { MarkerElement } from "./elements/marker-element.js";
 import type { PaneElement } from "./elements/pane-element.js";
@@ -44,7 +47,11 @@ import type { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.
 import type { WMTSTileLayerElement } from "./elements/wmts-tile-layer-element.js";
 import type { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
 import type { ZoomControlElement } from "./elements/zoom-control-element.js";
-import type { LayerElementEventMap, LayerHitEventMap } from "./internal/pointer-events.js";
+import type {
+  LayerElementEventMap,
+  LayerGroupEventMap,
+  LayerHitEventMap,
+} from "./internal/pointer-events.js";
 
 /**
  * The options of an element, by property name.
@@ -83,6 +90,8 @@ type PointerHandlers<Events extends LayerElementEventMap> = {
 export type LeafletElementHandlers<E extends HTMLElement> = (E extends
   | MapElement
   | PaneElement
+  | LayerGroupElement
+  | FeatureGroupElement
   | ArcGISMapLayerElement
   | ArcGISImageLayerElement
   | ArcGISFeatureLayerElement
@@ -100,11 +109,13 @@ export type LeafletElementHandlers<E extends HTMLElement> = (E extends
   (E extends LayerElement
     ? (E extends InteractiveLayerElement<Layer, infer Hit>
         ? PointerHandlers<LayerHitEventMap<Hit>>
-        : {
-            [K in keyof LayerElementEventMap as `on${K}`]?:
-              | ((event: LayerElementEventMap[K]) => void)
-              | undefined;
-          }) & {
+        : E extends FeatureGroupElement | GeoJSONElement
+          ? PointerHandlers<LayerGroupEventMap>
+          : {
+              [K in keyof LayerElementEventMap as `on${K}`]?:
+                | ((event: LayerElementEventMap[K]) => void)
+                | undefined;
+            }) & {
         [K in "onkeydown" | "onkeyup"]?: ((event: KeyboardEvent) => void) | undefined;
       }
     : unknown);
@@ -173,6 +184,12 @@ export interface LeafletElements {
   "leaflet-circle-marker": LeafletElementProps<CircleMarkerElement>;
   /** The props of {@link CircleElement}. */
   "leaflet-circle": LeafletElementProps<CircleElement>;
+  /** The props of {@link LayerGroupElement}. */
+  "leaflet-layer-group": LeafletElementProps<LayerGroupElement>;
+  /** The props of {@link FeatureGroupElement}. */
+  "leaflet-feature-group": LeafletElementProps<FeatureGroupElement>;
+  /** The props of {@link GeoJSONElement}. */
+  "leaflet-geojson": LeafletElementProps<GeoJSONElement>;
   /** The props of {@link CustomControlElement}. */
   "leaflet-control": LeafletElementProps<CustomControlElement>;
   /** The props of {@link ScaleControlElement}. */

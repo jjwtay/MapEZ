@@ -3,12 +3,15 @@ import type { JSX, Ref } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 import type {
   CanvasLayerElement,
+  GeoJSONElement,
+  LayerGroupEvent,
   LayerHitEvent,
   CanvasLayerView,
   LayerPointerEvent,
   LayerFeature,
   LoginNeeded,
   MarkerElement,
+  PopupElement,
 } from "../src/index.js";
 import type { LeafletElementProps, LeafletElements } from "../src/react.js";
 
@@ -37,6 +40,9 @@ describe("the types of the tags in React", () => {
       | "leaflet-rectangle"
       | "leaflet-circle-marker"
       | "leaflet-circle"
+      | "leaflet-layer-group"
+      | "leaflet-feature-group"
+      | "leaflet-geojson"
       | "leaflet-control"
       | "leaflet-scale-control"
       | "leaflet-zoom-control"
@@ -73,6 +79,17 @@ describe("the types of the tags in React", () => {
     expectTypeOf<Tags["leaflet-control"]>().toHaveProperty("children");
     expectTypeOf<Tags["leaflet-control"]>().toHaveProperty("onClick");
     expectTypeOf<Tags["leaflet-control"]>().toHaveProperty("onleaflet-ready");
+  });
+
+  it("takes the options of groups and GeoJSON, and their events", () => {
+    type Handler = ((event: LayerGroupEvent) => void) | undefined;
+    expectTypeOf<Tags["leaflet-feature-group"]["onclick"]>().toEqualTypeOf<Handler>();
+    expectTypeOf<Tags["leaflet-geojson"]["onclick"]>().toEqualTypeOf<Handler>();
+    expectTypeOf<Tags["leaflet-layer-group"]>().toHaveProperty("children");
+    expectTypeOf<Tags["leaflet-layer-group"]>().toHaveProperty("onleaflet-login-needed");
+    expectTypeOf<Tags["leaflet-geojson"]["data"]>().toEqualTypeOf<GeoJSONElement["data"]>();
+    expectTypeOf<Tags["leaflet-geojson"]>().toHaveProperty("leafletOnEachFeature");
+    expectTypeOf<Tags["leaflet-popup"]["contentOf"]>().toEqualTypeOf<PopupElement["contentOf"]>();
   });
 
   it("leaves out what is not an option", () => {

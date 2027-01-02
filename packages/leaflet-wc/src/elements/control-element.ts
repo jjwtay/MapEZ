@@ -134,11 +134,11 @@ export abstract class ControlElement<T extends Control = Control> extends Conten
     }
   }
 
-  /** The map that this element is directly in, and not in one of its panes. */
+  /** The map that this element is directly in, and not in one of its panes or groups. */
   #parentMap(): LeafletMap | undefined {
     const parent = this.parentElement;
     const target = isLayerParent(parent) ? parent[LAYER_TARGET]() : undefined;
-    return target?.pane === undefined ? target?.map : undefined;
+    return target?.pane === undefined && !target?.group ? target?.map : undefined;
   }
 }
 

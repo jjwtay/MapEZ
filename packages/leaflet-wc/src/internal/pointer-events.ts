@@ -1,5 +1,6 @@
 import { dispatchOn } from "@mapez/interactions";
-import { DomEvent, Evented, type LatLng, type Point } from "leaflet";
+import { DomEvent, Evented, FeatureGroup, type LatLng, type Layer, type Point } from "leaflet";
+import { memberOf } from "./member-of.js";
 
 /** What Leaflet adds to the pointer events of a layer. */
 export interface LayerPointerEventProps {
@@ -60,6 +61,20 @@ export type LayerHitEventMap<Hit = unknown> = Readonly<
   Record<keyof LayerElementEventMap, LayerHitEvent<Hit>>
 >;
 
+/** A pointer event of a group, on one of the layers in it. */
+export type LayerGroupEvent = LayerPointerEvent & {
+  /**
+   * The layer in the group that the event is on, or the group in it that has that layer. A layer of
+   * GeoJSON has its `feature`.
+   */
+  readonly layer: Layer;
+  /** What was hit, when the layer is one that says what is where, such as of a map server. */
+  readonly hit?: unknown;
+};
+
+/** The events of groups that differ from those of other elements. */
+export type LayerGroupEventMap = Readonly<Record<keyof LayerElementEventMap, LayerGroupEvent>>;
+
 /** Whether `bubblingPointerEvents: false` keeps the event from the map, for each event an element gets. */
 const KEPT_FROM_MAP: ReadonlyMap<string, boolean> = new Map([
   ["click", true],
@@ -96,10 +111,15 @@ function keepsEvents(layer: unknown): boolean {
  * Dispatches a layer's events on its element. As an event parent of the layer
  * it makes the layer listen to exactly what the element does. That matters
  * because Leaflet passes an event on to the map when a layer does not listen.
+ *
+ * The group of the layer gets the event after the element, unless a listener
+ * of the element stops it.
  */
 export class ElementEvents extends Evented {
   readonly #element: HTMLElement;
   readonly #hasListener: (type: string) => boolean;
+  /** The group that the layer is in, which gets its events too. */
+  group: FeatureGroup | undefined;
 
   constructor(element: HTMLElement, hasListener: (type: string) => boolean) {
     super();
@@ -108,30 +128,57 @@ export class ElementEvents extends Evented {
   }
 
   override listens(type: string): boolean {
-    return KEPT_FROM_MAP.has(type) && this.#hasListener(type);
+    return this.#isHeard(type) || (this.group?.listens(type, true) ?? false);
   }
 
   override fire(type: string, data: object = {}): this {
-    if (!this.listens(type)) {
-      return this;
+    const isStopped = this.#isHeard(type) && this.#dispatch(type, data);
+    const { group } = this;
+    if (group && !isStopped) {
+      if (type === "click" && "hit" in data) {
+        // Leaflet closes an open popup at a click on its layer. Here that can be on something else.
+        group.closePopup();
+      }
+      group.fire(type, data, true);
     }
+    return this;
+  }
+
+  #isHeard(type: string): boolean {
+    return KEPT_FROM_MAP.has(type) && this.#hasListener(type);
+  }
+
+  /** Dispatches an event on the element, and says whether a listener stopped it. */
+  #dispatch(type: string, data: object): boolean {
+    let isStopped = false;
     const original =
       "originalEvent" in data && data.originalEvent instanceof Event
         ? data.originalEvent
         : undefined;
     const isHit = "hit" in data;
     const names = ["latlng", "containerPoint", "layerPoint", "originalEvent"];
+    // A group says which of its layers the event is on.
+    const group = "target" in data && data.target instanceof FeatureGroup ? data.target : undefined;
+    const layer = "propagatedFrom" in data ? data.propagatedFrom : undefined;
     dispatchOn(
       this.#element,
       type,
       original,
-      Object.fromEntries(
-        (isHit ? [...names, "hit", "passOn"] : names).map((name) => [
-          name,
-          Reflect.get(data, name),
-        ]),
-      ),
-      original && (() => stop(original)),
+      {
+        ...Object.fromEntries(
+          (isHit ? [...names, "hit", "passOn"] : names).map((name) => [
+            name,
+            Reflect.get(data, name),
+          ]),
+        ),
+        ...(group && { layer: memberOf(group, layer) }),
+      },
+      () => {
+        isStopped = true;
+        if (original) {
+          stop(original);
+        }
+      },
     );
     const source = "sourceTarget" in data ? data.sourceTarget : undefined;
     if (original && !isHit && KEPT_FROM_MAP.get(type) && keepsEvents(source)) {
@@ -139,6 +186,6 @@ export class ElementEvents extends Evented {
       // of the map does that, unless the event is passed on.
       original.stopPropagation();
     }
-    return this;
+    return isStopped;
   }
 }

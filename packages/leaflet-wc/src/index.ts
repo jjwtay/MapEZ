@@ -18,8 +18,11 @@ export { ContentElement } from "./elements/content-element.js";
 export { ControlElement } from "./elements/control-element.js";
 export { CustomControlElement } from "./elements/custom-control-element.js";
 export { DivOverlayElement } from "./elements/div-overlay-element.js";
+export { GeoJSONElement } from "./elements/geojson-element.js";
 export { GridLayerElement } from "./elements/grid-layer-element.js";
+export { FeatureGroupElement } from "./elements/feature-group-element.js";
 export { FullscreenControlElement } from "./elements/fullscreen-control-element.js";
+export { GroupElement } from "./elements/group-element.js";
 export { ImageOverlayElement } from "./elements/image-overlay-element.js";
 export {
   type BrowserLogin,
@@ -45,6 +48,7 @@ export type {
 export type { FeaturesAtOptions } from "./internal/feature-info.js";
 export { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 export { LayerElement } from "./elements/layer-element.js";
+export { LayerGroupElement } from "./elements/layer-group-element.js";
 export { LeafletElement, type LeafletElementEventMap } from "./elements/leaflet-element.js";
 export { MapElement } from "./elements/map-element.js";
 export { MarkerElement } from "./elements/marker-element.js";
@@ -69,6 +73,8 @@ export type { WMSWorkerLayerClient, WMSWorkerPointMap } from "./internal/wms-wor
 export type { WMTSWorkerLayerClient } from "./internal/wmts-worker-layer.js";
 export type {
   LayerElementEventMap,
+  LayerGroupEvent,
+  LayerGroupEventMap,
   LayerHitEvent,
   LayerHitEventMap,
   LayerPointerEvent,

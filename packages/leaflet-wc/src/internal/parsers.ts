@@ -6,6 +6,7 @@ import {
   SimpleCRS,
   type CRS,
   type NestedCoords,
+  type PathOptions,
 } from "leaflet";
 import {
   isFiniteNumber,
@@ -15,8 +16,10 @@ import {
   parseJson,
   parseNumber,
   parseNumbers,
+  parseRecord,
   type Parser,
 } from "@mapez/element-core";
+import type { GeoJSONInput } from "./geojson-layer.js";
 
 /** `"center"` for options that accept it, otherwise a boolean. */
 export const parseBooleanOrCenter: Parser<boolean | "center"> = (text) =>
@@ -70,3 +73,33 @@ const CRS_BY_NAME: Readonly<Record<string, typeof CRS>> = {
 /** `"EPSG3857"`, `"EPSG:4326"`, `"EPSG3395"` or `"Simple"`, ignoring case. */
 export const parseCrs: Parser<typeof CRS> = (text) =>
   CRS_BY_NAME[text.trim().toLowerCase().replace(":", "")];
+
+/** What `type` can be in GeoJSON. */
+const GEOJSON_TYPES: ReadonlySet<unknown> = new Set([
+  "Feature",
+  "FeatureCollection",
+  "GeometryCollection",
+  "LineString",
+  "MultiLineString",
+  "MultiPoint",
+  "MultiPolygon",
+  "Point",
+  "Polygon",
+]);
+
+const isGeoJSON = (value: unknown): value is NonNullable<GeoJSONInput> =>
+  Array.isArray(value)
+    ? value.every(isGeoJSON)
+    : typeof value === "object" &&
+      value !== null &&
+      "type" in value &&
+      GEOJSON_TYPES.has(value.type);
+
+/** GeoJSON, or a list of it. Only the type is looked at, as far as it tells what Leaflet cannot draw. */
+export const parseGeoJSON: Parser<NonNullable<GeoJSONInput>> = (text) => {
+  const json = parseJson(text);
+  return isGeoJSON(json) ? json : undefined;
+};
+
+/** A JSON object of options for lines and areas. */
+export const parsePathOptions: Parser<Partial<PathOptions>> = (text) => parseRecord(text);

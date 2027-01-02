@@ -53,6 +53,26 @@ Clicking the marker opens the popup, and its `open` attribute appears; closing t
 document.querySelector("#pin leaflet-popup").open = true;
 ```
 
+## Draw GeoJSON
+
+Set GeoJSON as `data`. One popup is for all features, and `contentOf` gives its text for each one:
+
+```html
+<leaflet-pane name="places">
+  <leaflet-geojson><leaflet-popup></leaflet-popup></leaflet-geojson>
+</leaflet-pane>
+```
+
+```ts
+const places = document.querySelector("leaflet-geojson");
+
+places.data = await (await fetch("places.geojson")).json();
+places.leafletStyle = ({ properties }) => ({ color: properties.color });
+places.querySelector("leaflet-popup").contentOf = ({ feature }) => feature.properties.name;
+```
+
+The [package page](/packages/leaflet-wc#geojson) has a live example, and shows how to filter features and draw points in another way.
+
 ## Add controls
 
 Controls go directly in the map, beside the panes. `position` is the corner, and the children of a `<leaflet-control>` are a control of your own:
@@ -100,7 +120,9 @@ Listen to a layer element as you would to a button. The event says where on the 
 pin.addEventListener("click", (event) => console.log(event.latlng));
 ```
 
-An `onclick` attribute works too. As in Leaflet, a marker with a listener keeps the click from the map, while a shape passes it on; the `bubbling-pointer-events` attribute changes that. The [package page](/packages/leaflet-wc#clicks-and-other-pointer-events) lists the other events.
+An `onclick` attribute works too. As in Leaflet, a marker with a listener keeps the click from the map, while a shape passes it on; the `bubbling-pointer-events` attribute changes that.
+
+For one listener and one popup for many layers, put them in a `<leaflet-feature-group>`. Its events have the `layer` that was clicked. The [package page](/packages/leaflet-wc#clicks-and-other-pointer-events) lists the other events.
 
 ## Ask a server what was clicked
 

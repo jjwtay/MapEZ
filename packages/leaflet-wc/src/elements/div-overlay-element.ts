@@ -1,12 +1,15 @@
 import { defineOptions, parseBoolean, parseLatLng, parseString } from "@mapez/element-core";
 import {
+  FeatureGroup,
+  LayerGroup,
   Map as LeafletMap,
   type DivOverlayOptions,
   type LatLngExpression,
   type Layer,
   type Popup,
-  type Tooltip,
+  Tooltip,
 } from "leaflet";
+import { memberOf } from "../internal/member-of.js";
 import { parsePoint } from "../internal/parsers.js";
 import { isLayerParent, LAYER_TARGET } from "../internal/protocol.js";
 import { ContentElement } from "./content-element.js";
@@ -30,14 +33,20 @@ interface OverlayEvents {
  * click, a tooltip on hover. Directly inside a {@link MapElement} or
  * {@link PaneElement}, it stands alone at its `latlng`.
  *
+ * Inside a {@link FeatureGroupElement} or {@link GeoJSONElement}, it is bound to
+ * all layers of the group, and opens on the one that was clicked or hovered.
+ * When opened in another way, it opens on the first layer.
+ *
  * The element's children are the overlay's content, see {@link ContentElement}.
+ * With {@link contentOf}, a function gives the content for each layer instead.
  *
  * The `open` attribute opens the overlay and its removal closes it, like
  * `<details open>`. When Leaflet opens or closes the overlay, such as on a
  * click or with the close button, the element sets or removes `open` to
- * match. An overlay stays open when its layer or map is replaced.
+ * match. An overlay stays open when its layer or map is replaced. One of a
+ * group closes then, unless it has a `latlng`.
  *
- * `latlng`, `offset` and `open` update the existing overlay; `pane`,
+ * `latlng`, `offset`, `open` and `contentOf` update the existing overlay; `pane`,
  * `interactive` and `leaflet-class-name` replace it.
  *
  * @typeParam T - The Leaflet overlay the element manages.
@@ -63,6 +72,20 @@ export abstract class DivOverlayElement<
    * because `className` is an `Element` property.
    */
   declare leafletClassName: DivOverlayOptions["className"];
+  /**
+   * Property only: gives the content for the layer that the overlay opens on,
+   * instead of the children. It is for a group, whose layers share the overlay.
+   * A layer of GeoJSON has its `feature`.
+   *
+   * A string is shown as text. Give a node for anything else, and make it from
+   * text that you trust.
+   *
+   * @example
+   * ```ts
+   * popup.contentOf = ({ feature }) => feature?.properties?.name;
+   * ```
+   */
+  declare contentOf: ((layer: Layer) => string | Node | null | undefined) | undefined;
 
   static {
     defineOptions<DivOverlayElement, Popup | Tooltip>(this, {
@@ -73,6 +96,7 @@ export abstract class DivOverlayElement<
         update: (overlay, latLng) => overlay.setLatLng(latLng),
       },
       open: { parse: parseBoolean, option: false },
+      contentOf: { option: false },
       offset: {
         parse: parsePoint,
         update: (overlay, offset) => {
@@ -87,6 +111,16 @@ export abstract class DivOverlayElement<
   }
 
   #source: OverlaySource | undefined;
+  /** The children, in the element that shows them. */
+  #children: HTMLElement | undefined;
+  /** Whether it has to open once the group that it is in has a layer. */
+  #isWaiting = false;
+  readonly #stopWaiting = (): void => {
+    const overlay = this.leaflet;
+    if (this.#isWaiting && overlay) {
+      this.#openOnSource(overlay);
+    }
+  };
   readonly #reflectState = (): void => {
     // Wait for the current work to finish: a layer or map being replaced
     // closes the overlay before the element opens a new one, and an overlay
@@ -133,18 +167,23 @@ export abstract class DivOverlayElement<
   protected abstract openOnLayer(layer: Layer, latLng: LatLngExpression | undefined): void;
 
   /**
-   * Sets an option; `open` opens or closes the existing overlay.
+   * Sets an option; `open` opens or closes the existing overlay, and
+   * `contentOf` changes what is in it.
    *
    * @param property - The option's property name.
    * @param value - The new value, or `undefined` to unset it.
    * @internal
    */
   override setOption(property: string, value: unknown): void {
-    if (property !== "open") {
+    if (property !== "open" && property !== "contentOf") {
       super.setOption(property, value);
       return;
     }
     this.storeOption(property, value);
+    if (property === "contentOf") {
+      this.#fill(this.leaflet);
+      return;
+    }
     const open = value === true;
     if (this.hasAttribute("open") !== open) {
       // Reflect the property; this calls back here with the same state.
@@ -172,7 +211,9 @@ export abstract class DivOverlayElement<
     }
     const content = this.takeContent();
     const overlay = this.createOverlay();
-    overlay.setContent(content);
+    this.#children = content;
+    this.#source = source;
+    this.#fill(overlay);
     if (latLng !== undefined) {
       overlay.setLatLng(latLng);
     }
@@ -180,13 +221,15 @@ export abstract class DivOverlayElement<
     const events: OverlayEvents = overlay;
     events.on("add", this.#reflectState);
     events.on("remove", this.#reflectState);
-    this.#source = source;
     this.#contentObserver.observe(content, { childList: true, subtree: true, characterData: true });
     if (!(source instanceof LeafletMap)) {
       this.bindTo(source, overlay);
     }
-    if (this.open === true) {
-      this.#applyOpen(overlay);
+    if (source instanceof FeatureGroup) {
+      source.on("layeradd", this.#stopWaiting);
+    }
+    if (this.open === true || (overlay instanceof Tooltip && overlay.options.permanent)) {
+      this.#openOnSource(overlay);
     }
     return overlay;
   }
@@ -206,7 +249,16 @@ export abstract class DivOverlayElement<
     if (source && !(source instanceof LeafletMap)) {
       this.unbindFrom(source);
     }
+    if (source instanceof FeatureGroup) {
+      source.off("layeradd", this.#stopWaiting);
+      if (!this.#isWaiting && this.latLng === undefined) {
+        // The layer that it was open on is gone, and the first one is not meant.
+        this.toggleAttribute("open", false);
+      }
+    }
     this.returnContent();
+    this.#isWaiting = false;
+    this.#children = undefined;
     this.#source = undefined;
   }
 
@@ -221,23 +273,62 @@ export abstract class DivOverlayElement<
   }
 
   #applyOpen(overlay: T): void {
-    const source = this.#source;
-    if (this.open !== true) {
+    if (this.open === true) {
+      this.#openOnSource(overlay);
+    } else {
+      this.#isWaiting = false;
       overlay.close();
-    } else if (overlay.isOpen() || !source) {
+    }
+  }
+
+  #openOnSource(overlay: T): void {
+    const source = this.#source;
+    if (overlay.isOpen() || !source) {
       return;
-    } else if (source instanceof LeafletMap) {
+    }
+    if (source instanceof LeafletMap) {
       overlay.openOn(source);
     } else {
       this.openOnLayer(source, this.latLng);
+      if (source instanceof FeatureGroup && !overlay.isOpen()) {
+        // Leaflet tries the layer that it was open on last, which can be gone. Bound again, the
+        // overlay opens on the first layer.
+        this.unbindFrom(source);
+        this.bindTo(source, overlay);
+        this.openOnLayer(source, this.latLng);
+      }
     }
+    this.#isWaiting = source instanceof FeatureGroup && !overlay.isOpen();
+  }
+
+  /** Shows the content: that of `contentOf`, or else the children. */
+  #fill(overlay: T | undefined): void {
+    const children = this.#children;
+    if (!overlay || !children) {
+      return;
+    }
+    const group = this.#source;
+    const isBound = group && !(group instanceof LeafletMap);
+    overlay.setContent(
+      this.contentOf && isBound
+        ? (layer: Layer) => {
+            const content = document.createElement("div");
+            const member = group instanceof LayerGroup ? memberOf(group, layer) : layer;
+            content.append(this.contentOf?.(member) ?? "");
+            return content;
+          }
+        : children,
+    );
   }
 
   #parentSource(): OverlaySource | undefined {
     const parent = this.parentElement;
-    if (parent instanceof LayerElement) {
-      return parent.leaflet;
-    }
-    return isLayerParent(parent) ? parent[LAYER_TARGET]()?.map : undefined;
+    const layer = parent instanceof LayerElement ? parent.leaflet : undefined;
+    // A plain group does not get the events of its layers, so nothing would open there.
+    return layer && (layer instanceof FeatureGroup || !(layer instanceof LayerGroup))
+      ? layer
+      : isLayerParent(parent)
+        ? parent[LAYER_TARGET]()?.map
+        : undefined;
   }
 }

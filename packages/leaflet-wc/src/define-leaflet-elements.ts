@@ -7,8 +7,11 @@ import { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import { CircleElement } from "./elements/circle-element.js";
 import { CircleMarkerElement } from "./elements/circle-marker-element.js";
 import { CustomControlElement } from "./elements/custom-control-element.js";
+import { FeatureGroupElement } from "./elements/feature-group-element.js";
 import { FullscreenControlElement } from "./elements/fullscreen-control-element.js";
+import { GeoJSONElement } from "./elements/geojson-element.js";
 import { ImageOverlayElement } from "./elements/image-overlay-element.js";
+import { LayerGroupElement } from "./elements/layer-group-element.js";
 import { MapElement } from "./elements/map-element.js";
 import { MarkerElement } from "./elements/marker-element.js";
 import { PaneElement } from "./elements/pane-element.js";
@@ -47,6 +50,9 @@ const ELEMENTS: readonly NamedElementClass[] = [
   RectangleElement,
   CircleMarkerElement,
   CircleElement,
+  LayerGroupElement,
+  FeatureGroupElement,
+  GeoJSONElement,
   CustomControlElement,
   ScaleControlElement,
   ZoomControlElement,
@@ -100,6 +106,12 @@ export interface LeafletElementTagNameMap {
   "leaflet-circle-marker": CircleMarkerElement;
   /** `<leaflet-circle>`. */
   "leaflet-circle": CircleElement;
+  /** `<leaflet-layer-group>`. */
+  "leaflet-layer-group": LayerGroupElement;
+  /** `<leaflet-feature-group>`. */
+  "leaflet-feature-group": FeatureGroupElement;
+  /** `<leaflet-geojson>`. */
+  "leaflet-geojson": GeoJSONElement;
   /** `<leaflet-control>`. */
   "leaflet-control": CustomControlElement;
   /** `<leaflet-scale-control>`. */

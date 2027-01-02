@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
+import type { Layer } from "leaflet";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CanvasLayerElement,
   CircleElement,
+  FeatureGroupElement,
+  GeoJSONElement,
+  type LayerGroupEvent,
   type LayerPointerEvent,
   MapElement,
   MarkerElement,
@@ -54,6 +58,14 @@ const openPopupText = (): string | null | undefined => {
   const leaflet = leafletOf(query(host, "leaflet-popup", PopupElement));
   return leaflet.isOpen() ? leaflet.getElement()?.querySelector("code")?.textContent : undefined;
 };
+
+/** A marker with a key. */
+const markerWith = (key: string): ReactNode =>
+  createElement("leaflet-marker", { key, latLng: [51.5, -0.09] });
+
+/** A group of markers with these keys. */
+const groupWith = (...keys: readonly string[]): ReactNode =>
+  createElement("leaflet-feature-group", null, ...keys.map(markerWith));
 
 /** The text of the controls in the corner at the bottom left. */
 const shownInCorner = (): string | null | undefined =>
@@ -110,6 +122,61 @@ describe("in React 19", () => {
     expect(openPopupText()).toBe("two");
     await render();
     expect(host.querySelector("leaflet-popup")).toBeNull();
+  });
+
+  it("draws GeoJSON with functions, and keeps its popup open when it renders again", async () => {
+    const line = {
+      type: "Feature",
+      properties: { name: "A" },
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [0, 0],
+          [1, 1],
+        ],
+      },
+    } as const;
+    const each = vi.fn<(feature: unknown, layer: unknown) => void>();
+    const onclick = vi.fn<(event: LayerGroupEvent) => void>();
+    const layer = (greeting: string): ReactNode =>
+      createElement(
+        "leaflet-geojson",
+        {
+          data: line,
+          leafletStyle: () => ({ color: "red" }),
+          leafletOnEachFeature: each,
+          filter: () => true,
+          onclick,
+        },
+        createElement("leaflet-popup", {
+          contentOf: ({ feature }: Layer) => `${greeting} ${feature?.properties?.["name"]}`,
+        }),
+      );
+    await render(layer("Hello"));
+    const element = query(host, "leaflet-geojson", GeoJSONElement);
+    const drawn = leafletOf(element);
+    const feature = () => drawn.getLayers()[0];
+    expect(each).toHaveBeenCalledWith(line, feature());
+    await act(async () => {
+      feature()
+        ?.getElement?.()
+        ?.dispatchEvent(new PointerEvent("click", { bubbles: true, cancelable: true }));
+    });
+    expect(onclick.mock.calls[0]?.[0].layer).toBe(feature());
+    const shown = leafletOf(query(host, "leaflet-popup", PopupElement));
+    expect(shown.getElement()?.textContent).toContain("Hello A");
+    await render(layer("Bye"));
+    expect([element.leaflet === drawn, shown.isOpen()]).toEqual([true, true]);
+    expect(shown.getElement()?.textContent).toContain("Bye A");
+  });
+
+  it("adds and removes layers of a group", async () => {
+    await render(groupWith("a"));
+    const leaflet = leafletOf(query(host, "leaflet-feature-group", FeatureGroupElement));
+    await render(groupWith("b", "a", "c"));
+    expect(leaflet.getLayers()).toHaveLength(3);
+    await render(groupWith("c"));
+    expect(leaflet.getLayers()).toHaveLength(1);
   });
 
   it("adds and removes what is in a control, and hears its events", async () => {
