@@ -40,6 +40,8 @@ export abstract class GroupElement<
    */
   [LAYER_TARGET](): LayerTarget | undefined {
     const { leaflet: group, targetMap: map } = this;
-    return group && map ? { map, pane: this.targetPane ?? this.pane, group } : undefined;
+    return group && map
+      ? { map, pane: this.targetPane ?? this.pane, group, renderer: this.targetRenderer }
+      : undefined;
   }
 }

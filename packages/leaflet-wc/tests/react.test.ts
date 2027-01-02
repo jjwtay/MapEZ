@@ -32,6 +32,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const render = async (...children: ReactNode[]): Promise<void> => {
@@ -168,6 +169,29 @@ describe("in React 19", () => {
     expect(shown()).toBeInstanceOf(HTMLImageElement);
     await render();
     expect(host.querySelector("leaflet-marker")).toBeNull();
+  });
+
+  it("moves shapes between a canvas and SVG, and removes one with its renderer", async () => {
+    const onclick = vi.fn<() => void>();
+    const circle = (key: string): ReactNode =>
+      createElement("leaflet-circle", { key, latLng: [51.5, -0.09], radius: 50, onclick });
+    const drawn = (): readonly string[] =>
+      [...host.querySelectorAll(".leaflet-overlay-pane > *")].map(
+        ({ localName, children }) => `${localName} ${children[0]?.childElementCount ?? ""}`,
+      );
+    await render(createElement("leaflet-svg-renderer", { padding: 0.5 }, circle("a"), circle("b")));
+    expect(drawn()).toEqual(["svg 2"]);
+    await render(createElement("leaflet-svg-renderer", { padding: 0.5 }, circle("b")));
+    expect(drawn()).toEqual(["svg 1"]);
+    await click(query(host, "leaflet-circle", CircleElement));
+    expect(onclick).toHaveBeenCalledOnce();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      new Proxy({}, { get: () => () => {}, set: () => true }) as never,
+    );
+    await render(createElement("leaflet-canvas-renderer", { tolerance: 5 }, circle("b")));
+    expect(drawn()).toEqual(["canvas "]);
+    await render();
+    expect(drawn()).toEqual([]);
   });
 
   it("opens, replaces and removes a popup with a key", async () => {

@@ -18,6 +18,7 @@ import {
   PolygonElement,
   PolylineElement,
   PopupElement,
+  RendererElement,
   ScaleControlElement,
   SVGOverlayElement,
   TileLayerElement,
@@ -294,6 +295,43 @@ onLeaflet(marker, (leafletMarker) => {
   leafletMarker.on("move", showMarker);
   showMarker();
 });
+
+// Canvas and SVG ----------------------------------------------------------
+
+const dotsCount = byId("dots-count", HTMLInputElement);
+const dotsNumber = byId("dots-number", HTMLOutputElement);
+const dotsRenderer = byId("dots-renderer", HTMLSelectElement);
+
+function createDot(): CircleMarkerElement {
+  const dot = document.createElement("leaflet-circle-marker");
+  const color = `hsl(${Math.round(Math.random() * 360)} 70% 45%)`;
+  dot.latLng = [51.44 + Math.random() * 0.13, -0.25 + Math.random() * 0.32];
+  Object.assign(dot, { radius: 4, weight: 1, fillOpacity: 0.7, color });
+  dot.addEventListener("click", () => addLogEntry(`a dot with color ${color}`));
+  return dot;
+}
+
+/** Puts as many dots as wanted in the chosen renderer. */
+function showDots(): void {
+  const renderer = byId(dotsRenderer.value, RendererElement);
+  const count = Number(dotsCount.value);
+  const dots = [...document.querySelectorAll("#canvas-dots > *, #svg-dots > *")].slice(0, count);
+  const start = performance.now();
+  for (const other of document.querySelectorAll("#canvas-dots, #svg-dots")) {
+    other.replaceChildren();
+  }
+  while (dots.length < count) {
+    dots.push(createDot());
+  }
+  renderer.append(...dots);
+  const time = Math.round(performance.now() - start);
+  addLogEntry(`${describe(renderer)} has ${count} dots, after ${time} ms`);
+}
+dotsCount.addEventListener("input", () => {
+  dotsNumber.value = dotsCount.value;
+});
+dotsCount.addEventListener("change", showDots);
+dotsRenderer.addEventListener("change", showDots);
 
 // Icons for markers -------------------------------------------------------
 

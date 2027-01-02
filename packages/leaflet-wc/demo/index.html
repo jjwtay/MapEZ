@@ -152,6 +152,23 @@
       </section>
 
       <section>
+        <h2>Canvas and SVG</h2>
+        <label>
+          dots
+          <input type="range" id="dots-count" min="0" max="5000" step="100" value="0" />
+          <output id="dots-number">0</output>
+        </label>
+        <label>
+          drawn by
+          <select id="dots-renderer">
+            <option value="canvas-dots">&lt;leaflet-canvas-renderer&gt;</option>
+            <option value="svg-dots">&lt;leaflet-svg-renderer&gt;</option>
+          </select>
+        </label>
+        <p class="hint">Add dots, and drag and zoom the map. Click a dot for its color.</p>
+      </section>
+
+      <section>
         <h2>Icons for markers</h2>
         <label>
           pin <code>color</code>
@@ -388,6 +405,11 @@
           ></leaflet-circle>
           <leaflet-popup>One popup for three circles</leaflet-popup>
         </leaflet-feature-group>
+      </leaflet-pane>
+
+      <leaflet-pane name="dots">
+        <leaflet-canvas-renderer id="canvas-dots" tolerance="3"></leaflet-canvas-renderer>
+        <leaflet-svg-renderer id="svg-dots"></leaflet-svg-renderer>
       </leaflet-pane>
 
       <leaflet-pane name="markers">

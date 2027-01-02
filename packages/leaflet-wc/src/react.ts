@@ -19,6 +19,7 @@ import type { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-elem
 import type { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import type { AttributionControlElement } from "./elements/attribution-control-element.js";
 import type { CanvasLayerElement } from "./elements/canvas-layer-element.js";
+import type { CanvasRendererElement } from "./elements/canvas-renderer-element.js";
 import type { CircleElement } from "./elements/circle-element.js";
 import type { CircleMarkerElement } from "./elements/circle-marker-element.js";
 import type { CustomControlElement } from "./elements/custom-control-element.js";
@@ -43,6 +44,7 @@ import type { PopupElement } from "./elements/popup-element.js";
 import type { RectangleElement } from "./elements/rectangle-element.js";
 import type { ScaleControlElement } from "./elements/scale-control-element.js";
 import type { SVGOverlayElement } from "./elements/svg-overlay-element.js";
+import type { SVGRendererElement } from "./elements/svg-renderer-element.js";
 import type { TileLayerElement } from "./elements/tile-layer-element.js";
 import type { TooltipElement } from "./elements/tooltip-element.js";
 import type { VideoOverlayElement } from "./elements/video-overlay-element.js";
@@ -194,6 +196,10 @@ export interface LeafletElements {
   "leaflet-circle-marker": LeafletElementProps<CircleMarkerElement>;
   /** The props of {@link CircleElement}. */
   "leaflet-circle": LeafletElementProps<CircleElement>;
+  /** The props of {@link CanvasRendererElement}. */
+  "leaflet-canvas-renderer": LeafletElementProps<CanvasRendererElement>;
+  /** The props of {@link SVGRendererElement}. */
+  "leaflet-svg-renderer": LeafletElementProps<SVGRendererElement>;
   /** The props of {@link LayerGroupElement}. */
   "leaflet-layer-group": LeafletElementProps<LayerGroupElement>;
   /** The props of {@link FeatureGroupElement}. */

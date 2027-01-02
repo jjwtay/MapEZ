@@ -11,7 +11,7 @@ import {
 } from "leaflet";
 import { memberOf } from "../internal/member-of.js";
 import { parsePoint } from "../internal/parsers.js";
-import { isLayerParent, LAYER_TARGET } from "../internal/protocol.js";
+import { targetOf } from "../internal/protocol.js";
 import { ContentElement } from "./content-element.js";
 import { LayerElement } from "./layer-element.js";
 
@@ -334,7 +334,7 @@ export abstract class DivOverlayElement<
       return layer;
     }
     // A plain group does not get the events of its layers, so nothing would open there.
-    const { group, map } = (isLayerParent(parent) && parent[LAYER_TARGET]()) || {};
+    const { group, map } = targetOf(this) ?? {};
     return group && !map?.hasLayer(group) ? undefined : map;
   }
 }

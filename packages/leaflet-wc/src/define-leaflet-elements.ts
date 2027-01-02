@@ -4,6 +4,7 @@ import { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.j
 import { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import { AttributionControlElement } from "./elements/attribution-control-element.js";
 import { CanvasLayerElement } from "./elements/canvas-layer-element.js";
+import { CanvasRendererElement } from "./elements/canvas-renderer-element.js";
 import { CircleElement } from "./elements/circle-element.js";
 import { CircleMarkerElement } from "./elements/circle-marker-element.js";
 import { CustomControlElement } from "./elements/custom-control-element.js";
@@ -25,6 +26,7 @@ import { PopupElement } from "./elements/popup-element.js";
 import { RectangleElement } from "./elements/rectangle-element.js";
 import { ScaleControlElement } from "./elements/scale-control-element.js";
 import { SVGOverlayElement } from "./elements/svg-overlay-element.js";
+import { SVGRendererElement } from "./elements/svg-renderer-element.js";
 import { TileLayerElement } from "./elements/tile-layer-element.js";
 import { TooltipElement } from "./elements/tooltip-element.js";
 import { VideoOverlayElement } from "./elements/video-overlay-element.js";
@@ -57,6 +59,8 @@ const ELEMENTS: readonly NamedElementClass[] = [
   RectangleElement,
   CircleMarkerElement,
   CircleElement,
+  CanvasRendererElement,
+  SVGRendererElement,
   LayerGroupElement,
   FeatureGroupElement,
   GeoJSONElement,
@@ -120,6 +124,10 @@ export interface LeafletElementTagNameMap {
   "leaflet-circle-marker": CircleMarkerElement;
   /** `<leaflet-circle>`. */
   "leaflet-circle": CircleElement;
+  /** `<leaflet-canvas-renderer>`. */
+  "leaflet-canvas-renderer": CanvasRendererElement;
+  /** `<leaflet-svg-renderer>`. */
+  "leaflet-svg-renderer": SVGRendererElement;
   /** `<leaflet-layer-group>`. */
   "leaflet-layer-group": LayerGroupElement;
   /** `<leaflet-feature-group>`. */

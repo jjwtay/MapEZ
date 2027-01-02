@@ -46,6 +46,8 @@ describe("the types of the tags in React", () => {
       | "leaflet-rectangle"
       | "leaflet-circle-marker"
       | "leaflet-circle"
+      | "leaflet-canvas-renderer"
+      | "leaflet-svg-renderer"
       | "leaflet-layer-group"
       | "leaflet-feature-group"
       | "leaflet-geojson"
@@ -121,6 +123,15 @@ describe("the types of the tags in React", () => {
     >();
     expectTypeOf<Tags["leaflet-icon"]["iconUrl"]>().toEqualTypeOf<IconElement["iconUrl"]>();
     expectTypeOf<Tags["leaflet-icon"]>().toHaveProperty("onleaflet-ready");
+  });
+
+  it("takes the options of renderers, and the shapes in them", () => {
+    expectTypeOf<Tags["leaflet-canvas-renderer"]["tolerance"]>().toEqualTypeOf<
+      number | undefined
+    >();
+    expectTypeOf<Tags["leaflet-svg-renderer"]["padding"]>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<Tags["leaflet-svg-renderer"]>().not.toHaveProperty("tolerance");
+    expectTypeOf<Tags["leaflet-canvas-renderer"]>().toHaveProperty("children");
   });
 
   it("leaves out what is not an option", () => {

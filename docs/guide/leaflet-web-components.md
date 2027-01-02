@@ -89,6 +89,19 @@ places.querySelector("leaflet-popup").contentOf = ({ feature }) => feature.prope
 
 The [package page](/packages/leaflet-wc#geojson) has a live example, and shows how to filter features and draw points in another way.
 
+## Draw many shapes
+
+Put shapes in a `<leaflet-canvas-renderer>` to draw them on one canvas, which is faster than SVG when there are many:
+
+```html
+<leaflet-canvas-renderer tolerance="5">
+  <leaflet-circle latlng="51.508, -0.11" radius="200"></leaflet-circle>
+  <leaflet-polyline latlngs="[[51.51, -0.12], [51.5, -0.08]]"></leaflet-polyline>
+</leaflet-canvas-renderer>
+```
+
+With the `tolerance`, a click up to 5 pixels next to the thin line is still on it. The [package page](/packages/leaflet-wc#canvas-and-svg) tells what is different on a canvas.
+
 ## Add controls
 
 Controls go directly in the map, beside the panes. `position` is the corner, and the children of a `<leaflet-control>` are a control of your own:

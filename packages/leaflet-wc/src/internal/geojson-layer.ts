@@ -1,4 +1,4 @@
-import { GeoJSON, type GeoJSONOptions, type Layer, Marker } from "leaflet";
+import { GeoJSON, type GeoJSONOptions, type Layer, Marker, Path, type Renderer } from "leaflet";
 
 /** What Leaflet takes as GeoJSON. */
 export type GeoJSONInput = ConstructorParameters<typeof GeoJSON>[0];
@@ -9,11 +9,14 @@ type PointToLayer = NonNullable<GeoJSONOptions["pointToLayer"]>;
 export class GeoJSONLayer extends GeoJSON {
   #data: GeoJSONInput;
   #pointToLayer: PointToLayer | undefined;
+  readonly #renderer: Renderer | undefined;
   /** Whether the features have to be read again. */
   #isOutdated = false;
 
-  constructor(data: GeoJSONInput, options: GeoJSONOptions) {
-    super(undefined, options);
+  constructor(data: GeoJSONInput, options: GeoJSONOptions, renderer?: Renderer) {
+    // Lines and areas get all options.
+    super(undefined, { ...options, ...(renderer && { renderer }) });
+    this.#renderer = renderer;
     this.#pointToLayer = options.pointToLayer;
     this.options.pointToLayer = (feature, latlng) => this.#toLayer(feature, latlng);
     this.setData(data);
@@ -60,7 +63,7 @@ export class GeoJSONLayer extends GeoJSON {
     }
   }
 
-  /** The layer of a point. Leaflet gives the pane of the options only to lines and areas. */
+  /** The layer of a point. Leaflet gives the pane and the renderer only to lines and areas. */
   #toLayer(...[feature, latlng]: Parameters<PointToLayer>): Layer {
     const { options } = this;
     const layer =
@@ -68,6 +71,9 @@ export class GeoJSONLayer extends GeoJSON {
       new Marker(latlng, options.markersInheritOptions ? options : {});
     if (Object.hasOwn(options, "pane") && !Object.hasOwn(layer.options, "pane")) {
       layer.options.pane = options.pane;
+    }
+    if (layer instanceof Path) {
+      layer.options.renderer ??= this.#renderer;
     }
     return layer;
   }
