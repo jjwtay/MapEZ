@@ -26,8 +26,11 @@
     "packages/leaflet-wc/src/wmts.ts",
     "packages/cesium-wc/src/index.ts",
     "packages/cesium-wc/src/define.ts",
+    "packages/cesium-wc/src/define-wmts.ts",
+    "packages/cesium-wc/src/gml.ts",
     "packages/cesium-wc/src/interactions.ts",
-    "packages/cesium-wc/src/react.ts"
+    "packages/cesium-wc/src/react.ts",
+    "packages/cesium-wc/src/wmts.ts"
   ],
   "tsconfig": "tsconfig.json",
   "plugin": ["typedoc-plugin-markdown", "typedoc-vitepress-theme"],

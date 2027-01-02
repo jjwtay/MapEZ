@@ -12,7 +12,7 @@ Web components for [CesiumJS](https://cesium.com/platform/cesiumjs/): a globe an
 </cesium-map>
 ```
 
-It works as [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) does for Leaflet. So far it has the globe, layers of tiles, and clicks on all of it. WMS, WMTS and ArcGIS will follow.
+It works as [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) does for Leaflet. So far it has the globe, layers of tiles, WMS and WMTS, and clicks on all of it. ArcGIS will follow.
 
 ## Install
 
@@ -115,6 +115,72 @@ Layers go directly into the map. The order on the page is the order on the globe
 - **With `bounds`, nothing is asked outside them.** CesiumJS would also stretch the edges of the lowest layer over the rest of the globe, which the element prevents.
 - **The server has to allow other origins** (CORS), because the tiles are drawn with WebGL. Leaflet does not need that.
 
+## WMS layers
+
+`<cesium-wms-tile-layer>` shows the images of a Web Map Service. It needs the address of the server, and the names of its `layers`:
+
+```html
+<cesium-wms-tile-layer
+  url="https://wms.geo.admin.ch/"
+  layers="ch.bafu.schutzgebiete-paerke_nationaler_bedeutung"
+  transparent
+  bounds="45.7, 5.8, 47.9, 10.6"
+  attribution="&copy; swisstopo"
+></cesium-wms-tile-layer>
+```
+
+| Attribute     | What it says                                                                                 | Default                                    |
+| ------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `url`         | The address of the server. It can have a `{s}` for one of the `subdomains`                   |                                            |
+| `layers`      | The names of the layers, separated by commas                                                 |                                            |
+| `styles`      | The names of their styles, in the same order. The last ones can be missing                   | Those of the server                        |
+| `format`      | The format of the images                                                                     | `image/jpeg`, `image/png` if `transparent` |
+| `transparent` | Whether the layers below are seen where this one has nothing                                 | `false`                                    |
+| `version`     | The version of WMS: `1.0.0`, `1.1.0`, `1.1.1` or `1.3.0`                                     | `1.1.1`                                    |
+| `crs`         | The reference system of the images: `EPSG:4326`, `CRS:84` or `EPSG:3857`                     | `EPSG:4326`                                |
+| `params`      | Other parameters of all requests, such as a time, as a JSON object: `{"TIME": "2026-01-01"}` |                                            |
+
+`tile-size`, `min-zoom`, `max-zoom`, `bounds`, `attribution` and `opacity` work as for [other layers](#layers).
+
+- **Images in degrees go to the poles,** and those in web mercator do not. CesiumJS turns the latter into degrees itself. Take `EPSG:3857` if the server is faster with it, or has nothing else.
+- **The attributes for the server are those of `<leaflet-wms-tile-layer>`,** except `service`, `request` and `uppercase`, which are not needed here. There is no `drawn-within` either.
+
+## WMTS layers
+
+`<cesium-wmts-tile-layer>` shows a layer of a Web Map Tile Service. It is registered on its own, since what reads the description of a server would make each app larger:
+
+```js
+import "@mapez/cesium-wc/define";
+import "@mapez/cesium-wc/define-wmts"; // or defineWMTSElement() of "@mapez/cesium-wc/wmts"
+```
+
+Say where the server is, and which layer. The element reads the rest from the description that each WMTS has of itself: the addresses of the tiles, their zooms, the format and the area:
+
+```html
+<cesium-wmts-tile-layer
+  url="https://wmts.geo.admin.ch/EPSG/3857/1.0.0/WMTSCapabilities.xml"
+  layer="ch.swisstopo.pixelkarte-farbe"
+  attribution="&copy; swisstopo"
+></cesium-wmts-tile-layer>
+```
+
+| Attribute     | What it says                                                                                      | Default                                  |
+| ------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `url`         | The address of the server, or that of its description, which often ends in `WMTSCapabilities.xml` |                                          |
+| `layer`       | The name of the layer, which is its `ows:Identifier` in the description                           |                                          |
+| `layer-style` | The name of the style                                                                             | That of the server                       |
+| `format`      | The format, such as `image/png`                                                                   | The first one of images                  |
+| `dimensions`  | Values such as a time, as a JSON object: `{"Time": "2026-01-01"}`                                 | Those of the server                      |
+| `matrix-set`  | The name of the grid of the tiles                                                                 | The one that fits and has the most zooms |
+| `params`      | Other parameters of all requests, such as a key, as a JSON object                                 |                                          |
+
+`min-zoom`, `max-zoom`, `bounds`, `attribution` and `opacity` work as for [other layers](#layers). `tile-size`, `subdomains` and `tms` do nothing, since the description has all of that.
+
+- **The tiles have to be in web mercator or in degrees,** with the usual zooms, since CesiumJS has no others. For a layer that has only other ones, the error says which.
+- **The server has to allow other origins to read its description.** If it does not, put a copy on your own server, and take its address as `url`. The tiles themselves need the permission too, as for all layers.
+- **The description is loaded once** for all layers of a server that are on the page. Until it is there, `element.cesium` is a layer that is not `ready`.
+- **Errors,** such as a layer that the server does not have, are in the console. To have them yourself, listen to `errorEvent` of the `ImageryLayer`, as in `layer.cesium.errorEvent.addEventListener((error) => …)`.
+
 ## Clicks and other pointer events
 
 Listen to the map as to any element. Its events say where on the globe they are:
@@ -158,6 +224,62 @@ What `hitTest` gives is the `hit` of the event. `undefined`, `null` and `false` 
 - **A layer is asked only for events that it has a listener for,** and only where it can be seen: not in the sky, and not outside its `bounds`.
 - **`hitTest` can ask a server.** For `click` and `contextmenu` it can give a promise. Layers below wait for it for 500 ms (`yield-after`), and after 1000 ms (`give-up-after`) there is no hit. The map gets the click if nobody wants it and the globe has not moved.
 - **The globe can be turned from a hit,** unless the layer listens to `pointerdown`. It then has all moves until the button is up, such as to drag something.
+
+### Clicks on WMS and WMTS layers
+
+These layers need no `hitTest`. Listen to the element, and it asks the server what is there, with GetFeatureInfo:
+
+```js
+const layer = document.querySelector("cesium-wms-tile-layer");
+
+layer.addEventListener("click", ({ hit }) => {
+  for (const { layer: name, properties } of hit) {
+    console.log(name, properties);
+  }
+});
+```
+
+The `hit` is a list of features. When there are none, the click goes on to the layers below. Each feature has the same form for every server, and as in [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc#clicks-on-wms-layers):
+
+| Property     | What it is                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `layer`      | The layer that it is of, as far as the answer says                                                                    |
+| `id`         | Its id, if it has one                                                                                                 |
+| `properties` | What the server says about it, by name                                                                                |
+| `source`     | The feature as the server gave it. Its geometry is there, often in the reference system of the images, not in degrees |
+
+| Attribute       | What it says                                                                                       | Default                                                |
+| --------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `info-format`   | The format. Without a `readInfo`, it has to be GeoJSON                                             | `application/json`, and for a WMTS what the server has |
+| `query-layers`  | The layers to ask, separated by commas. Only for a WMS                                             | All of `layers`                                        |
+| `feature-count` | How many features to give at most. Only for a WMS                                                  | `10`                                                   |
+| `wms-url`       | The address of a WMS with the same layer, for a WMTS that only has images. It answers in its place |                                                        |
+
+- **The question is about the image that the globe shows there,** so `params`, such as a time, go with it. CesiumJS does not say which image that is. The element finds it in the same way as CesiumJS. On a tilted globe, it is now and then the one of the next zoom, which shows the same place too.
+- **Only `click` and `contextmenu` ask,** and only when the element has a listener for it. A `Viewer` does not ask on its own when an entity is selected.
+- **The server has to allow requests from other origins.** A request that fails is no hit, and the error is in the console, or goes to `onError` of [`interactionsOf`](#layers-of-your-app).
+- **Cookies** go only to the servers that are `TrustedServers` of CesiumJS, as for the images.
+- **A slow server** needs a higher `give-up-after` than the default of 1000 milliseconds.
+
+For GML, and the XML of ArcGIS Server, there is `readGml`, in a module of its own. For any other format, `readInfo` is a function of yours:
+
+```js
+import { readGml } from "@mapez/cesium-wc/gml";
+
+layer.infoFormat = "application/vnd.ogc.gml"; // one that the server has
+layer.readInfo = readGml;
+```
+
+`featuresAt(latlng)` asks without a click. With it, a `hitTest` of your own can leave features out:
+
+```js
+layer.hitTest = async (point, { type, latlng, signal }) => {
+  if (type !== "click" || !latlng) return false; // no request each time the pointer moves
+  const features = await layer.featuresAt(latlng, { signal });
+  const rain = features.filter(({ properties }) => properties.GRAY_INDEX > 0);
+  return rain.length > 0 && rain;
+};
+```
 
 ### Layers of your app
 
@@ -300,5 +422,7 @@ customElements.define("my-grid-layer", GridLayerElement);
 Give the class a `hitTest`, and it has events too. To ask a server, `askServer(latlng, signal)` is enough: the element calls it for `click` and `contextmenu` only, and takes an empty list for no hit.
 
 `LayerElement` is the base class for anything else, such as a canvas or a `Primitive`. It also needs `addLayer`, `removeLayer`, and `placeOf`, which says [where the layer is among the others](#layers-of-your-app).
+
+`ServerTileLayerElement` is the base class of the WMS and WMTS layers, with `featuresAt`, `params` and the options of questions.
 
 For options of its own, use `defineOptions` of [`@mapez/element-core`](https://jjwtay.github.io/MapEZ/packages/element-core).

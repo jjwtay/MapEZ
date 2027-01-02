@@ -1,9 +1,10 @@
 import { defineElements, type NamedElementClass } from "@mapez/element-core";
 import { MapElement } from "./elements/map-element.js";
 import { TileLayerElement } from "./elements/tile-layer-element.js";
+import { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 
 /** Every element class of this package. */
-const ELEMENTS: readonly NamedElementClass[] = [MapElement, TileLayerElement];
+const ELEMENTS: readonly NamedElementClass[] = [MapElement, TileLayerElement, WMSTileLayerElement];
 
 /**
  * Registers the elements of this package under their tag names, such as

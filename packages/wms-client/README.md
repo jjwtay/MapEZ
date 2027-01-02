@@ -1,8 +1,8 @@
 # @mapez/wms-client
 
-Asks a WMS server what is at a place, and has the answer as a list of features. It knows no map library, so it works with Leaflet, CesiumJS and any other. The requests are made by [`wms-ts`](https://www.npmjs.com/package/@wms-ts/request), which can also make those for images.
+Asks a WMS server what is at a place, and has the answer as a list of features. It also makes the addresses of images. It knows no map library, so it works with Leaflet, CesiumJS and any other. The requests are made by [`wms-ts`](https://www.npmjs.com/package/@wms-ts/request).
 
-For Leaflet, [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) has elements that do all of this.
+[`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) for Leaflet and [`@mapez/cesium-wc`](https://jjwtay.github.io/MapEZ/packages/cesium-wc) for CesiumJS have elements that do all of this.
 
 ## Install
 
@@ -42,6 +42,31 @@ for (const { layer, properties } of features) {
 | `init`         |                    | As for `fetch`, such as a `signal` to stop it, and `credentials` |
 
 The server has to allow requests from other origins. The promise is rejected when it does not, or when the server has an error.
+
+## Show an image
+
+`wmsImageUrl` gives the address of an image of a box, in the units of its reference system:
+
+```ts
+import { wmsImageUrl } from "@mapez/wms-client";
+
+image.src = wmsImageUrl(
+  "https://wms.geo.admin.ch/",
+  { crs: "EPSG:4326", box: [5.8, 45.7, 10.6, 47.9], width: 960, height: 440 },
+  { layers: ["ch.bafu.schutzgebiete-paerke_nationaler_bedeutung"], transparent: true },
+);
+```
+
+The box is `[west, south, east, north]` for every version of WMS. With `1.3.0`, the address has the order that the reference system wants.
+
+| Option        | Default                                    |                                                           |
+| ------------- | ------------------------------------------ | --------------------------------------------------------- |
+| `layers`      |                                            | The names of the layers                                   |
+| `styles`      | Those of the server                        | The names of their styles. The last ones can be missing   |
+| `format`      | `image/jpeg`, `image/png` if `transparent` | The format of the image                                   |
+| `transparent` | `false`                                    | Whether what is below is seen where the image has nothing |
+| `version`     | `1.1.1`                                    | The version of WMS                                        |
+| `params`      |                                            | Other parameters, such as `TIME`                          |
 
 ## Ask about an image
 

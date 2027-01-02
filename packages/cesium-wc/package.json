@@ -14,7 +14,8 @@
   ],
   "type": "module",
   "sideEffects": [
-    "./dist/define.js"
+    "./dist/define.js",
+    "./dist/define-wmts.js"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -27,6 +28,14 @@
       "types": "./dist/define.d.ts",
       "import": "./dist/define.js"
     },
+    "./define-wmts": {
+      "types": "./dist/define-wmts.d.ts",
+      "import": "./dist/define-wmts.js"
+    },
+    "./gml": {
+      "types": "./dist/gml.d.ts",
+      "import": "./dist/gml.js"
+    },
     "./interactions": {
       "types": "./dist/interactions.d.ts",
       "import": "./dist/interactions.js"
@@ -34,6 +43,10 @@
     "./react": {
       "types": "./dist/react.d.ts",
       "import": "./dist/react.js"
+    },
+    "./wmts": {
+      "types": "./dist/wmts.d.ts",
+      "import": "./dist/wmts.js"
     }
   },
   "publishConfig": {
@@ -44,9 +57,12 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@mapez/client-core": "^0.4.1",
     "@mapez/element-core": "^0.4.1",
     "@mapez/interactions": "^0.4.1",
-    "@mapez/mapi": "^0.4.1"
+    "@mapez/mapi": "^0.4.1",
+    "@mapez/wms-client": "^0.4.1",
+    "@mapez/wmts-client": "^0.4.1"
   },
   "devDependencies": {
     "cesium": "^1.148.1"

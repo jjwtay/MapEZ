@@ -9,7 +9,12 @@ export { CesiumElement, type CesiumElementEventMap } from "./elements/cesium-ele
 export { ImageryLayerElement } from "./elements/imagery-layer-element.js";
 export { LayerElement } from "./elements/layer-element.js";
 export { MapElement } from "./elements/map-element.js";
+export {
+  type FeaturesAtOptions,
+  ServerTileLayerElement,
+} from "./elements/server-tile-layer-element.js";
 export { TileLayerElement } from "./elements/tile-layer-element.js";
+export { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 export type {
   DrawnInScene,
   DrawnOnGround,
@@ -25,5 +30,7 @@ export type {
   MapElementEventMap,
   MapPointerEvent,
 } from "./internal/pointer-events.js";
+export type { GlobeCrs } from "./internal/server-imagery-provider.js";
 export type { Globe } from "./internal/widget-of.js";
+export type { LayerFeature, ReadInfo } from "@mapez/client-core";
 export type { DrawnOnPage } from "@mapez/interactions";

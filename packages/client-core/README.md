@@ -100,4 +100,6 @@ if (!found) {
 const tile = found.tiles.tileOf({ x: 4, y: 2, z: 3 }); // { level, column, row }, or undefined
 ```
 
+For a map library that has several grids, give `misfit` a list of them.
+
 Servers round their numbers, and have names of their own for the zooms, so the grids are compared by the sizes of their pixels and the places of their corners.

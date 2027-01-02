@@ -184,4 +184,21 @@ describe("misfit", () => {
       'The tiles of "roads" do not fit to the zooms of the map, which begin with 0.703125 units per pixel. Give the map a CRS with the resolutions of "north" (0.5625, 0.28125) and its origin (-180, 90)',
     );
   });
+
+  it("has several maps, when one can have any of them", () => {
+    const maps = [DEGREES, WEB_MERCATOR];
+    expect(misfit(maps, "roads", [grid("rd", [], "EPSG:28992")]).message).toBe(
+      'The layer "roads" has no tiles for a map in EPSG:4326 or EPSG:3857, only in EPSG:28992 (rd)',
+    );
+    // Such a map cannot be given another reference system.
+    const own = levels([0, 1]).map(({ id, corner, tileSize, resolution }) => ({
+      id,
+      corner,
+      tileSize,
+      resolution: resolution * 0.8,
+    }));
+    expect(misfit(maps, "roads", [grid("rd", [], "EPSG:28992"), grid("odd", own)]).message).toBe(
+      'The tiles of "roads" do not fit to the zooms of the map, which begin with 156543.033928 units per pixel in EPSG:3857. Those of "odd" have 125234.427142, 62617.2135712',
+    );
+  });
 });

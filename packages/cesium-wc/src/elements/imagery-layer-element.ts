@@ -60,6 +60,10 @@ export abstract class ImageryLayerElement<
    */
   protected override addLayer(layer: T, { scene }: CesiumWidget): void {
     scene.imageryLayers.add(layer, this.#indexIn(scene.imageryLayers));
+    if (!layer.ready) {
+      // An app can have CesiumJS draw only when something has changed, which it does not see here.
+      layer.readyEvent.addEventListener(() => scene.requestRender());
+    }
   }
 
   /**

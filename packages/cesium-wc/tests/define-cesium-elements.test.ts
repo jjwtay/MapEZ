@@ -1,23 +1,26 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { defineCesiumElements, MapElement, TileLayerElement } from "../src/index.js";
+import {
+  defineCesiumElements,
+  MapElement,
+  TileLayerElement,
+  WMSTileLayerElement,
+} from "../src/index.js";
 
-const TAGS = ["cesium-map", "cesium-tile-layer"];
+const TAGS = ["cesium-map", "cesium-tile-layer", "cesium-wms-tile-layer"];
+const CLASSES = [MapElement, TileLayerElement, WMSTileLayerElement];
 
 describe("defineCesiumElements", () => {
   it("registers each element under its name, in any registry", () => {
     const define = vi.fn<CustomElementRegistry["define"]>();
     defineCesiumElements({ define, get: () => undefined });
-    expect(define.mock.calls).toEqual([
-      ["cesium-map", MapElement],
-      ["cesium-tile-layer", TileLayerElement],
-    ]);
+    expect(define.mock.calls).toEqual(TAGS.map((tag, index) => [tag, CLASSES[index]]));
   });
 
   it("is done by the module for it, and can be done again", async () => {
-    expect(TAGS.map((tag) => customElements.get(tag))).toEqual([undefined, undefined]);
+    expect(TAGS.map((tag) => customElements.get(tag))).toEqual(TAGS.map(() => undefined));
     await import("../src/define.js");
     defineCesiumElements();
-    expect(TAGS.map((tag) => customElements.get(tag))).toEqual([MapElement, TileLayerElement]);
+    expect(TAGS.map((tag) => customElements.get(tag))).toEqual(CLASSES);
   });
 });

@@ -1,6 +1,6 @@
 # CesiumJS web components
 
-`@mapez/cesium-wc` lets you build a [CesiumJS](https://cesium.com/platform/cesiumjs/) globe in HTML. This guide sets it up, shows two layers of tiles, changes them from JavaScript, and listens to clicks. The [package page](/packages/cesium-wc) lists every element and option.
+`@mapez/cesium-wc` lets you build a [CesiumJS](https://cesium.com/platform/cesiumjs/) globe in HTML. This guide sets it up, shows two layers of tiles, changes them from JavaScript, adds layers of map servers, and listens to clicks. The [package page](/packages/cesium-wc) lists every element and option.
 
 ## Set up
 
@@ -78,6 +78,36 @@ localStorage.setItem("view", JSON.stringify({ position, height, heading, pitch, 
 Object.assign(map, JSON.parse(localStorage.getItem("view") ?? "{}"));
 ```
 
+## Add layers of map servers
+
+`<cesium-wms-tile-layer>` shows the images of a WMS, and `<cesium-wmts-tile-layer>` the tiles of a WMTS. The latter is registered on its own:
+
+```ts
+import "@mapez/cesium-wc/define-wmts";
+```
+
+Here are the parks of Switzerland over its map:
+
+```html
+<cesium-map position="46.66, 10.17" height="100000" style="height: 400px">
+  <cesium-wmts-tile-layer
+    url="https://wmts.geo.admin.ch/EPSG/3857/1.0.0/WMTSCapabilities.xml"
+    layer="ch.swisstopo.pixelkarte-farbe"
+    attribution="&copy; swisstopo"
+  ></cesium-wmts-tile-layer>
+  <cesium-wms-tile-layer
+    id="parks"
+    url="https://wms.geo.admin.ch/"
+    layers="ch.bafu.schutzgebiete-paerke_nationaler_bedeutung"
+    transparent
+    bounds="45.7, 5.8, 47.9, 10.6"
+    opacity="0.6"
+  ></cesium-wms-tile-layer>
+</cesium-map>
+```
+
+A WMTS says itself which tiles it has, and where. For a WMS, `bounds` keeps the globe from asking for images of the rest of the world.
+
 ## Listen to clicks
 
 The events of the map say where on the globe they are. In the sky, there is no `latlng`:
@@ -100,6 +130,18 @@ lights.hitTest = (point, { latlng }) =>
   latlng && cities.find(({ lat, lng }) => Math.hypot(lat - latlng.lat, lng - latlng.lng) < 0.2);
 lights.addEventListener("click", ({ hit }) => console.log(hit.name));
 ```
+
+Layers of a WMS or WMTS need no `hitTest`. They ask their server, and the hit is a list of features:
+
+```ts
+const parks = document.querySelector("#parks");
+
+parks.addEventListener("click", ({ hit }) => {
+  for (const { properties } of hit) console.log(properties);
+});
+```
+
+The package page says [what to ask for, and how to read other formats](/packages/cesium-wc#clicks-on-wms-and-wmts-layers).
 
 `hitTest` can also ask a server and give a promise. Canvases, entities and imagery that your app adds itself can [take part too](/packages/cesium-wc#layers-of-your-app).
 

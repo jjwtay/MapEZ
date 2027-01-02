@@ -1,4 +1,12 @@
-import { type Box, fittingGrid, type MapGrid, type MapTile, misfit } from "@mapez/client-core";
+import {
+  type Box,
+  type FittingGrid,
+  fittingGrid,
+  type MapGrid,
+  type MapTile,
+  misfit,
+  type TileGrid,
+} from "@mapez/client-core";
 import { layersOf, tileGridOf, tileSourceOf } from "@wmts-ts/parser";
 import { getTileUrl, type TileSource } from "@wmts-ts/request";
 import type { WMTSCapabilities, WMTSOptions, WMTSTiles } from "../types.js";
@@ -69,11 +77,28 @@ function boundsOf({ BoundingBox = [] }: Layer): Box | undefined {
     : undefined;
 }
 
+/** How many zooms there are after the first one. */
+const zoomsOf = ({ tiles }: FittingGrid): number => tiles.maxZoom - tiles.minZoom;
+
+/** The grid of the map that has tiles for the most zooms, and which ones. */
+function bestOf(
+  maps: readonly MapGrid[],
+  grids: readonly TileGrid[],
+): (FittingGrid & { readonly map: MapGrid }) | undefined {
+  const fitting = maps.flatMap((map) => {
+    const found = fittingGrid(map, grids);
+    return found ? [{ ...found, map }] : [];
+  });
+  const most = Math.max(...fitting.map(zoomsOf));
+  return fitting.find((one) => zoomsOf(one) === most);
+}
+
 /**
  * Chooses the tiles of a layer that fit to a map.
  *
  * @param capabilities - The description of the server, of {@link loadCapabilities}.
- * @param map - The grid of the map, such as `WEB_MERCATOR` of `@mapez/client-core`.
+ * @param map - The grid of the map, such as `WEB_MERCATOR` of `@mapez/client-core`. Or several for a map
+ * that can have any of them, such as a globe: it is the one with the most zooms then, and else the first.
  * @param options - The layer, and what to show of it.
  * @returns The tiles.
  * @throws When the server does not have what is asked for, or nothing that fits to the map. The
@@ -91,7 +116,7 @@ function boundsOf({ BoundingBox = [] }: Layer): Box | undefined {
  */
 export function chooseTiles(
   capabilities: WMTSCapabilities,
-  map: MapGrid,
+  map: MapGrid | readonly MapGrid[],
   { layer: name, style, format, matrixSet, dimensions = {}, params }: WMTSOptions,
 ): WMTSTiles {
   const layer = layerOf(capabilities, name);
@@ -116,7 +141,7 @@ export function chooseTiles(
     crs,
     levels: levels.filter((level) => !limits || Object.hasOwn(limits, level.id)),
   }));
-  const fitting = fittingGrid(map, grids);
+  const fitting = bestOf("crs" in map ? [map] : map, grids);
   const found = fitting && sources.get(fitting.id);
   if (!found) {
     throw misfit(map, name, grids);
@@ -126,6 +151,7 @@ export function chooseTiles(
   return {
     ...tiles,
     layer: name,
+    map: fitting.map,
     source,
     infoFormats: [...(layer.InfoFormat ?? []), ...Object.keys(source.infoTemplates ?? {})],
     bounds: boundsOf(layer),

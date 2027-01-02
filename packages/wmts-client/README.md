@@ -32,6 +32,8 @@ tiles.urlOf({ x: 133, y: 90, z: 8 }); // the address of an image, or undefined w
 
 `style`, `format`, `matrixSet`, `dimensions` and `params` choose something else than what the server has first.
 
+Some map libraries can show tiles of several grids. Give them all, as in `chooseTiles(capabilities, [DEGREES, WEB_MERCATOR], { layer })`. The tiles are then those with the most zooms, and `tiles.map` is the grid that they fit to.
+
 - **The server has to allow other origins to read its description.** If it does not, put a copy on your own server.
 - **The description is loaded once** for all who have it at the same time. Keep the promise of `loadCapabilities` for as long as you need it.
 - **Nothing fits** when the server has no tiles in the reference system of the map, or only for other zooms. The error then says what it has. `mapGrid` of [`@mapez/client-core`](https://jjwtay.github.io/MapEZ/packages/client-core) describes maps with other grids.

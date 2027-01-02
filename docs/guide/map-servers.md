@@ -4,13 +4,13 @@ WMS, WMTS and ArcGIS servers can do more than give images: they say what is at a
 
 | Package                                             | Use it for                                                          |
 | --------------------------------------------------- | ------------------------------------------------------------------- |
-| [`@mapez/wms-client`](/packages/wms-client)         | Clicks on the layers of a WMS                                       |
+| [`@mapez/wms-client`](/packages/wms-client)         | The images of a WMS, and clicks on them                             |
 | [`@mapez/wmts-client`](/packages/wmts-client)       | The tiles of a WMTS, and clicks on them                             |
 | [`@mapez/arcgis-client`](/packages/arcgis-client)   | Services of ArcGIS, with clicks, features and logins                |
 | [`@mapez/client-core`](/packages/client-core)       | What they share: features, places in a reference system, and grids  |
 | [`@mapez/feature-canvas`](/packages/feature-canvas) | Drawing features on a canvas, and finding the one under the pointer |
 
-For Leaflet, there are ready-made elements on top of them: see [Leaflet web components](/guide/leaflet-web-components). The rest of this page is for other libraries, with CesiumJS as the example.
+There are ready-made elements on top of them: see [Leaflet web components](/guide/leaflet-web-components), and [CesiumJS web components](/guide/cesium-web-components) for WMS and WMTS. The rest of this page is for using the clients directly, with CesiumJS as the example.
 
 ## Say where a click is
 
@@ -71,6 +71,9 @@ const capabilities = await loadCapabilities("https://example.com/WMTSCapabilitie
 const tiles = chooseTiles(capabilities, WEB_MERCATOR, { layer: "roads" });
 const [tileWidth, tileHeight] = tiles.tileSize;
 
+const nothing = document.createElement("canvas");
+nothing.width = nothing.height = 1;
+
 const provider = new UrlTemplateImageryProvider({
   url: "", // each tile has its own, below
   tilingScheme: new WebMercatorTilingScheme(),
@@ -82,11 +85,15 @@ const provider = new UrlTemplateImageryProvider({
 provider.requestImage = (x, y, level) => {
   const url = tiles.urlOf({ x, y, z: level });
   return url === undefined
-    ? undefined
+    ? Promise.resolve(nothing) // CesiumJS would ask again and again for undefined
     : Resource.fetchImage({ url, preferImageBitmap: true, flipY: true });
 };
 scene.imageryLayers.addImageryProvider(provider);
 ```
+
+CesiumJS can show tiles in degrees too, with its `GeographicTilingScheme`. Give `chooseTiles` both grids, as `[DEGREES, WEB_MERCATOR]`, and `tiles.map` is the one that fits.
+
+For a WMS, `wmsImageUrl` of `@mapez/wms-client` gives the address of an image for any box.
 
 Images of an ArcGIS server that wants a login cannot be loaded by their address alone. `loadImage` of `@mapez/arcgis-client` sends the login along. WebGL has images upside down, so flip them:
 
