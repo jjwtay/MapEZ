@@ -274,6 +274,17 @@ describe("<leaflet-wmts-tile-layer>", () => {
     expect(urls()).toEqual(after);
   });
 
+  it("keeps the layer with the same address, and has another one for another address", async () => {
+    const { element } = await setup();
+    const { leaflet, url } = element;
+    element.url = url;
+    await settle();
+    expect(element.leaflet).toBe(leaflet);
+    element.url = `${url}?other`;
+    await settle();
+    expect(element.leaflet).not.toBe(leaflet);
+  });
+
   it("changes the dimensions in place too, such as the time", async () => {
     const template = "https://tiles.example/{Time}/{TileMatrix}/{TileRow}/{TileCol}";
     server.describe = () =>

@@ -208,6 +208,8 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 
 Any other change replaces the Leaflet object, once per task however many options changed. A replaced map keeps its view, panes, layers and controls. Removing an attribute, or setting a property to `undefined`, restores Leaflet's default.
 
+A value that the option has already changes nothing: a new array or object with the same in it does not replace the Leaflet object or load anything again. A map that is already at a `center` or `zoom`, and a marker that is already at a `latlng`, do not move and have no events of it. Only an object of a class, such as a `crs`, a `renderer` or a `client`, always counts as a new value.
+
 The map's `center` and `zoom` and a marker's `latlng` read the Leaflet object's current state, so they stay right as the user pans, zooms and drags. When the element replaces the object, or is removed and added back, the new object starts from that state.
 
 A new `crs` keeps the view of the map. If the center is not on the map of the new CRS, such as Europe on a map of the Arctic, the map moves to the middle of the bounds of the CRS.
@@ -219,11 +221,13 @@ Each element's `leaflet` property is its Leaflet object (`L.Map`, `L.TileLayer`,
 Whenever an element creates a Leaflet object, including when it replaces one, it dispatches a `leaflet-ready` event whose `detail` is the new object. An element already in the document has fired it, so set up the current object too:
 
 ```js
-const setUp = (layer) => layer.on("dragend", () => console.log("dragged"));
+const setUp = (map) => map.on("zoomlevelschange", () => console.log(map.getMaxZoom()));
 
-if (marker.leaflet) setUp(marker.leaflet);
-marker.addEventListener("leaflet-ready", (event) => setUp(event.detail));
+if (map.leaflet) setUp(map.leaflet);
+map.addEventListener("leaflet-ready", (event) => setUp(event.detail));
 ```
+
+Most events of Leaflet do not need this, since the elements [have them too](#events-of-leaflet).
 
 ## Clicks and other pointer events
 
@@ -247,9 +251,49 @@ Whether the map also gets a `click`, `dblclick`, `contextmenu`, `pointerover` or
 
 An event that is kept from the map does not reach the rest of the page either.
 
-`<leaflet-map>` itself gets the browser's plain events: they have no `latlng`, and a `click` also comes from a control or at the end of a drag. For Leaflet's map events, use `map.leaflet.on("click", …)`.
+`<leaflet-map>` itself gets the browser's own events, with the `latlng`, `containerPoint` and `layerPoint` of Leaflet:
+
+```js
+map.addEventListener("click", ({ latlng }) => {
+  if (latlng) console.log(latlng.lat, latlng.lng);
+});
+```
+
+- **Without a `latlng`** are those that Leaflet's map does not get: a click on a control, one at the end of a drag, and one that a layer has for itself, such as a marker with a popup.
+- **Listen on the element itself.** A listener further out, such as React's `onClick`, gets the event without a `latlng` unless the element has one too.
+- **A listener for `contextmenu`** keeps the browser from showing its own menu, as in Leaflet.
 
 Listen on the layer element itself, or on a [`<leaflet-feature-group>`](#groups) around it: the events don't bubble to `<leaflet-pane>` or other parents. Define the elements before you call `addEventListener`; attributes such as `onclick` work either way.
+
+## Events of Leaflet
+
+The elements have the events of Leaflet, with the same names and what Leaflet says with them:
+
+```js
+map.addEventListener("moveend", () => console.log(map.center, map.zoom));
+marker.addEventListener("dragend", ({ distance }) => console.log(marker.latLng, distance));
+tiles.addEventListener("tileerror", ({ coords, error }) => console.log(coords, error));
+```
+
+| Element                  | Events                                                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| map: view                | `movestart`, `move`, `moveend`, `zoomstart`, `zoom`, `zoomend`, `dragstart`, `drag`, `dragend`, `resize`        |
+| map: what is on it       | `layeradd`, `layerremove`, `popupopen`, `popupclose`, `tooltipopen`, `tooltipclose`                             |
+| map: its controls        | `baselayerchange`, `overlayadd`, `overlayremove`, `enterfullscreen`, `exitfullscreen`                           |
+| map: others              | `locationfound`, `locationerror`, `boxzoomstart`, `boxzoomend`                                                  |
+| marker                   | `dragstart`, `drag`, `dragend`, `movestart`, `move`, `moveend`                                                  |
+| tile and grid layers     | `loading`, `load`, `tileloadstart`, `tileload`, `tileerror`, `tileunload`, `tileabort`                          |
+| layers of ArcGIS         | `loading`, `load`                                                                                               |
+| image and video overlays | `load`, `error`                                                                                                 |
+| all layers               | `popupopen`, `popupclose`, `tooltipopen`, `tooltipclose`, for a feature group and GeoJSON also with the `layer` |
+
+- **They do not bubble.** Listen on the element that has the event. An event of a marker does not get to the map, but Leaflet tells its map of popups, tooltips and layers too.
+- **Listeners stay** when the element replaces its Leaflet object. A popup or tooltip that is open again afterwards has no events of that.
+- **Set values in them** as you like. A map that is set to where it is does not move again.
+- **The first view of a map** has no events, since it is there as soon as the map is. Use `leaflet-ready` for it. Tiles that are loading at once do have them, if you listen before the layer is in a map.
+- **As an attribute,** only those work that the browser knows from other elements, such as `onload` and `ondragend`. For others, such as `moveend`, use `addEventListener`.
+- **Something dragged in the map,** such as a picture in your own control, has a `dragstart` of the browser, which bubbles. Its `target` is not the map.
+- **Any other event** of Leaflet needs the [`leaflet` property](#leaflet-objects-and-events).
 
 ## TypeScript
 
@@ -265,7 +309,7 @@ layer.url = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 map?.querySelector("leaflet-pane")?.append(layer);
 ```
 
-`addEventListener` knows the events of each element, such as `leaflet-ready` with its Leaflet object as `detail`. In a list of different elements, an event has the types of all of them:
+`addEventListener` knows the events of each element, such as `popupopen` with its `popup`, and `leaflet-ready` with its Leaflet object as `detail`. In a list of different elements, an event has the types of all of them:
 
 ```ts
 import type { ArcGISFeatureLayerElement, WMSTileLayerElement } from "@mapez/leaflet-wc";
@@ -297,11 +341,41 @@ declare global {
 The elements work as tags in React 19, which passes props to custom elements as properties. Earlier versions of React are not supported.
 
 - **Options:** use the property names, with values rather than text: `center={[51.505, -0.09]}`, `latLng={position}`, `maxZoom={19}`.
-- **Events:** use `on` and the event's exact name, in lowercase: `onclick`, `onpointerover`, `onleaflet-ready`. React's own `onClick` does nothing on layer elements, because their events don't bubble.
+- **Events:** use `on` and the event's exact name, in lowercase: `onclick`, `onmoveend`, `onpopupclose`, `onleaflet-ready`. React's own `onClick` does nothing on layer elements, because their events don't bubble, and on `<leaflet-map>` it has no `latlng`.
 - **Popups, tooltips, `<leaflet-control>` and `<leaflet-div-icon>`:** the element moves its children to where they are shown. React can still change, add and remove them, and its handlers on them work, such as `onClick`. Leaflet keeps some events of popups and controls from the page, though: use `onPointerDownCapture`, `onDoubleClickCapture`, `onContextMenuCapture` and `onWheelCapture`, because these do not run without `Capture`.
 - **Functions of `<leaflet-geojson>`:** keep `pointToLayer`, `filter`, `coordsToLatLng` and `leafletOnEachFeature` the same between renders, such as with `useCallback` or outside of the component. With a new one, all features are made again.
 - **Layers that users turn off:** [the layers control](#layers-control) sets `hidden` without React knowing, like Leaflet closes a popup. A layer stays off when your component renders again with the same `hidden`.
-- **Reopening a popup:** Leaflet can close a popup without React knowing. Give it a new `key` to open a new one, as the example at the top does.
+- **The view in a state:** set it in `onmoveend`, as below. Without that, a map that the user has moved stays there when your component renders again with the same `center` and `zoom`, but goes back for a new array.
+- **Reopening a popup:** Leaflet can close a popup without React knowing. Give it a new `key` to open a new one, as the example at the top does, or keep `open` in a state that `onpopupclose` of its layer, or of the map, changes.
+
+```tsx
+import { useState } from "react";
+import type { LatLngExpression } from "leaflet";
+import { MapElement } from "@mapez/leaflet-wc";
+
+export function Map() {
+  const [center, setCenter] = useState<LatLngExpression>([51.505, -0.09]);
+  const [open, setOpen] = useState(false);
+
+  return (
+    <leaflet-map
+      center={center}
+      zoom={13}
+      onmoveend={({ target }) => {
+        if (target instanceof MapElement && target.center) setCenter(target.center);
+      }}
+    >
+      <leaflet-marker
+        latLng={[51.5, -0.09]}
+        onpopupopen={() => setOpen(true)}
+        onpopupclose={() => setOpen(false)}
+      >
+        <leaflet-popup open={open}>Hello</leaflet-popup>
+      </leaflet-marker>
+    </leaflet-map>
+  );
+}
+```
 
 For TypeScript, import the types of the tags once, anywhere in your project. They need `@types/react` 19:
 
@@ -1403,7 +1477,3 @@ npm run demo
 or from the repository root with `npm run demo -w @mapez/leaflet-wc`. `npm run demo:build` builds it into `demo/dist`. It loads tiles and imagery from OpenStreetMap, OpenTopoMap, NASA GIBS and Mapbox, so it needs a network connection.
 
 A second page, `wms.html`, browses a Web Map Service. It lists the layers of a server, draws one with `<leaflet-wms-tile-layer>`, and shows what is at a click. [wms-ts](https://github.com/jjwtay/wms-ts) reads the server and builds the requests; it is a dependency of the demo only. The server has to allow requests from other origins, support WMS 1.3.0, and give feature info in GML.
-
-## Not yet covered
-
-- Leaflet's own events, such as `moveend`, are not events of the elements. Listen to them on the `leaflet` property.

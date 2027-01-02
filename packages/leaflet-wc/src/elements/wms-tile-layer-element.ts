@@ -20,6 +20,13 @@ import { TileLayerElement } from "./tile-layer-element.js";
 /** The keys each layer last received from the `params` option, to clear them when it changes. */
 const extraParamKeys = new WeakMap<WMSTileLayer, readonly string[]>();
 
+/** Changes parameters of a layer if they are other ones, since it then loads all of its tiles again. */
+function change(layer: WMSTileLayer, params: Readonly<Record<string, unknown>>): void {
+  if (Object.entries(params).some(([name, value]) => layer.wmsParams[name] !== value)) {
+    layer.setParams(params);
+  }
+}
+
 /** Replaces a layer's extra WMS parameters, clearing keys no longer given. */
 function setExtraParams(layer: WMSTileLayer, params: Readonly<Record<string, unknown>>): void {
   const cleared = Object.fromEntries(
@@ -28,7 +35,7 @@ function setExtraParams(layer: WMSTileLayer, params: Readonly<Record<string, unk
       .map((key) => [key, undefined]),
   );
   extraParamKeys.set(layer, Object.keys(params));
-  layer.setParams({ ...cleared, ...params });
+  change(layer, { ...cleared, ...params });
 }
 
 /**
@@ -103,16 +110,16 @@ export class WMSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLaye
 
   static {
     defineOptions<WMSTileLayerElement, WMSTileLayer>(this, {
-      service: { parse: parseString, update: (layer, service) => layer.setParams({ service }) },
-      request: { parse: parseString, update: (layer, request) => layer.setParams({ request }) },
-      layers: { parse: parseString, update: (layer, layers) => layer.setParams({ layers }) },
-      styles: { parse: parseString, update: (layer, styles) => layer.setParams({ styles }) },
-      format: { parse: parseString, update: (layer, format) => layer.setParams({ format }) },
+      service: { parse: parseString, update: (layer, service) => change(layer, { service }) },
+      request: { parse: parseString, update: (layer, request) => change(layer, { request }) },
+      layers: { parse: parseString, update: (layer, layers) => change(layer, { layers }) },
+      styles: { parse: parseString, update: (layer, styles) => change(layer, { styles }) },
+      format: { parse: parseString, update: (layer, format) => change(layer, { format }) },
       transparent: {
         parse: parseBoolean,
-        update: (layer, transparent) => layer.setParams({ transparent }),
+        update: (layer, transparent) => change(layer, { transparent }),
       },
-      version: { parse: parseString, update: (layer, version) => layer.setParams({ version }) },
+      version: { parse: parseString, update: (layer, version) => change(layer, { version }) },
       crs: { parse: parseCrs },
       uppercase: { parse: parseBoolean },
       params: { parse: parseRecord, option: false, update: setExtraParams },

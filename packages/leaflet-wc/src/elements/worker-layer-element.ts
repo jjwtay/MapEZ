@@ -58,11 +58,13 @@ export abstract class WorkerLayerElement<
       layers: {
         parse: parseString,
         option: false,
+        onlyChanges: true,
         update: (layer, layers) => layer.setParams({ layers: layers.split(",") }),
       },
       styles: {
         parse: parseString,
         option: false,
+        onlyChanges: true,
         update: (layer, styles) => layer.setParams({ styles: styles.split(",") }),
       },
       infoFormat: { parse: parseString, option: false, update: keepObject },

@@ -1,4 +1,5 @@
 import { ObjectElement } from "@mapez/element-core";
+import { tellAfter, whileMoving, whileReplacing } from "../internal/leaflet-events.js";
 
 /**
  * The events that every element of this package has of its own.
@@ -24,8 +25,9 @@ export interface LeafletElementEventMap<T extends object> {
  * property to `undefined` restores Leaflet's default.
  *
  * Whenever the element creates a Leaflet object it dispatches a
- * `leaflet-ready` `CustomEvent` whose `detail` is the new object; listen for
- * it to attach Leaflet event handlers.
+ * `leaflet-ready` `CustomEvent` whose `detail` is the new object. Maps and layers
+ * have the events of Leaflet too, such as `moveend`, whose listeners stay when
+ * the object is replaced. For others, listen to the new object.
  *
  * @typeParam T - The Leaflet object the element manages.
  * @typeParam Events - The events that have more than the browser's.
@@ -37,6 +39,14 @@ export abstract class LeafletElement<
   /** The Leaflet object, while the element is in the document and can create it. */
   get leaflet(): T | undefined {
     return this.object;
+  }
+
+  /** Removes the Leaflet object, or moves it with the element. Called by the browser. */
+  override disconnectedCallback(): void {
+    if (this.isConnected) {
+      whileMoving();
+    }
+    super.disconnectedCallback();
   }
 
   /**
@@ -57,5 +67,15 @@ export abstract class LeafletElement<
    */
   protected override announce(leaflet: T): void {
     this.dispatchEvent(new CustomEvent("leaflet-ready", { detail: leaflet }));
+  }
+
+  /** Removes the Leaflet object, and then dispatches the events of that. */
+  protected override teardown(): void {
+    tellAfter(() => super.teardown());
+  }
+
+  /** Replaces the Leaflet object. A popup or tooltip that stays open has no events of that. */
+  protected override rebuild(): void {
+    whileReplacing(() => super.rebuild());
   }
 }

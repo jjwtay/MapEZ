@@ -80,6 +80,16 @@ export type { CanvasLayerView } from "./internal/canvas-layer.js";
 export type { WMSWorkerLayerClient, WMSWorkerPointMap } from "./internal/wms-worker-layer.js";
 export type { WMTSWorkerLayerClient } from "./internal/wmts-worker-layer.js";
 export type {
+  GroupOverlayEventMap,
+  ImageElementEventMap,
+  LayerOverlayEventMap,
+  LeafletElementEvent,
+  LoadingEventMap,
+  MapElementEventMap,
+  MarkerElementEventMap,
+  TileElementEventMap,
+} from "./internal/leaflet-events.js";
+export type {
   LayerElementEventMap,
   LayerGroupEvent,
   LayerGroupEventMap,
@@ -87,4 +97,5 @@ export type {
   LayerHitEventMap,
   LayerPointerEvent,
   LayerPointerEventProps,
+  MapPointerEvent,
 } from "./internal/pointer-events.js";

@@ -116,15 +116,16 @@ export class TileLayerElement<Hit = unknown> extends GridLayerElement<TileLayer,
    */
   override setOption(property: string, value: unknown): void {
     const layer = this.leaflet;
-    if (layer && !this.#isOutdated && (property === "url" || property === "urlValues")) {
-      this.storeOption(property, value);
-      if (this.updateUrl(layer)) {
-        return;
-      }
+    if (!layer || (property !== "url" && property !== "urlValues")) {
+      super.setOption(property, value);
+      return;
+    }
+    this.storeOption(property, value);
+    if (this.#isOutdated || !this.updateUrl(layer)) {
       // The other one of the two can follow in the same task. Until then the layer stays as it is.
       this.#isOutdated = true;
+      this.rebuildLater();
     }
-    super.setOption(property, value);
   }
 
   /**

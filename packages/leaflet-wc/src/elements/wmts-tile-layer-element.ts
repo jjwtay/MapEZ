@@ -116,17 +116,20 @@ export class WMTSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLay
       layerStyle: {
         parse: parseString,
         option: false,
+        onlyChanges: true,
         update: (layer, layerStyle) => layer.set({ style: layerStyle }),
       },
       format: {
         parse: parseString,
         option: false,
+        onlyChanges: true,
         update: (layer, format) => layer.set({ format }),
       },
       matrixSet: { parse: parseString, option: false },
       dimensions: {
         parse: parseRecord,
         option: false,
+        onlyChanges: true,
         update: (layer, dimensions) => layer.set({ dimensions }),
       },
       params: { parse: parseRecord, option: false },
@@ -191,6 +194,9 @@ export class WMTSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLay
     return leaflet instanceof WMTSTileLayer ? leaflet.askFeatures(latLng, this, signal) : undefined;
   }
 
+  /** The address that the layer has. */
+  #url: string | undefined;
+
   /**
    * Creates the layer from the element's options.
    *
@@ -203,6 +209,7 @@ export class WMTSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLay
       return undefined;
     }
     const asked = { layer, style: layerStyle, format, matrixSet, dimensions, params };
+    this.#url = url;
     return this.withReadableImages(
       new WMTSTileLayer(url, asked, this.layerOptions<TileLayerOptions>()),
     );
@@ -211,9 +218,9 @@ export class WMTSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLay
   /**
    * Another address is another server, so the layer has to be replaced.
    *
-   * @returns `false`.
+   * @returns Whether the layer has the address already.
    */
   protected override updateUrl(): boolean {
-    return false;
+    return this.fullUrl() === this.#url;
   }
 }

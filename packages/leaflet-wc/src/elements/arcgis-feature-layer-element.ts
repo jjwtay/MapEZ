@@ -101,8 +101,16 @@ export class ArcGISFeatureLayerElement<Hit = readonly ShapeFeature[]> extends Ar
 
   static {
     defineOptions<ArcGISFeatureLayerElement, ArcGISFeatureLayer>(this, {
-      where: { parse: parseString, update: (layer, where) => layer.set({ where }) },
-      fields: { parse: parseString, update: (layer, fields) => layer.set({ fields }) },
+      where: {
+        parse: parseString,
+        onlyChanges: true,
+        update: (layer, where) => layer.set({ where }),
+      },
+      fields: {
+        parse: parseString,
+        onlyChanges: true,
+        update: (layer, fields) => layer.set({ fields }),
+      },
       maxFeatures: { parse: parseNumber },
       tolerance: { parse: parseNumber, option: false, update: keepObject },
       styleOf: { update: (layer, styleOf) => layer.set({ styleOf }) },

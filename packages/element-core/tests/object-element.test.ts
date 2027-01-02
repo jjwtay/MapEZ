@@ -17,6 +17,7 @@ class Lamp {
   color: string;
   level: number;
   isOn = true;
+  dial = 0;
   constructor(readonly options: { color?: string; level?: number; volts?: number }) {
     this.color = options.color ?? "white";
     this.level = options.level ?? 10;
@@ -45,6 +46,7 @@ class LampElement extends LightElement {
   declare level: number | undefined;
   declare maxVolts: number | undefined;
   declare note: object | undefined;
+  declare dial: number | undefined;
   declare room: string | undefined;
 
   static {
@@ -61,6 +63,14 @@ class LampElement extends LightElement {
       },
       maxVolts: { parse: parseNumber, option: "volts" },
       note: {},
+      dial: {
+        parse: parseNumber,
+        option: false,
+        onlyChanges: true,
+        update: (lamp, dial) => {
+          lamp.dial = dial;
+        },
+      },
       room: { parse: parseString, attribute: "in-room", option: false },
     });
   }
@@ -119,6 +129,7 @@ describe("ObjectElement", () => {
       "label",
       "level",
       "max-volts",
+      "dial",
       "in-room",
     ]);
   });
@@ -381,5 +392,117 @@ describe("the listeners of an element", () => {
     customElements.define("x-school-bell", SchoolBellElement);
     new SchoolBellElement().dispatchEvent(Object.assign(new Event("ring"), { rings: 3 }));
     expect(heard).toEqual([3]);
+  });
+});
+
+describe("a value that an option has already", () => {
+  it("does not replace the object", async () => {
+    const element = mount(`max-volts="12"`);
+    const { lamp } = element;
+    element.maxVolts = 12;
+    element.setAttribute("max-volts", "12");
+    element.room = undefined;
+    await settle();
+    expect(element.lamp).toBe(lamp);
+    element.maxVolts = 13;
+    await settle();
+    expect(element.lamp).not.toBe(lamp);
+  });
+
+  it("is also one of new lists and objects with the same in them", async () => {
+    const element = mount();
+    element.note = { at: [1, [2, 3]], of: { a: "b" } };
+    await settle();
+    const { lamp } = element;
+    element.note = { at: [1, [2, 3]], of: { a: "b" } };
+    await settle();
+    expect(element.lamp).toBe(lamp);
+  });
+
+  it.each([
+    [{ at: [1, [2, 4]], of: { a: "b" } }],
+    [{ at: [1, [2, 3]], of: { a: "c" } }],
+    [{ at: [1, [2, 3]], of: { a: "b" }, more: undefined }],
+    [{ at: [1, [2, 3]], off: { a: "b" } }],
+    [{ at: [1, [2, 3]], off: undefined }],
+    [{ at: [1, [2, 3, 4]], of: { a: "b" } }],
+    [{ at: { 0: 1, 1: [2, 3] }, of: { a: "b" } }],
+    [{ at: [1], of: { a: "b" } }],
+    [[1, [2, 3]]],
+  ])("is not one of %j, which has something else in it", async (note) => {
+    const element = mount();
+    element.note = { at: [1, [2, 3]], of: { a: "b" } };
+    await settle();
+    const { lamp } = element;
+    element.note = note;
+    await settle();
+    expect(element.lamp).not.toBe(lamp);
+  });
+
+  it("is not one that was changed inside", async () => {
+    const inner = [2, 3];
+    const note = { at: [1, inner] };
+    const element = mount();
+    element.note = note;
+    await settle();
+    let { lamp } = element;
+    inner[0] = 4;
+    element.note = note;
+    await settle();
+    expect(element.lamp).not.toBe(lamp);
+    ({ lamp } = element);
+    inner[0] = 5;
+    element.note = { ...note };
+    await settle();
+    expect(element.lamp).not.toBe(lamp);
+
+    // Deeper than it looks.
+    const deep = [1];
+    const nested = [[[[[[deep]]]]]];
+    element.note = nested;
+    await settle();
+    ({ lamp } = element);
+    deep[0] = 2;
+    element.note = nested;
+    await settle();
+    expect(element.lamp).not.toBe(lamp);
+  });
+
+  it("is one again after it was taken away, or changed by the library", async () => {
+    const element = mount(`level="5" dial="1"`);
+    const { lamp } = element;
+    if (!lamp) throw new Error("no lamp");
+    element.dial = undefined;
+    await settle();
+    expect(element.lamp).not.toBe(lamp);
+    element.dial = 1;
+    expect(element.lamp?.dial).toBe(1);
+  });
+
+  it("is not an object of a class, which can have changed without a sign", async () => {
+    const element = mount();
+    const note = { since: new Date(0) };
+    element.note = note;
+    await settle();
+    const { lamp } = element;
+    element.note = note;
+    await settle();
+    expect(element.lamp).not.toBe(lamp);
+  });
+
+  it("updates the object again, unless the option is only for changes", () => {
+    const element = mount(`color="red" dial="1"`);
+    const { lamp } = element;
+    if (!lamp) throw new Error("no lamp");
+    lamp.color = "blue";
+    element.color = "red";
+    expect(lamp.color).toBe("red");
+
+    lamp.dial = 7;
+    element.dial = 1;
+    expect(lamp.dial).toBe(7);
+    element.dial = 2;
+    expect(lamp.dial).toBe(2);
+    expect(element.lamp).toBe(lamp);
   });
 });

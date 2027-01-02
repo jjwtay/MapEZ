@@ -54,10 +54,15 @@ export class ArcGISImageLayerElement<Hit = PixelValue> extends ArcGISServiceLaye
     defineOptions<ArcGISImageLayerElement, ArcGISImageLayer>(this, {
       rasterFunction: {
         parse: parseString,
+        onlyChanges: true,
         update: (layer, rasterFunction) => layer.set({ rasterFunction }),
       },
       queryRasterFunction: { parse: parseString, option: false, update: keepObject },
-      bands: { parse: parseString, update: (layer, bands) => layer.set({ bands }) },
+      bands: {
+        parse: parseString,
+        onlyChanges: true,
+        update: (layer, bands) => layer.set({ bands }),
+      },
     });
   }
 

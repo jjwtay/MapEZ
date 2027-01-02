@@ -26,6 +26,15 @@ export interface OptionSpec<T, V> {
    */
   update?(object: T, value: V): void;
   /**
+   * Whether `update` is only for values that differ from the last one. Use it
+   * where the same value again is work for a server, or an event in which a page
+   * would set it once more. Without `update`, it is always so: the same value
+   * does not replace the object.
+   *
+   * @defaultValue `false`
+   */
+  readonly onlyChanges?: boolean;
+  /**
    * Restores the default in the existing object when the option is unset.
    * Without it, that replaces the object.
    *

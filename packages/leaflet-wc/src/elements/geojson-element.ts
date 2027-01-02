@@ -2,6 +2,7 @@ import { defineOptions, type OptionSpec, parseBoolean } from "@mapez/element-cor
 import type { GeoJSON, GeoJSONOptions } from "leaflet";
 import { GeoJSONLayer } from "../internal/geojson-layer.js";
 import { parseGeoJSON, parsePathOptions } from "../internal/parsers.js";
+import type { GroupOverlayEventMap } from "../internal/leaflet-events.js";
 import type { LayerGroupEventMap } from "../internal/pointer-events.js";
 import { LayerElement } from "./layer-element.js";
 
@@ -54,7 +55,10 @@ const setData = (layer: GeoJSON, data?: GeoJSONElement["data"]): void => {
  * towns.addEventListener("click", ({ layer }) => console.log(layer.feature));
  * ```
  */
-export class GeoJSONElement extends LayerElement<GeoJSON, LayerGroupEventMap> {
+export class GeoJSONElement extends LayerElement<
+  GeoJSON,
+  LayerGroupEventMap & GroupOverlayEventMap
+> {
   /** The element's tag name. */
   static readonly elementName: string = "leaflet-geojson";
 

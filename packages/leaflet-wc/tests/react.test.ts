@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { type Layer, Point } from "leaflet";
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement, type ReactNode, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -98,6 +98,24 @@ const tiles = (url: string, urlValues?: TileLayerElement["urlValues"]): ReactNod
   createElement("leaflet-tile-layer", { url, ...(urlValues && { urlValues }) });
 
 const tileLayer = (): TileLayerElement => query(host, "leaflet-tile-layer", TileLayerElement);
+
+/** A map whose view is in a state, which is a new object each time. */
+const View = (): ReactNode => {
+  const [view, setView] = useState({ center: [51.5, -0.09] as [number, number], zoom: 13 });
+  const onmoveend = ({ target }: Event): void => {
+    if (!(target instanceof MapElement)) return;
+    const { lat, lng } = leafletOf(target).getCenter();
+    setView({ center: [lat, lng], zoom: leafletOf(target).getZoom() });
+  };
+  return createElement(
+    "leaflet-map",
+    { ...view, center: [...view.center], onmoveend },
+    createElement("output", null, `${view.zoom} ${view.center[0].toFixed(2)}`),
+  );
+};
+
+/** Says that the tiles are there. */
+const load = (): Promise<void> => act(async () => void leafletOf(tileLayer()).fire("load"));
 
 describe("in React 19", () => {
   it("gives a canvas layer its functions, and draws again with new ones", async () => {
@@ -214,6 +232,99 @@ describe("in React 19", () => {
     expect(drawn()).toEqual(["canvas "]);
     await render();
     expect(drawn()).toEqual([]);
+  });
+
+  it("keeps the view in a state, with an object that is new each time", async () => {
+    await act(async () => root.render(createElement(View)));
+    const map = leafletOf(query(host, "leaflet-map", MapElement));
+    const moves = vi.fn<() => void>();
+    map.on("moveend", moves);
+    await act(async () => void map.setView([40, 10], 9, { animate: false }));
+    expect(moves).toHaveBeenCalledOnce();
+    expect(host.querySelector("output")?.textContent).toBe("9 40.00");
+  });
+
+  it("does not load tiles again when it renders in their load", async () => {
+    const layers = new Set<unknown>();
+    const loaded = vi.fn<() => void>();
+    const Map = (): ReactNode => {
+      const [count, setCount] = useState(0);
+      return createElement(
+        "leaflet-map",
+        { center: [0, 0], zoom: 2 },
+        createElement("leaflet-tile-layer", {
+          url: "https://a.example/{z}",
+          bounds: [
+            [0, 0],
+            [1, 1 + Math.min(count, 1)],
+          ],
+          subdomains: ["a", "b"],
+          "onleaflet-ready": ({ detail }: CustomEvent<unknown>) => layers.add(detail),
+          onload: () => {
+            loaded();
+            setCount((before) => before + 1);
+          },
+        }),
+      );
+    };
+    await act(async () => root.render(createElement(Map)));
+    expect(layers.size).toBe(1);
+    await load();
+    expect(layers.size).toBe(2);
+    await load();
+    await load();
+    expect(layers.size).toBe(2);
+    expect(loaded).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps a popup open whose state follows its events", async () => {
+    const closed = vi.fn<() => void>();
+    const Pins = ({ names, alt }: { names: readonly string[]; alt: string }): ReactNode => {
+      const [open, setOpen] = useState<string>();
+      return createElement(
+        "leaflet-map",
+        { center: [0, 0], zoom: 2 },
+        ...names.map((name) =>
+          createElement(
+            "leaflet-marker",
+            {
+              key: name,
+              id: name,
+              alt,
+              latLng: [1, 1],
+              onpopupopen: () => setOpen(name),
+              onpopupclose: () => {
+                closed();
+                setOpen(undefined);
+              },
+            },
+            createElement("leaflet-popup", { open: open === name, autoPan: false }, name),
+          ),
+        ),
+      );
+    };
+    const draw = (names: readonly string[], alt: string) =>
+      act(async () => root.render(createElement(Pins, { names, alt })));
+    await draw(["a", "b"], "Pin");
+    const pin = () => leafletOf(query(host, "#a", MarkerElement));
+    const openText = (): string | null | undefined => {
+      const shown = leafletOf(query(host, "#a leaflet-popup", PopupElement));
+      return shown.isOpen()
+        ? shown.getElement()?.querySelector(".leaflet-popup-content")?.textContent
+        : undefined;
+    };
+    await act(async () => void pin().openPopup());
+    expect(openText()).toBe("a");
+    const first = pin();
+    await draw(["a", "b"], "Other");
+    await draw(["b", "a"], "Other");
+    await draw(["c", "a", "b"], "Other");
+    expect(pin()).not.toBe(first);
+    expect(openText()).toBe("a");
+    expect(closed).not.toHaveBeenCalled();
+    await act(async () => void pin().closePopup());
+    expect(closed).toHaveBeenCalledOnce();
+    expect(query(host, "#a leaflet-popup", PopupElement).open).toBeFalsy();
   });
 
   it("opens, replaces and removes a popup with a key", async () => {
