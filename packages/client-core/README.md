@@ -36,6 +36,7 @@ await store.load(view); // again each time that the map has moved
 
 - **The world is in parts,** which are smaller the closer the map is. Each one is loaded once, and only as far as the map shows it. What is not needed any more is stopped.
 - **`within(view)`** has what there is, also while the rest is on its way: then it has what is known from other zooms.
+- **A view to the horizon** has near and far places, with pixels of different sizes. Give a `PerspectiveView` then: its `resolutionIn(box)` says how large a pixel is in a part of the world, or `undefined` where nothing of it is seen. Far away, the parts are larger, so there are at most 64.
 - **`maxFeatures`** is the limit for a part, `5000` by default. `hasMore(view)` says whether it was too low.
 
 The `source` is a `FeatureSource`. `ArcGISFeatures` of [`@mapez/arcgis-client`](https://jjwtay.github.io/MapEZ/packages/arcgis-client) is one. One of your own loads the features in a box, in one or more pages:
@@ -52,7 +53,7 @@ const source: FeatureSource = {
 };
 ```
 
-[`@mapez/feature-canvas`](https://jjwtay.github.io/MapEZ/packages/feature-canvas) draws features on any map, each with a `FeatureStyle`, and says which one is under the pointer.
+[`@mapez/feature-canvas`](https://jjwtay.github.io/MapEZ/packages/feature-canvas) draws features on any map, each with a `FeatureStyle`, and says which one is under the pointer. Its `SourceCanvas` has a store in it.
 
 ## Places
 

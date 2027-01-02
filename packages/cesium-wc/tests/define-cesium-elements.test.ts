@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import {
+  ArcGISFeatureLayerElement,
   ArcGISImageLayerElement,
   ArcGISMapLayerElement,
   defineCesiumElements,
@@ -10,6 +11,7 @@ import {
 } from "../src/index.js";
 
 const TAGS = [
+  "cesium-arcgis-feature-layer",
   "cesium-arcgis-image-layer",
   "cesium-arcgis-map-layer",
   "cesium-map",
@@ -17,6 +19,7 @@ const TAGS = [
   "cesium-wms-tile-layer",
 ];
 const CLASSES = [
+  ArcGISFeatureLayerElement,
   ArcGISImageLayerElement,
   ArcGISMapLayerElement,
   MapElement,

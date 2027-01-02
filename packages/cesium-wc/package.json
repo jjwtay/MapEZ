@@ -60,6 +60,7 @@
     "@mapez/arcgis-client": "^0.4.1",
     "@mapez/client-core": "^0.4.1",
     "@mapez/element-core": "^0.4.1",
+    "@mapez/feature-canvas": "^0.4.1",
     "@mapez/interactions": "^0.4.1",
     "@mapez/mapi": "^0.4.1",
     "@mapez/wms-client": "^0.4.1",

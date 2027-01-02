@@ -38,6 +38,7 @@ export type {
   MapTile,
   MapZoom,
   PartOfImage,
+  PerspectiveView,
   PlaceInImage,
   PointInCrs,
   ReadInfo,

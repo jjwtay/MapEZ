@@ -104,7 +104,9 @@ const image = await loadImage(url, { bitmap });
 
 ## Draw features
 
-Some servers give the features themselves, with their shapes. Load those that the map shows, and draw them on a canvas over it. Here is a feature layer of ArcGIS over CesiumJS:
+Some servers give the features themselves, with their shapes. Load those that the map shows, and draw them on a canvas over it. For Leaflet and CesiumJS, [`<leaflet-arcgis-feature-layer>`](/packages/leaflet-wc#feature-layers-of-arcgis) and [`<cesium-arcgis-feature-layer>`](/packages/cesium-wc#feature-layers-of-arcgis) do that for you, also in a view to the horizon.
+
+To do it yourself, such as for other features, here is the core of it over CesiumJS. It is for a camera that looks down, and areas that go beyond the horizon are not complete:
 
 ```ts
 import { ArcGISFeatures, loadFeatureLayer } from "@mapez/arcgis-client";

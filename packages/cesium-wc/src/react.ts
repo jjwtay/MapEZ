@@ -13,6 +13,7 @@
  */
 import type { LoginNeeded } from "@mapez/arcgis-client";
 import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
+import type { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 import type { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 import type { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import type { CesiumElement } from "./elements/cesium-element.js";
@@ -33,7 +34,12 @@ export type CesiumElementOptions<E extends HTMLElement> = Partial<
     E,
     Exclude<
       Extract<keyof E, string>,
-      keyof HTMLElement | keyof CesiumElement<object> | "featuresAt" | "valueAt" | "loginNeeded"
+      | keyof HTMLElement
+      | keyof CesiumElement<object>
+      | "featuresAt"
+      | "valueAt"
+      | "refresh"
+      | "loginNeeded"
     >
   >
 >;
@@ -56,7 +62,11 @@ export type CesiumElementHandlers<E extends HTMLElement> = (E extends Record<"ce
       "oncesium-ready"?: ((event: CustomEvent<NonNullable<T>>) => void) | undefined;
     }
   : unknown) &
-  (E extends MapElement | ArcGISMapLayerElement | ArcGISImageLayerElement
+  (E extends
+    | MapElement
+    | ArcGISFeatureLayerElement
+    | ArcGISMapLayerElement
+    | ArcGISImageLayerElement
     ? {
         /** Called when the server of this layer, or of one inside this element, wants a login. */
         "oncesium-login-needed"?: ((event: CustomEvent<LoginNeeded>) => void) | undefined;
@@ -87,6 +97,8 @@ export type CesiumElementProps<E extends HTMLElement> = ClassAttributes<E> &
 
 /** The props of each tag. This module adds them to React's `JSX.IntrinsicElements`. */
 export interface CesiumElements {
+  /** The props of {@link ArcGISFeatureLayerElement}. */
+  "cesium-arcgis-feature-layer": CesiumElementProps<ArcGISFeatureLayerElement>;
   /** The props of {@link ArcGISImageLayerElement}. */
   "cesium-arcgis-image-layer": CesiumElementProps<ArcGISImageLayerElement>;
   /** The props of {@link ArcGISMapLayerElement}. */

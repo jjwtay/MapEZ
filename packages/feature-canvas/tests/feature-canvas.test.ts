@@ -6,7 +6,7 @@ import {
 } from "@mapez/client-core";
 import type { LatLngAlt, Mapi } from "@mapez/mapi";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
-import { type DrawOptions, FeatureCanvas } from "../src/index.js";
+import { type DrawOptions, FeatureCanvas, type LineProjector } from "../src/index.js";
 import { FakeContext, type Painted } from "./fake-context.js";
 
 /** A map with ten pixels for a degree, and 0, 0 in its corner. */
@@ -238,6 +238,19 @@ describe("FeatureCanvas", () => {
     expect(idsAt(canvas, 20, 20)).toEqual([1]);
   });
 
+  it("leaves out the points of a shape that are far beyond the area, unless they are large", () => {
+    const places = feature(1, {
+      type: "MultiPoint",
+      coordinates: [
+        [-500, 5],
+        [5, 5],
+        [500, 5],
+      ],
+    });
+    expect(draw([places], { fill: "red", size: 8 }).painted).toHaveLength(1);
+    expect(draw([places], { fill: "red", size: 20_000 }).painted).toHaveLength(3);
+  });
+
   it("cuts a line that leaves and comes back into parts", () => {
     const { painted } = draw([line(1, [5, 5], [5, 1e6], [7, 1e6], [7, 5])], { stroke: "blue" });
     expect(painted[0]?.parts).toEqual([
@@ -341,6 +354,127 @@ describe("FeatureCanvas", () => {
     expect(idsAt(draw([area(1, square(0, 370))], { fill: "red" }, twice).canvas, 3650, 50)).toEqual(
       [1],
     );
+  });
+});
+
+describe("a map that gives the pixels of whole lines", () => {
+  type Line = Parameters<LineProjector["linesOf"]>[0];
+  const pixelsOf = (corners: Line): number[] =>
+    corners.flatMap(([lng, lat]) => [lng * 10, lat * 10]);
+  /** What is to the right of 50 is out of sight. */
+  const half: LineProjector = {
+    pointsOf: (points) => pixelsOf(points.filter(([lng]) => lng <= 5)),
+    linesOf: (corners) => [pixelsOf(corners.filter(([lng]) => lng <= 5)), []],
+    areasOf: (ring) =>
+      ring.every(([lng]) => lng <= 5)
+        ? { rings: [pixelsOf(ring)] }
+        : {
+            rings: [pixelsOf(ring.map(([lng, lat]) => [Math.min(5, lng), lat]))],
+            edges: [pixelsOf(ring.filter(([lng]) => lng <= 5))],
+          },
+  };
+  const style = { fill: "red", stroke: "blue", width: 2, size: 4 };
+  // It starts on the side that is out of sight.
+  const shape = area(1, [
+    [8, 1],
+    [8, 9],
+    [1, 9],
+    [1, 1],
+    [8, 1],
+  ]);
+
+  it("has no edge where an area only ends because the rest is out of sight", () => {
+    const { canvas, painted } = draw([shape], style, { mapi: half });
+    expect(painted).toMatchObject([
+      {
+        kind: "fill",
+        closed: 1,
+        parts: [
+          [
+            [50, 10],
+            [50, 90],
+            [10, 90],
+            [10, 10],
+            [50, 10],
+          ],
+        ],
+      },
+      {
+        kind: "stroke",
+        closed: 0,
+        parts: [
+          [
+            [10, 90],
+            [10, 10],
+          ],
+        ],
+      },
+    ]);
+    expect(idsAt(canvas, 30, 50)).toEqual([1]);
+    expect(idsAt(canvas, 60, 50)).toEqual([]);
+    const edge = draw([shape], { stroke: "blue" }, { mapi: half }).canvas;
+    expect(idsAt(edge, 10, 50)).toEqual([1]);
+    expect(idsAt(edge, 50, 50)).toEqual([]);
+  });
+
+  it("has the whole edge of a ring that is in sight", () => {
+    const hole = square(2, 4);
+    const { canvas, painted } = draw(
+      [area(1, square(1, 5), hole)],
+      { stroke: "blue" },
+      { mapi: half },
+    );
+    expect(painted).toMatchObject([{ kind: "stroke", closed: 2 }]);
+    expect(idsAt(canvas, 30, 20)).toEqual([1]);
+    const mixed = draw(
+      [feature(1, { type: "Polygon", coordinates: [square(1, 8), hole.slice(0, 4)] })],
+      { stroke: "blue" },
+      { mapi: half },
+    );
+    const [{ parts } = { parts: [] }] = mixed.painted;
+    expect(parts.at(-1)).toEqual([
+      [20, 20],
+      [40, 20],
+      [40, 40],
+      [20, 40],
+      [20, 20],
+    ]);
+  });
+
+  it("has points and parts of lines", () => {
+    const places = feature(1, {
+      type: "MultiPoint",
+      coordinates: [
+        [2, 2],
+        [8, 8],
+      ],
+    });
+    const many = Array.from({ length: 1000 }, (_, index) => [3 + index / 1e4, 5] as const);
+    const features = [places, line(2, ...many, [4, 5], [9, 5]), line(3, [8, 1], [9, 1])];
+    const { canvas, painted } = draw(features, style, { mapi: half, turns: [0, 1] });
+    expect(idsAt(canvas, 20, 20)).toEqual([1]);
+    expect(idsAt(canvas, 80, 80)).toEqual([]);
+    // A line of one corner is none, and the map says itself where the world is there again.
+    const lines = painted.filter(({ cap, kind }) => kind === "stroke" && cap === "round");
+    expect(lines.at(-1)?.parts).toHaveLength(1);
+    expect(painted.filter(({ kind }) => kind === "fill")).toHaveLength(1);
+    expect(lines.at(-1)?.parts[0]?.length).toBeLessThan(6);
+    expect(lines.at(-1)?.parts[0]?.at(-1)).toEqual([40, 50]);
+  });
+
+  it("still cuts what goes far beyond the area", () => {
+    const flat: LineProjector = {
+      pointsOf: pixelsOf,
+      linesOf: (corners) => [pixelsOf(corners)],
+      areasOf: (ring) => ({ rings: [pixelsOf(ring)], edges: [pixelsOf(ring)] }),
+    };
+    const { painted } = draw([area(1, square(-1e6, 1e6)), area(2, square(1, 1e6))], style, {
+      mapi: flat,
+    });
+    for (const [x = 0, y = 0] of painted.flatMap(({ parts }) => parts.flat())) {
+      expect(Math.max(Math.abs(x - 50), Math.abs(y - 50))).toBeLessThanOrEqual(150);
+    }
+    expect(painted).toHaveLength(4);
   });
 });
 

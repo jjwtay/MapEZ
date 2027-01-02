@@ -118,6 +118,23 @@ Map services and image services of ArcGIS have elements too. Only the address is
 ></cesium-arcgis-image-layer>
 ```
 
+The browser draws a layer of a feature service, on a canvas over the globe. So you can choose how it looks:
+
+```html
+<cesium-arcgis-feature-layer
+  url="https://gis.example/arcgis/rest/services/Roads/FeatureServer/0"
+  where="lanes > 2"
+></cesium-arcgis-feature-layer>
+```
+
+```ts
+const roads = document.querySelector("cesium-arcgis-feature-layer");
+
+roads.styleOf = ({ properties }, style) => ({ ...style, width: Number(properties.lanes) });
+```
+
+It loads only what the camera sees. The canvas is above all that CesiumJS draws, so mountains and entities do not hide it. The package page has [all about it](/packages/cesium-wc#feature-layers-of-arcgis).
+
 If a service is only for users who log in, its layer says so with the event `cesium-login-needed`. The package page tells [how to log in](/packages/cesium-wc#logins-for-arcgis-servers).
 
 ## Listen to clicks
@@ -161,6 +178,12 @@ Layers of ArcGIS ask their service as well. For an image service, the hit is the
 const heights = document.querySelector("#heights");
 
 heights.addEventListener("click", ({ hit }) => console.log(`${hit.value} m`));
+```
+
+A feature layer knows what is under the pointer without its server, so it can follow the pointer:
+
+```ts
+roads.addEventListener("pointermove", ({ hit }) => showName(hit[0].properties.name));
 ```
 
 `hitTest` can also ask a server and give a promise. Canvases, entities and imagery that your app adds itself can [take part too](/packages/cesium-wc#layers-of-your-app).

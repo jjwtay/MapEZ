@@ -1,4 +1,5 @@
 import { defineElements, type NamedElementClass } from "@mapez/element-core";
+import { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 import { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 import { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import { MapElement } from "./elements/map-element.js";
@@ -7,6 +8,7 @@ import { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 
 /** Every element class of this package. */
 const ELEMENTS: readonly NamedElementClass[] = [
+  ArcGISFeatureLayerElement,
   ArcGISImageLayerElement,
   ArcGISMapLayerElement,
   MapElement,
