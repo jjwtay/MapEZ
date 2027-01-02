@@ -15,6 +15,12 @@ import {
 } from "../internal/server-imagery-provider.js";
 import { ServerTileLayerElement } from "./server-tile-layer-element.js";
 
+declare global {
+  interface HTMLElementTagNameMap {
+    "cesium-wmts-tile-layer": WMTSTileLayerElement;
+  }
+}
+
 /**
  * `<cesium-wmts-tile-layer>`: the tiles of a Web Map Tile Service on the
  * globe. Needs a `url` and a `layer`.

@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @module @mapez/cesium-wc
  */
-export { defineCesiumElements } from "./define-cesium-elements.js";
+export { type CesiumElementTagNameMap, defineCesiumElements } from "./define-cesium-elements.js";
 export { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 export { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 export { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";

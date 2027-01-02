@@ -78,7 +78,7 @@ export function App() {
 }
 ```
 
-See [React 19](#react-19) for how props and events work, and for TypeScript.
+See [React 19](#react-19) for how props and events work, and for TypeScript with React.
 
 ## Install
 
@@ -231,6 +231,35 @@ An event that is kept from the map does not reach the rest of the page either.
 `<leaflet-map>` itself gets the browser's plain events: they have no `latlng`, and a `click` also comes from a control or at the end of a drag. For Leaflet's map events, use `map.leaflet.on("click", …)`.
 
 Listen on the layer element itself: its events don't bubble to `<leaflet-pane>`, so one listener on a parent can't handle them. Define the elements before you call `addEventListener`; attributes such as `onclick` work either way.
+
+## TypeScript
+
+With `@mapez/leaflet-wc` or `@mapez/leaflet-wc/define` imported, a tag name gives the class of the element, with its options and events:
+
+```ts
+import "@mapez/leaflet-wc/define";
+
+const map = document.querySelector("leaflet-map"); // MapElement | null
+const layer = document.createElement("leaflet-tile-layer"); // TileLayerElement
+
+layer.url = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+map?.querySelector("leaflet-pane")?.append(layer);
+```
+
+`<leaflet-wmts-tile-layer>` is known with the import that it has of its own. For any other selector, name the class, as in `document.querySelector<MarkerElement>("#pin")`. For an element of your own, add its tag:
+
+```ts
+import { TileLayerElement } from "@mapez/leaflet-wc";
+
+class RoadLayer extends TileLayerElement {}
+customElements.define("road-layer", RoadLayer);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "road-layer": RoadLayer;
+  }
+}
+```
 
 ## React 19
 

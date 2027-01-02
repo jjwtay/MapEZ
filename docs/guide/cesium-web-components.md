@@ -68,6 +68,8 @@ map.pitch = -45; // towards the horizon
 map.heading = 180; // to the south
 ```
 
+In TypeScript, a tag name gives the class of the element, as in `querySelector("cesium-map")`. For an `id`, name the class: `querySelector<TileLayerElement>("#lights")`. The [package page](/packages/cesium-wc#typescript) has the details.
+
 Properties of the map say what the camera sees now, so you can keep the view of someone for the next visit:
 
 ```ts

@@ -11,6 +11,12 @@ import type { FeaturesAtOptions } from "../internal/feature-info.js";
 import { WMTSTileLayer } from "../internal/wmts/tile-layer.js";
 import { TileLayerElement } from "./tile-layer-element.js";
 
+declare global {
+  interface HTMLElementTagNameMap {
+    "leaflet-wmts-tile-layer": WMTSTileLayerElement;
+  }
+}
+
 /**
  * `<leaflet-wmts-tile-layer>`: the tiles of a Web Map Tile Service. Needs a
  * `url` and a `layer`.

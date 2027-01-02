@@ -47,6 +47,60 @@ const ELEMENTS: readonly NamedElementClass[] = [
 ];
 
 /**
+ * The class of each element by its tag name. This package adds them to the `HTMLElementTagNameMap` of
+ * TypeScript, so that `document.querySelector("leaflet-map")` gives a {@link MapElement}. The tag
+ * `leaflet-wmts-tile-layer` gets there with `@mapez/leaflet-wc/define-wmts` or `@mapez/leaflet-wc/wmts`.
+ */
+export interface LeafletElementTagNameMap {
+  /** `<leaflet-map>`. */
+  "leaflet-map": MapElement;
+  /** `<leaflet-pane>`. */
+  "leaflet-pane": PaneElement;
+  /** `<leaflet-tile-layer>`. */
+  "leaflet-tile-layer": TileLayerElement;
+  /** `<leaflet-wms-tile-layer>`. */
+  "leaflet-wms-tile-layer": WMSTileLayerElement;
+  /** `<leaflet-wms-worker-layer>`. */
+  "leaflet-wms-worker-layer": WMSWorkerLayerElement;
+  /** `<leaflet-wmts-worker-layer>`. */
+  "leaflet-wmts-worker-layer": WMTSWorkerLayerElement;
+  /** `<leaflet-arcgis-feature-layer>`. */
+  "leaflet-arcgis-feature-layer": ArcGISFeatureLayerElement;
+  /** `<leaflet-arcgis-image-layer>`. */
+  "leaflet-arcgis-image-layer": ArcGISImageLayerElement;
+  /** `<leaflet-arcgis-map-layer>`. */
+  "leaflet-arcgis-map-layer": ArcGISMapLayerElement;
+  /** `<leaflet-canvas-layer>`. */
+  "leaflet-canvas-layer": CanvasLayerElement;
+  /** `<leaflet-image-overlay>`. */
+  "leaflet-image-overlay": ImageOverlayElement;
+  /** `<leaflet-video-overlay>`. */
+  "leaflet-video-overlay": VideoOverlayElement;
+  /** `<leaflet-svg-overlay>`. */
+  "leaflet-svg-overlay": SVGOverlayElement;
+  /** `<leaflet-marker>`. */
+  "leaflet-marker": MarkerElement;
+  /** `<leaflet-polyline>`. */
+  "leaflet-polyline": PolylineElement;
+  /** `<leaflet-polygon>`. */
+  "leaflet-polygon": PolygonElement;
+  /** `<leaflet-rectangle>`. */
+  "leaflet-rectangle": RectangleElement;
+  /** `<leaflet-circle-marker>`. */
+  "leaflet-circle-marker": CircleMarkerElement;
+  /** `<leaflet-circle>`. */
+  "leaflet-circle": CircleElement;
+  /** `<leaflet-popup>`. */
+  "leaflet-popup": PopupElement;
+  /** `<leaflet-tooltip>`. */
+  "leaflet-tooltip": TooltipElement;
+}
+
+declare global {
+  interface HTMLElementTagNameMap extends LeafletElementTagNameMap {}
+}
+
+/**
  * Registers the elements in this package under their tag names, such as
  * `<leaflet-map>`. Only `<leaflet-wmts-tile-layer>` is not among them, which
  * needs other packages: see `@mapez/leaflet-wc/wmts`. Tags that are already registered are skipped, so calling

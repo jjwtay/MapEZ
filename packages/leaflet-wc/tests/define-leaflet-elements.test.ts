@@ -2,6 +2,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import * as api from "../src/index.js";
 
+type Tags = api.LeafletElementTagNameMap;
+
 const TAGS = {
   "leaflet-map": api.MapElement,
   "leaflet-pane": api.PaneElement,
@@ -24,7 +26,7 @@ const TAGS = {
   "leaflet-circle": api.CircleElement,
   "leaflet-popup": api.PopupElement,
   "leaflet-tooltip": api.TooltipElement,
-};
+} satisfies { readonly [K in keyof Tags]: new () => Tags[K] };
 
 describe("defineLeafletElements", () => {
   beforeAll(() => {

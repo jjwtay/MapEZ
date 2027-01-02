@@ -13,4 +13,7 @@
  */
 import { defineWMTSElement } from "./define-wmts-element.js";
 
+// This also gives the types of this module the tag name, which is declared there.
+export type { WMTSTileLayerElement } from "./elements/wmts-tile-layer-element.js";
+
 defineWMTSElement();
