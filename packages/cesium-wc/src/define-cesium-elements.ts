@@ -17,6 +17,30 @@ const ELEMENTS: readonly NamedElementClass[] = [
 ];
 
 /**
+ * The class of each element by its tag name. This package adds them to the `HTMLElementTagNameMap` of
+ * TypeScript, so that `document.querySelector("cesium-map")` gives a {@link MapElement}. The tag
+ * `cesium-wmts-tile-layer` gets there with `@mapez/cesium-wc/define-wmts` or `@mapez/cesium-wc/wmts`.
+ */
+export interface CesiumElementTagNameMap {
+  /** `<cesium-arcgis-feature-layer>`. */
+  "cesium-arcgis-feature-layer": ArcGISFeatureLayerElement;
+  /** `<cesium-arcgis-image-layer>`. */
+  "cesium-arcgis-image-layer": ArcGISImageLayerElement;
+  /** `<cesium-arcgis-map-layer>`. */
+  "cesium-arcgis-map-layer": ArcGISMapLayerElement;
+  /** `<cesium-map>`. */
+  "cesium-map": MapElement;
+  /** `<cesium-tile-layer>`. */
+  "cesium-tile-layer": TileLayerElement;
+  /** `<cesium-wms-tile-layer>`. */
+  "cesium-wms-tile-layer": WMSTileLayerElement;
+}
+
+declare global {
+  interface HTMLElementTagNameMap extends CesiumElementTagNameMap {}
+}
+
+/**
  * Registers the elements of this package under their tag names, such as
  * `<cesium-map>`. Tags that are already registered are skipped, so calling it
  * more than once is safe.

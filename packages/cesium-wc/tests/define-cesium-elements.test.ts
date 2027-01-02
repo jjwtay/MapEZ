@@ -4,28 +4,25 @@ import {
   ArcGISFeatureLayerElement,
   ArcGISImageLayerElement,
   ArcGISMapLayerElement,
+  type CesiumElementTagNameMap,
   defineCesiumElements,
   MapElement,
   TileLayerElement,
   WMSTileLayerElement,
 } from "../src/index.js";
 
-const TAGS = [
-  "cesium-arcgis-feature-layer",
-  "cesium-arcgis-image-layer",
-  "cesium-arcgis-map-layer",
-  "cesium-map",
-  "cesium-tile-layer",
-  "cesium-wms-tile-layer",
-];
-const CLASSES = [
-  ArcGISFeatureLayerElement,
-  ArcGISImageLayerElement,
-  ArcGISMapLayerElement,
-  MapElement,
-  TileLayerElement,
-  WMSTileLayerElement,
-];
+const ELEMENTS = {
+  "cesium-arcgis-feature-layer": ArcGISFeatureLayerElement,
+  "cesium-arcgis-image-layer": ArcGISImageLayerElement,
+  "cesium-arcgis-map-layer": ArcGISMapLayerElement,
+  "cesium-map": MapElement,
+  "cesium-tile-layer": TileLayerElement,
+  "cesium-wms-tile-layer": WMSTileLayerElement,
+} satisfies {
+  readonly [K in keyof CesiumElementTagNameMap]: new () => CesiumElementTagNameMap[K];
+};
+const TAGS = Object.keys(ELEMENTS);
+const CLASSES = Object.values(ELEMENTS);
 
 describe("defineCesiumElements", () => {
   it("registers each element under its name, in any registry", () => {

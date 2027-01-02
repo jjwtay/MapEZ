@@ -66,6 +66,8 @@ pin.setAttribute("latlng", "51.51, -0.1"); // moves the marker
 document.querySelector('leaflet-pane[name="shapes"]').remove(); // removes the pane and its layers
 ```
 
+In TypeScript, a tag name gives the class of the element, as in `querySelector("leaflet-map")`. For an `id`, name the class: `querySelector<MapElement>("#map")`. The [package page](/packages/leaflet-wc#typescript) has the details.
+
 Options Leaflet can change on a live object, such as a marker's position or a tile layer's opacity, update it in place. Others, such as a map's `crs`, replace the Leaflet object; a replaced map keeps its view, panes and layers.
 
 To reorder panes, move their elements:

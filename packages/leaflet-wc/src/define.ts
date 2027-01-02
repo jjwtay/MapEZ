@@ -12,4 +12,7 @@
  */
 import { defineLeafletElements } from "./define-leaflet-elements.js";
 
+// This also gives the types of this module the tag names, which are declared there.
+export type { LeafletElementTagNameMap } from "./define-leaflet-elements.js";
+
 defineLeafletElements();

@@ -513,6 +513,35 @@ Removing a map from the page destroys its globe. When the element comes back, it
 
 Without WebGL, CesiumJS shows a message in place of the globe. `cesium` is `undefined` then, and the error is in the console.
 
+## TypeScript
+
+With `@mapez/cesium-wc` or `@mapez/cesium-wc/define` imported, a tag name gives the class of the element, with its options and events:
+
+```ts
+import "@mapez/cesium-wc/define";
+
+const map = document.querySelector("cesium-map"); // MapElement | null
+const layer = document.createElement("cesium-tile-layer"); // TileLayerElement
+
+layer.url = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+map?.append(layer);
+```
+
+`<cesium-wmts-tile-layer>` is known with the import that it has of its own. For any other selector, name the class, as in `document.querySelector<TileLayerElement>("#lights")`. For an element of your own, add its tag:
+
+```ts
+import { TileLayerElement } from "@mapez/cesium-wc";
+
+class RoadLayer extends TileLayerElement {}
+customElements.define("road-layer", RoadLayer);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "road-layer": RoadLayer;
+  }
+}
+```
+
 ## React 19
 
 The elements work as tags in React 19. Props are properties, so places are arrays. Import `@mapez/cesium-wc/react` once for the types:

@@ -4,7 +4,7 @@
  * @packageDocumentation
  * @module @mapez/leaflet-wc
  */
-export { defineLeafletElements } from "./define-leaflet-elements.js";
+export { defineLeafletElements, type LeafletElementTagNameMap } from "./define-leaflet-elements.js";
 export { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 export { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 export { ArcGISLayerElement } from "./elements/arcgis-layer-element.js";
