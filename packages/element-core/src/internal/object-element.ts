@@ -1,3 +1,4 @@
+import { ListenerRegistry } from "./listeners.js";
 import { optionForAttribute, optionsOf, type OptionAccessors } from "./options.js";
 import { SYNC, type Syncable } from "./sync.js";
 
@@ -16,8 +17,10 @@ import { SYNC, type Syncable } from "./sync.js";
  * has. So a parent calls {@link syncChildren} in {@link ObjectElement.afterSync}.
  *
  * @typeParam T - The object that the element manages.
+ * @typeParam Events - The events that the element has of its own, or that have
+ * more than the browser's, by name.
  */
-export abstract class ObjectElement<T extends object>
+export abstract class ObjectElement<T extends object, Events extends object = Record<never, never>>
   extends HTMLElement
   implements OptionAccessors, Syncable
 {
@@ -31,6 +34,7 @@ export abstract class ObjectElement<T extends object>
   }
 
   readonly #values = new Map<string, unknown>();
+  readonly #listeners = new ListenerRegistry();
   #object: T | undefined;
   #connected = false;
   #rebuildQueued = false;
@@ -38,6 +42,88 @@ export abstract class ObjectElement<T extends object>
   /** The object, while the element is in the document and can create it. */
   protected get object(): T | undefined {
     return this.#object;
+  }
+
+  /**
+   * Listens to an event, such as a `click`.
+   *
+   * @param type - The event's name.
+   * @param listener - What to call with the event.
+   * @param options - The options of `EventTarget.addEventListener`.
+   */
+  override addEventListener<K extends keyof Events & string>(
+    type: K,
+    listener: (this: HTMLElement, event: Events[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener<K extends Exclude<keyof HTMLElementEventMap, keyof Events>>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions,
+  ): void {
+    if (!listener) {
+      return;
+    }
+    const forget = this.#listeners.add(type, listener, options);
+    if (forget && typeof options === "object" && options.once) {
+      super.addEventListener(type, forget, options);
+    }
+    super.addEventListener(type, listener, options);
+  }
+
+  /**
+   * Stops listening to an event.
+   *
+   * @param type - The event's name.
+   * @param listener - The listener to remove.
+   * @param options - The options of `EventTarget.removeEventListener`.
+   */
+  override removeEventListener<K extends keyof Events & string>(
+    type: K,
+    listener: (this: HTMLElement, event: Events[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  override removeEventListener<K extends Exclude<keyof HTMLElementEventMap, keyof Events>>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  override removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  override removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | EventListenerOptions,
+  ): void {
+    if (!listener) {
+      return;
+    }
+    this.#listeners.remove(type, listener, options);
+    super.removeEventListener(type, listener, options);
+  }
+
+  /**
+   * Says whether somebody listens to an event of the element, with
+   * `addEventListener` or with a property such as `onclick`.
+   *
+   * @param type - The event's name.
+   * @returns Whether somebody does.
+   */
+  protected hasListener(type: string): boolean {
+    return this.#listeners.has(type) || typeof Reflect.get(this, `on${type}`) === "function";
   }
 
   /** Creates the object. Called by the browser when the element is added to a document. */

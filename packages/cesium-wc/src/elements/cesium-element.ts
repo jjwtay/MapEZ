@@ -1,6 +1,16 @@
 import { ObjectElement } from "@mapez/element-core";
 
 /**
+ * The events that every element of this package has of its own.
+ *
+ * @typeParam T - The object of CesiumJS that the element manages.
+ */
+export interface CesiumElementEventMap<T extends object> {
+  /** There is a new object of CesiumJS, as `detail`. */
+  readonly "cesium-ready": CustomEvent<T>;
+}
+
+/**
  * The base class of every element in this package. It owns one object of
  * CesiumJS, available as {@link cesium} while the element is in the document.
  *
@@ -14,8 +24,12 @@ import { ObjectElement } from "@mapez/element-core";
  * `CustomEvent` whose `detail` is the new object.
  *
  * @typeParam T - The object of CesiumJS that the element manages.
+ * @typeParam Events - The events that have more than the browser's.
  */
-export abstract class CesiumElement<T extends object> extends ObjectElement<T> {
+export abstract class CesiumElement<
+  T extends object,
+  Events extends object = Record<never, never>,
+> extends ObjectElement<T, Events & CesiumElementEventMap<T>> {
   /** The object of CesiumJS, while the element is in the document and can create it. */
   get cesium(): T | undefined {
     return this.object;

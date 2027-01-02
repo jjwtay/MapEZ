@@ -1,6 +1,6 @@
 # CesiumJS web components
 
-`@mapez/cesium-wc` lets you build a [CesiumJS](https://cesium.com/platform/cesiumjs/) globe in HTML. This guide sets it up, shows two layers of tiles, and changes them from JavaScript. The [package page](/packages/cesium-wc) lists every element and option.
+`@mapez/cesium-wc` lets you build a [CesiumJS](https://cesium.com/platform/cesiumjs/) globe in HTML. This guide sets it up, shows two layers of tiles, changes them from JavaScript, and listens to clicks. The [package page](/packages/cesium-wc) lists every element and option.
 
 ## Set up
 
@@ -77,6 +77,33 @@ localStorage.setItem("view", JSON.stringify({ position, height, heading, pitch, 
 // Later
 Object.assign(map, JSON.parse(localStorage.getItem("view") ?? "{}"));
 ```
+
+## Listen to clicks
+
+The events of the map say where on the globe they are. In the sky, there is no `latlng`:
+
+```ts
+map.addEventListener("click", ({ latlng }) => {
+  if (latlng) console.log(latlng.lat, latlng.lng);
+});
+```
+
+A layer gets clicks once it says what it has at a place. The topmost layer with a hit gets the click, and neither the layers below nor the map hear of it:
+
+```ts
+const cities = [
+  { name: "Bern", lat: 46.948, lng: 7.4474 },
+  { name: "Milan", lat: 45.4642, lng: 9.19 },
+];
+
+lights.hitTest = (point, { latlng }) =>
+  latlng && cities.find(({ lat, lng }) => Math.hypot(lat - latlng.lat, lng - latlng.lng) < 0.2);
+lights.addEventListener("click", ({ hit }) => console.log(hit.name));
+```
+
+`hitTest` can also ask a server and give a promise. Canvases, entities and imagery that your app adds itself can [take part too](/packages/cesium-wc#layers-of-your-app).
+
+CesiumJS makes its own clicks, which do not follow this order. If your app uses a `ScreenSpaceEventHandler`, read [what to do about `LEFT_CLICK`](/packages/cesium-wc#clicks-that-cesiumjs-makes).
 
 ## Use CesiumJS directly
 

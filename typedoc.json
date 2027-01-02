@@ -26,6 +26,7 @@
     "packages/leaflet-wc/src/wmts.ts",
     "packages/cesium-wc/src/index.ts",
     "packages/cesium-wc/src/define.ts",
+    "packages/cesium-wc/src/interactions.ts",
     "packages/cesium-wc/src/react.ts"
   ],
   "tsconfig": "tsconfig.json",

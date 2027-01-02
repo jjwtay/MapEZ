@@ -58,6 +58,8 @@ export function leafletAdapter(map: LeafletMap): MapAdapter<InteractionPosition,
         : undefined;
     },
     endsDrag: (event, hasMoved) =>
+      // Leaflet drags nothing with the right button, and opens a menu however the pointer has moved.
+      event.type !== "contextmenu" &&
       Boolean(
         map.dragging?.moved() ||
         map.boxZoom?.moved() ||

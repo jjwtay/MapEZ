@@ -18,8 +18,12 @@ import { ObjectElement } from "@mapez/element-core";
  * it to attach Leaflet event handlers.
  *
  * @typeParam T - The Leaflet object the element manages.
+ * @typeParam Events - The events that have more than the browser's.
  */
-export abstract class LeafletElement<T extends object> extends ObjectElement<T> {
+export abstract class LeafletElement<
+  T extends object,
+  Events extends object = Record<never, never>,
+> extends ObjectElement<T, Events> {
   /** The Leaflet object, while the element is in the document and can create it. */
   get leaflet(): T | undefined {
     return this.object;

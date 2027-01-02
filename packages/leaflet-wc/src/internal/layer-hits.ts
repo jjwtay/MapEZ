@@ -1,23 +1,11 @@
-import type { InteractionTimes, InteractionType } from "@mapez/interactions";
+import { handlersFor, type InteractionTimes } from "@mapez/interactions";
 import type { LatLng, Layer, LeafletMap, Point } from "leaflet";
 import { interactionsOf } from "./interactions/interactions-of.js";
 import type {
   HitTestContext,
   InteractionEvent,
-  InteractionHandlers,
   InteractionPosition,
 } from "./interactions/types.js";
-
-const TYPES: readonly InteractionType[] = [
-  "click",
-  "dblclick",
-  "contextmenu",
-  "pointerdown",
-  "pointerup",
-  "pointerover",
-  "pointermove",
-  "pointerout",
-];
 
 /** Says what a layer has where. All of it is read when it is needed, since it can change. */
 export interface HitSource extends InteractionTimes {
@@ -53,12 +41,6 @@ export function addHits(layer: Layer, map: LeafletMap, source: HitSource): () =>
     // Leaflet opens popups and tooltips there when it is not told where.
     Object.assign(layer, { getCenter: () => eventAt ?? map.getCenter() });
   }
-  const on: InteractionHandlers = {};
-  for (const type of TYPES) {
-    Object.defineProperty(on, type, {
-      get: () => (layer.listens(type, true) ? tell : undefined),
-    });
-  }
   const registration = interactionsOf(map).add({
     element: source.element,
     hitTest: (_point, context) => source.hitTest(context),
@@ -66,7 +48,7 @@ export function addHits(layer: Layer, map: LeafletMap, source: HitSource): () =>
       const { isDrawnAt } = source;
       return isDrawnAt && ((_point: Point, at: InteractionPosition) => isDrawnAt(at));
     },
-    on,
+    on: handlersFor<unknown, InteractionPosition>((type) => layer.listens(type, true), tell),
     get passesOn() {
       return source.passesOn;
     },

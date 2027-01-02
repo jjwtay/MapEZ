@@ -6,6 +6,8 @@
  * @module @mapez/interactions
  */
 export { copyEvent } from "./internal/copy-event.js";
+export { dispatchOn } from "./internal/dispatch-on.js";
+export { askOnClick, handlersFor } from "./internal/element-layer.js";
 export { interactionsFor } from "./internal/interactions-for.js";
 export { fromTop } from "./internal/stacking.js";
 export type {
