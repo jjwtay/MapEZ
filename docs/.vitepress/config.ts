@@ -76,6 +76,7 @@ export default defineConfig({
       { text: "Guide", link: "/guide/getting-started" },
       { text: "Packages", link: "/packages/mapi" },
       { text: "API", link: "/api/" },
+      { text: "Changelog", link: "/changelog" },
     ],
     sidebar: [
       {
@@ -111,6 +112,7 @@ export default defineConfig({
         ],
       },
       { text: "API", link: "/api/", items: typedocSidebar },
+      { text: "Changelog", link: "/changelog" },
     ],
     socialLinks: [{ icon: "github", link: "https://github.com/jjwtay/MapEZ" }],
   },

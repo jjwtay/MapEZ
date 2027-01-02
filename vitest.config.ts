@@ -22,11 +22,11 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["packages/*/tests/**/*.test.ts"],
+    include: ["packages/*/tests/**/*.test.ts", "scripts/tests/**/*.test.ts"],
     setupFiles: ["packages/leaflet-wc/tests/setup.ts"],
     typecheck: {
       enabled: true,
-      include: ["packages/*/tests/**/*.test.ts"],
+      include: ["packages/*/tests/**/*.test.ts", "scripts/tests/**/*.test.ts"],
       tsconfig: "./tsconfig.json",
     },
   },

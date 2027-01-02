@@ -4,7 +4,7 @@
   <img src="docs/public/logo-banner.svg" alt="MapEZ" height="120">
 </h1>
 
-**[Documentation](https://jjwtay.github.io/MapEZ/)**: guides, package pages and the API reference.
+**[Documentation](https://jjwtay.github.io/MapEZ/)**: guides, package pages, the API reference and the [changelog](https://jjwtay.github.io/MapEZ/changelog).
 
 One interface for turning latitude, longitude and altitude into pixel positions, whichever map library you use.
 
@@ -75,7 +75,7 @@ npm run demo -w @mapez/leaflet-proj4   # run the demo of polar maps
 
 ## Releases
 
-All packages have the same version, and are released together with [changesets](https://github.com/changesets/changesets): describe a change with `npm run changeset`, and commit the file that it writes. `npm run version` then raises the versions and writes the changelogs, and `npm run release` runs all checks and publishes the packages to npm.
+All packages have the same version, and are released together with [changesets](https://github.com/changesets/changesets): describe a change with `npm run changeset`, and commit the file that it writes. `npm run version` then raises the versions and writes the changelogs of the packages and [CHANGELOG.md](CHANGELOG.md), which has all changes in one list, and `npm run release` runs all checks and publishes the packages to npm.
 
 ## License
 
