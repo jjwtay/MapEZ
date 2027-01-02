@@ -1,7 +1,13 @@
 import type { CesiumWidget, ImageryLayer, Viewer } from "cesium";
 import type { JSX, Ref } from "react";
 import { describe, expectTypeOf, it } from "vitest";
-import type { LayerHitEvent, MapElement, MapPointerEvent, TileLayerElement } from "../src/index.js";
+import type {
+  LayerHitEvent,
+  LoginNeeded,
+  MapElement,
+  MapPointerEvent,
+  TileLayerElement,
+} from "../src/index.js";
 import type { CesiumElementProps, CesiumElements } from "../src/react.js";
 
 type Tags = JSX.IntrinsicElements;
@@ -9,7 +15,12 @@ type Tags = JSX.IntrinsicElements;
 describe("the types of the tags in React", () => {
   it("has every element", () => {
     expectTypeOf<Extract<keyof Tags, `cesium-${string}`>>().toEqualTypeOf<
-      "cesium-map" | "cesium-tile-layer" | "cesium-wms-tile-layer" | "cesium-wmts-tile-layer"
+      | "cesium-arcgis-image-layer"
+      | "cesium-arcgis-map-layer"
+      | "cesium-map"
+      | "cesium-tile-layer"
+      | "cesium-wms-tile-layer"
+      | "cesium-wmts-tile-layer"
     >();
     expectTypeOf<Tags["cesium-map"]>().toEqualTypeOf<CesiumElements["cesium-map"]>();
   });
@@ -67,5 +78,24 @@ describe("the types of the tags in React", () => {
     expectTypeOf<Ready<CesiumElementProps<TileLayerElement>>>().toEqualTypeOf<
       CustomEvent<ImageryLayer>
     >();
+  });
+
+  it("knows where the event for a login can come from", () => {
+    type Handler = ((event: CustomEvent<LoginNeeded>) => void) | undefined;
+    expectTypeOf<Tags["cesium-map"]>()
+      .toHaveProperty("oncesium-login-needed")
+      .toEqualTypeOf<Handler>();
+    expectTypeOf<Tags["cesium-arcgis-image-layer"]>()
+      .toHaveProperty("oncesium-login-needed")
+      .toEqualTypeOf<Handler>();
+    expectTypeOf<Tags["cesium-tile-layer"]>().not.toHaveProperty("oncesium-login-needed");
+  });
+
+  it("leaves out what is no option", () => {
+    expectTypeOf<Tags["cesium-wms-tile-layer"]>().not.toHaveProperty("featuresAt");
+    expectTypeOf<Tags["cesium-wmts-tile-layer"]>().not.toHaveProperty("featuresAt");
+    expectTypeOf<Tags["cesium-arcgis-map-layer"]>().not.toHaveProperty("featuresAt");
+    expectTypeOf<Tags["cesium-arcgis-map-layer"]>().not.toHaveProperty("loginNeeded");
+    expectTypeOf<Tags["cesium-arcgis-image-layer"]>().not.toHaveProperty("valueAt");
   });
 });

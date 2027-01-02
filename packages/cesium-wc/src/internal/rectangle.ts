@@ -1,3 +1,4 @@
+import type { Box } from "@mapez/client-core";
 import { Math as CesiumMath, Rectangle } from "cesium";
 
 /** The south-west and the north-east corner of an area, each as `[lat, lng]` in degrees. */
@@ -19,3 +20,10 @@ export function rectangleOf([[south, west], [north, east]]: Bounds): Rectangle {
     ? Rectangle.fromDegrees(-180, south, 180, north)
     : Rectangle.fromDegrees(from, south, to, north);
 }
+
+/** The corners of an area that a server says, if it does. */
+export const boundsOf = (box: Box | undefined): Bounds | undefined =>
+  box && [
+    [box[1], box[0]],
+    [box[3], box[2]],
+  ];

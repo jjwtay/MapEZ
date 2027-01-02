@@ -8,7 +8,7 @@ import {
 } from "@mapez/element-core";
 import type { LatLngAlt } from "@mapez/mapi";
 import type { ImageryLayer } from "cesium";
-import { ServerImageryProvider } from "../internal/server-imagery-provider.js";
+import { AskedImageryProvider } from "../internal/asked-imagery-provider.js";
 import { shownTile } from "../internal/shown-tile.js";
 import { TileLayerElement } from "./tile-layer-element.js";
 
@@ -113,7 +113,7 @@ export abstract class ServerTileLayerElement<
     const provider = this.cesium?.imageryProvider;
     // There is no provider yet while a server describes itself.
     const shown =
-      widget && provider instanceof ServerImageryProvider
+      widget && provider instanceof AskedImageryProvider
         ? { provider, place: shownTile(widget, provider, latlng) }
         : undefined;
     return (

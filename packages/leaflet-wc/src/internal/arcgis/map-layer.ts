@@ -1,7 +1,7 @@
 import { ArcGISMap, type ArcGISService } from "@mapez/arcgis-client";
 import type { LayerFeature } from "@mapez/client-core";
 import type { LatLngExpression } from "leaflet";
-import { namesIn } from "./names-in.js";
+import { namesIn } from "@mapez/element-core";
 import { ServiceLayer, type ServiceLayerOptions } from "./service-layer.js";
 
 export interface ArcGISMapLayerOptions extends ServiceLayerOptions {

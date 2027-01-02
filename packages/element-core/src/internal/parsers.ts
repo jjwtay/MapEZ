@@ -47,6 +47,18 @@ export function parseNumbers(text: string): number[] | undefined {
 /** Takes the text as it is. */
 export const parseString: Parser<string> = (text) => text;
 
+/**
+ * The names in a list that is separated by commas.
+ *
+ * @param list - The list, such as `"roads, rivers"`.
+ * @returns The names, or `undefined` without a list. An empty list has no names.
+ */
+export const namesIn = (list: string | undefined): readonly string[] | undefined =>
+  list
+    ?.split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "");
+
 /** A number, which is not infinite. */
 export const parseNumber: Parser<number> = (text) => {
   const value = text.trim() === "" ? Number.NaN : Number(text);

@@ -10,7 +10,7 @@ import type { FeatureStyle, ShapeFeature } from "@mapez/client-core";
 import type { LeafletMap } from "leaflet";
 import type { CanvasLayerView } from "../canvas-layer.js";
 import { FeatureLayer, type FeatureLayerOptions } from "../feature-layer.js";
-import { namesIn } from "./names-in.js";
+import { namesIn } from "@mapez/element-core";
 import { scaleAt } from "./map-scale.js";
 import { Refusals } from "./refusals.js";
 

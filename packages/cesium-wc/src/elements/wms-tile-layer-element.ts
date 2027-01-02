@@ -1,27 +1,13 @@
 import type { LayerFeature } from "@mapez/client-core";
-import {
-  defineOptions,
-  parseBoolean,
-  parseEnum,
-  type Parser,
-  parseString,
-} from "@mapez/element-core";
+import { defineOptions, parseBoolean, parseEnum, parseString } from "@mapez/element-core";
 import { askWMSImage, wmsImageUrl, type WMSVersion } from "@mapez/wms-client";
 import { ImageryLayer } from "cesium";
+import { AskedImageryProvider } from "../internal/asked-imagery-provider.js";
+import { parseCrsOf } from "../internal/parsers.js";
 import { requestInit } from "../internal/request-init.js";
-import {
-  boxOf,
-  type GlobeCrs,
-  type GlobeTile,
-  ServerImageryProvider,
-} from "../internal/server-imagery-provider.js";
+import { boxOf, type GlobeCrs, type GlobeTile } from "../internal/server-imagery-provider.js";
 import { stretchOnlyWorlds } from "../internal/stretch-only-worlds.js";
 import { ServerTileLayerElement } from "./server-tile-layer-element.js";
-
-const parseKnownCrs = parseEnum<GlobeCrs>("EPSG:3857", "EPSG:4326", "CRS:84");
-
-/** Leaflet has names without a colon. */
-const parseCrs: Parser<GlobeCrs> = (text) => parseKnownCrs(text.replace(/^EPSG(?=\d)/, "EPSG:"));
 
 /** One of several addresses of the same server, which is always the same one for a tile. */
 function oneOf(url: string, names: string | readonly string[], { x, y }: GlobeTile): string {
@@ -111,7 +97,10 @@ export class WMSTileLayerElement<
         parse: parseEnum<WMSVersion>("1.0.0", "1.1.0", "1.1.1", "1.3.0"),
         option: false,
       },
-      crs: { parse: parseCrs, option: false },
+      crs: {
+        parse: parseCrsOf(parseEnum<GlobeCrs>("EPSG:3857", "EPSG:4326", "CRS:84")),
+        option: false,
+      },
     });
   }
 
@@ -140,19 +129,13 @@ export class WMSTileLayerElement<
       tile.level < minZoom
         ? undefined
         : wmsImageUrl(oneOf(url, subdomains, tile), { crs, box: boxOf(crs, tile), ...size }, image);
-    const provider = new ServerImageryProvider({
-      url,
-      crs,
-      tileSize,
-      maxLevel: maxZoom,
-      bounds,
-      attribution,
-      urlOf,
-      async ask(tile, at, { signal, ...question }) {
+    const provider = new AskedImageryProvider(
+      { url, crs, tileSize, maxLevel: maxZoom, bounds, attribution, urlOf },
+      async (tile, at, { signal, ...question }) => {
         const address = urlOf(tile) ?? "";
         return askWMSImage(address, at, { ...question, init: requestInit(address, signal) });
       },
-    });
+    );
     return stretchOnlyWorlds(new ImageryLayer(provider, { alpha: opacity }));
   }
 }

@@ -5,6 +5,12 @@
  * @module @mapez/cesium-wc
  */
 export { defineCesiumElements } from "./define-cesium-elements.js";
+export { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
+export { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
+export {
+  ArcGISServiceLayerElement,
+  type ShownPlace,
+} from "./elements/arcgis-service-layer-element.js";
 export { CesiumElement, type CesiumElementEventMap } from "./elements/cesium-element.js";
 export { ImageryLayerElement } from "./elements/imagery-layer-element.js";
 export { LayerElement } from "./elements/layer-element.js";
@@ -32,5 +38,16 @@ export type {
 } from "./internal/pointer-events.js";
 export type { GlobeCrs } from "./internal/server-imagery-provider.js";
 export type { Globe } from "./internal/widget-of.js";
+export {
+  type BrowserLogin,
+  type Login,
+  type LoginNeeded,
+  type LoginReason,
+  logIn,
+  logOut,
+  type PasswordLogin,
+  type PixelValue,
+  type TokenLogin,
+} from "@mapez/arcgis-client";
 export type { LayerFeature, ReadInfo } from "@mapez/client-core";
 export type { DrawnOnPage } from "@mapez/interactions";

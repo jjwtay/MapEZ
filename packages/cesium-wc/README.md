@@ -12,7 +12,7 @@ Web components for [CesiumJS](https://cesium.com/platform/cesiumjs/): a globe an
 </cesium-map>
 ```
 
-It works as [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) does for Leaflet. So far it has the globe, layers of tiles, WMS and WMTS, and clicks on all of it. ArcGIS will follow.
+It works as [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) does for Leaflet. So far it has the globe, layers of tiles, WMS, WMTS, and map and image services of ArcGIS, with clicks on all of it. Feature layers of ArcGIS will follow.
 
 ## Install
 
@@ -181,6 +181,73 @@ Say where the server is, and which layer. The element reads the rest from the de
 - **The description is loaded once** for all layers of a server that are on the page. Until it is there, `element.cesium` is a layer that is not `ready`.
 - **Errors,** such as a layer that the server does not have, are in the console. To have them yourself, listen to `errorEvent` of the `ImageryLayer`, as in `layer.cesium.errorEvent.addEventListener((error) => …)`.
 
+## ArcGIS layers
+
+`<cesium-arcgis-map-layer>` shows a map service of ArcGIS Server or ArcGIS Online, whose address ends in `/MapServer`. `<cesium-arcgis-image-layer>` shows an image service, such as for heights or satellite images, whose address ends in `/ImageServer`:
+
+```html
+<cesium-arcgis-image-layer
+  url="https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+  raster-function="Hillshade Elevation Tinted"
+></cesium-arcgis-image-layer>
+<cesium-arcgis-map-layer
+  url="https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer"
+  layers="WatchesWarnings"
+  opacity="0.7"
+></cesium-arcgis-map-layer>
+```
+
+The element first asks the service what it has, and then shows it in the way that suits it:
+
+- **Ready-made tiles,** if the service has some in web mercator or in degrees. Nearer than their last zoom, they are shown larger.
+- **Images** otherwise, one for each tile of the globe. Tiles have all layers in them, so with `layers`, `raster-function`, `bands` or `params` there are always images.
+
+| Attribute         | For         | What it says                                                                                           | Default                                                  |
+| ----------------- | ----------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `url`             | both        | The address of the service                                                                             |                                                          |
+| `layers`          | map layer   | The layers of the service to show, by id or name, separated by commas. A group shows all that is in it | What the service shows                                   |
+| `transparent`     | map layer   | Whether images let through what is below                                                               | `true`                                                   |
+| `raster-function` | image layer | How the server makes an image of the data: the name of a function, or a rule with arguments as JSON    | That of the service                                      |
+| `bands`           | image layer | The bands that are red, green and blue in the image, by name or by number from 0, such as `3,2,1`      | Those of the service                                     |
+| `format`          | both        | The format of images                                                                                   | `png32` for a map layer, and `jpgpng` for an image layer |
+| `params`          | both        | Other parameters for images and clicks, as a JSON object, such as `{"time": "1735689600000"}`          |                                                          |
+| `crs`             | both        | The reference system of images: `EPSG:4326` or `EPSG:3857`. Only those in degrees go to the poles      | `EPSG:4326`                                              |
+| `tile-size`       | both        | How many pixels wide and high an image is                                                              | `256`                                                    |
+| `min-zoom`        | both        | The first zoom that is shown                                                                           | `0`                                                      |
+| `max-zoom`        | both        | The last zoom that is asked for. Nearer to the ground, its images are shown larger                     | The last one of ready-made tiles, and else no limit      |
+| `bounds`          | both        | The part of the world that the layer is shown in, as `"south, west, north, east"`                      | What the service says for ready-made tiles, and else all |
+| `attribution`     | both        | Where the data is from, as HTML                                                                        | What the service says                                    |
+| `opacity`         | both        | How much of the layer is seen, from `0` to `1`                                                         | `1`                                                      |
+
+- **Labels can be cut off or there twice** where two images meet, since the server draws each one alone. With `tile-size="512"` there are fewer such places, and fewer requests.
+- **`bounds` are worth setting** for a service of a small area without ready-made tiles. The globe else asks for images of the rest of the world too.
+- **The server has to allow requests from other origins,** as ArcGIS does by default.
+- **Errors** are in the console, such as of a service that is not there. To have them yourself, listen to `errorEvent` of the `ImageryLayer`, as in `layer.cesium.errorEvent.addEventListener((error) => …)`. Those of an image go to the `errorEvent` of `layer.cesium.imageryProvider`.
+- **The attributes for the service are those of [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc#map-services-of-arcgis).** `z-index` and `drawn-within` are not among them.
+
+### Logins for ArcGIS servers
+
+Some services are only for users who log in. Their layers show nothing until then, let clicks through, and leave the rest of the globe alone. Each of them dispatches the event `cesium-login-needed`, which bubbles, so one listener on the map is enough:
+
+```js
+import { logIn, logOut } from "@mapez/cesium-wc";
+
+const map = document.querySelector("cesium-map");
+
+map.addEventListener("cesium-login-needed", async (event) => {
+  event.preventDefault(); // we take care of it, so it is no error
+  const { server, reason } = event.detail; // "missing", "ended" or "denied"
+  const { username, password } = await showLoginForm(reason);
+  await logIn(server, { username, password }); // rejected when they are wrong
+});
+```
+
+`logIn` is for a server, and not for one layer: all layers on it load again, and those that you add later have the login from the start. `logOut(server)` ends it, and what the layers show goes away. `layer.loginNeeded` has the same as the event, for later.
+
+**One login counts for the whole page.** With a Leaflet map of `@mapez/leaflet-wc` next to the globe, log in once, with the `logIn` of either package. Each map has its own event, so listen to both.
+
+The page of `@mapez/leaflet-wc` tells about [the other ways to log in, such as with a token, and what happens with a password](https://jjwtay.github.io/MapEZ/packages/leaflet-wc#logins-for-arcgis-servers).
+
 ## Clicks and other pointer events
 
 Listen to the map as to any element. Its events say where on the globe they are:
@@ -280,6 +347,28 @@ layer.hitTest = async (point, { type, latlng, signal }) => {
   return rain.length > 0 && rain;
 };
 ```
+
+### Clicks on ArcGIS layers
+
+These layers ask their service too. A map service has a list of features, the topmost first, in the same form as [those of a WMS](#clicks-on-wms-and-wmts-layers). An image service has the value of the pixel:
+
+```js
+const roads = document.querySelector("cesium-arcgis-map-layer");
+const heights = document.querySelector("cesium-arcgis-image-layer");
+
+roads.addEventListener("click", ({ hit }) => console.log(hit[0].layer, hit[0].properties));
+heights.addEventListener("click", ({ hit }) => console.log(`${hit.value} m`));
+```
+
+| Attribute               | For         | What it says                                                                                                                                           | Default   |
+| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| `query-layers`          | map layer   | Which layers to ask: those that are shown, the `top` one of them that has something there, or a list of ids or names, which are asked also when hidden | `visible` |
+| `tolerance`             | map layer   | How close a click has to be to a feature, in pixels of the image                                                                                       | `3`       |
+| `query-raster-function` | image layer | The function for the value, such as a slope. Without it, the value is that of the data, whatever the image shows                                       |           |
+
+- **Where there is nothing,** the click goes on to the layers below. So does one on a layer that is not shown from so far away, or whose service cannot be asked.
+- **The `hit` of an image service** has the `value` of the first band, the `values` of all bands, and the answer of the server as `source`. From afar, a pixel covers a large area, and the server gives one value for it.
+- **Without a click,** `await roads.featuresAt(latlng)` and `await heights.valueAt(latlng)` give the same, also in a [`hitTest` of your own](#clicks-on-wms-and-wmts-layers).
 
 ### Layers of your app
 
@@ -423,6 +512,6 @@ Give the class a `hitTest`, and it has events too. To ask a server, `askServer(l
 
 `LayerElement` is the base class for anything else, such as a canvas or a `Primitive`. It also needs `addLayer`, `removeLayer`, and `placeOf`, which says [where the layer is among the others](#layers-of-your-app).
 
-`ServerTileLayerElement` is the base class of the WMS and WMTS layers, with `featuresAt`, `params` and the options of questions.
+`ServerTileLayerElement` is the base class of the WMS and WMTS layers, with `featuresAt`, `params` and the options of questions. `ArcGISServiceLayerElement` is that of the ArcGIS layers.
 
 For options of its own, use `defineOptions` of [`@mapez/element-core`](https://jjwtay.github.io/MapEZ/packages/element-core).

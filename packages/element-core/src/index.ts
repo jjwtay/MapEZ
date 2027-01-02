@@ -18,6 +18,7 @@ export {
   isFiniteNumber,
   isLatLngTuple,
   type LatLngTuple,
+  namesIn,
   parseBoolean,
   parseBooleanOrString,
   parseEnum,

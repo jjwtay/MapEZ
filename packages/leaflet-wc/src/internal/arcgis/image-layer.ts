@@ -1,6 +1,6 @@
 import { ArcGISImage, type ArcGISService, type PixelValue } from "@mapez/arcgis-client";
 import type { LatLngExpression } from "leaflet";
-import { namesIn } from "./names-in.js";
+import { namesIn } from "@mapez/element-core";
 import { ServiceLayer, type ServiceLayerOptions } from "./service-layer.js";
 
 export interface ArcGISImageLayerOptions extends ServiceLayerOptions {
