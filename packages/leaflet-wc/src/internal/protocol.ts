@@ -27,3 +27,14 @@ export const MATCH_MAP: unique symbol = Symbol("mapez.leaflet-wc.matchMap");
 
 export const isLayerParent = (node: unknown): node is LayerParent =>
   typeof node === "object" && node !== null && LAYER_TARGET in node;
+
+/** Method of a marker element that gives its marker the icon that it has to have now. */
+export const MATCH_ICON: unique symbol = Symbol("mapez.leaflet-wc.matchIcon");
+
+/** An element that icon elements can be in: a marker. */
+export interface IconParent {
+  [MATCH_ICON](): void;
+}
+
+export const isIconParent = (node: unknown): node is IconParent =>
+  typeof node === "object" && node !== null && MATCH_ICON in node;

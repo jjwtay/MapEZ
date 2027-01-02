@@ -22,9 +22,12 @@ import type { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import type { CircleElement } from "./elements/circle-element.js";
 import type { CircleMarkerElement } from "./elements/circle-marker-element.js";
 import type { CustomControlElement } from "./elements/custom-control-element.js";
+import type { DefaultIconElement } from "./elements/default-icon-element.js";
+import type { DivIconElement } from "./elements/div-icon-element.js";
 import type { FeatureGroupElement } from "./elements/feature-group-element.js";
 import type { FullscreenControlElement } from "./elements/fullscreen-control-element.js";
 import type { GeoJSONElement } from "./elements/geojson-element.js";
+import type { IconElement } from "./elements/icon-element.js";
 import type { ImageOverlayElement } from "./elements/image-overlay-element.js";
 import type { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 import type { LayerElement } from "./elements/layer-element.js";
@@ -175,6 +178,12 @@ export interface LeafletElements {
   "leaflet-svg-overlay": LeafletElementProps<SVGOverlayElement>;
   /** The props of {@link MarkerElement}. */
   "leaflet-marker": LeafletElementProps<MarkerElement>;
+  /** The props of {@link IconElement}. */
+  "leaflet-icon": LeafletElementProps<IconElement>;
+  /** The props of {@link DefaultIconElement}. */
+  "leaflet-default-icon": LeafletElementProps<DefaultIconElement>;
+  /** The props of {@link DivIconElement}. */
+  "leaflet-div-icon": LeafletElementProps<DivIconElement>;
   /** The props of {@link PolylineElement}. */
   "leaflet-polyline": LeafletElementProps<PolylineElement>;
   /** The props of {@link PolygonElement}. */

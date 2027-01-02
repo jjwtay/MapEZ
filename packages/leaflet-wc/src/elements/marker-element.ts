@@ -5,9 +5,38 @@ import {
   parseNumber,
   parseString,
 } from "@mapez/element-core";
-import { Marker, type LatLngExpression, type MarkerOptions } from "leaflet";
+import {
+  type Icon,
+  Marker,
+  type LatLngExpression,
+  type MarkerOptions,
+  Point,
+  type Popup,
+  type Tooltip,
+} from "leaflet";
 import { parsePoint } from "../internal/parsers.js";
+import { MATCH_ICON } from "../internal/protocol.js";
 import { LayerElement } from "./layer-element.js";
+import { MarkerIconElement } from "./marker-icon-element.js";
+
+/** Puts an overlay where the icon of its marker says. */
+function placeAgain(overlay: Popup | Tooltip | null | undefined): void {
+  const latLng = overlay?.getLatLng();
+  if (latLng) {
+    overlay?.setLatLng(latLng);
+  }
+}
+
+/** Gives a marker another icon, and puts what is open on it where that icon says. */
+function changeIcon(marker: Marker, icon: Icon): void {
+  const before = new Point(marker.getIcon().options.popupAnchor);
+  marker.setIcon(icon);
+  placeAgain(marker.getTooltip());
+  // Only then, since a popup can move the map to be in view.
+  if (!before.equals(new Point(icon.options.popupAnchor))) {
+    placeAgain(marker.getPopup());
+  }
+}
 
 /**
  * `<leaflet-marker>`: a Leaflet `Marker`. Needs a `latlng`.
@@ -17,8 +46,10 @@ import { LayerElement } from "./layer-element.js";
  *
  * Leaflet's `title` and `draggable` options clash with `HTMLElement`
  * properties, so they are `leafletTitle` and `leafletDraggable`
- * (`leaflet-title`, `leaflet-draggable`). The icon is a property only: set
- * it to a Leaflet `Icon`, such as a `DivIcon`.
+ * (`leaflet-title`, `leaflet-draggable`).
+ *
+ * For another icon, put an {@link IconElement}, a {@link DefaultIconElement} or a
+ * {@link DivIconElement} in it, or set `icon` to a Leaflet `Icon`.
  *
  * @example
  * ```html
@@ -34,7 +65,7 @@ export class MarkerElement extends LayerElement<Marker> {
    * it follows dragging, and a replaced marker keeps it.
    */
   declare latLng: LatLngExpression | undefined;
-  /** Property only: the marker's Leaflet `Icon`. */
+  /** Property only: the marker's Leaflet `Icon`, unless there is an element for an icon in it. */
   declare icon: MarkerOptions["icon"];
   /** Attribute `interactive`. */
   declare interactive: MarkerOptions["interactive"];
@@ -82,7 +113,7 @@ export class MarkerElement extends LayerElement<Marker> {
         update: (marker, latLng) => marker.setLatLng(latLng),
         read: (marker) => marker.getLatLng(),
       },
-      icon: { update: (marker, icon) => marker.setIcon(icon) },
+      icon: {},
       interactive: { parse: parseBoolean },
       keyboard: { parse: parseBoolean },
       leafletTitle: { parse: parseString, option: "title" },
@@ -119,14 +150,54 @@ export class MarkerElement extends LayerElement<Marker> {
   }
 
   /**
+   * Sets an option; `icon` changes the icon of the existing marker.
+   *
+   * @param property - The option's property name.
+   * @param value - The new value, or `undefined` to unset it.
+   * @internal
+   */
+  override setOption(property: string, value: unknown): void {
+    if (property === "icon") {
+      this.storeOption(property, value);
+      this[MATCH_ICON]();
+    } else {
+      super.setOption(property, value);
+    }
+  }
+
+  /**
+   * Gives the marker the icon that it has to have now.
+   *
+   * @internal
+   */
+  [MATCH_ICON](): void {
+    const marker = this.leaflet;
+    const icon = this.#findIcon();
+    if (marker && icon && marker.getIcon() !== icon) {
+      changeIcon(marker, icon);
+    }
+  }
+
+  /**
    * Creates the layer from the element's options.
    *
    * @returns The marker, or `undefined` without a `latlng`.
    */
   protected override createLayer(): Marker | undefined {
     const { latLng } = this;
+    const icon = this.#findIcon();
     return latLng === undefined
       ? undefined
-      : new Marker(latLng, this.layerOptions<MarkerOptions>());
+      : new Marker(latLng, { ...this.layerOptions<MarkerOptions>(), ...(icon && { icon }) });
+  }
+
+  /** The icon of the first element for one, or else that of the `icon` property or of Leaflet. */
+  #findIcon(): Icon | undefined {
+    for (const child of this.children) {
+      if (child instanceof MarkerIconElement && child.leaflet) {
+        return child.leaflet;
+      }
+    }
+    return this.icon ?? Marker.defaultOptions.icon;
   }
 }

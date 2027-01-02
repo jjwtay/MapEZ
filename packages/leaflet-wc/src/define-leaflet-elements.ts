@@ -7,9 +7,12 @@ import { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import { CircleElement } from "./elements/circle-element.js";
 import { CircleMarkerElement } from "./elements/circle-marker-element.js";
 import { CustomControlElement } from "./elements/custom-control-element.js";
+import { DefaultIconElement } from "./elements/default-icon-element.js";
+import { DivIconElement } from "./elements/div-icon-element.js";
 import { FeatureGroupElement } from "./elements/feature-group-element.js";
 import { FullscreenControlElement } from "./elements/fullscreen-control-element.js";
 import { GeoJSONElement } from "./elements/geojson-element.js";
+import { IconElement } from "./elements/icon-element.js";
 import { ImageOverlayElement } from "./elements/image-overlay-element.js";
 import { LayerGroupElement } from "./elements/layer-group-element.js";
 import { LayersControlElement } from "./elements/layers-control-element.js";
@@ -46,6 +49,9 @@ const ELEMENTS: readonly NamedElementClass[] = [
   VideoOverlayElement,
   SVGOverlayElement,
   MarkerElement,
+  IconElement,
+  DefaultIconElement,
+  DivIconElement,
   PolylineElement,
   PolygonElement,
   RectangleElement,
@@ -98,6 +104,12 @@ export interface LeafletElementTagNameMap {
   "leaflet-svg-overlay": SVGOverlayElement;
   /** `<leaflet-marker>`. */
   "leaflet-marker": MarkerElement;
+  /** `<leaflet-icon>`. */
+  "leaflet-icon": IconElement;
+  /** `<leaflet-default-icon>`. */
+  "leaflet-default-icon": DefaultIconElement;
+  /** `<leaflet-div-icon>`. */
+  "leaflet-div-icon": DivIconElement;
   /** `<leaflet-polyline>`. */
   "leaflet-polyline": PolylineElement;
   /** `<leaflet-polygon>`. */

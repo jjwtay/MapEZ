@@ -17,12 +17,15 @@ export { CircleMarkerElement } from "./elements/circle-marker-element.js";
 export { ContentElement } from "./elements/content-element.js";
 export { ControlElement } from "./elements/control-element.js";
 export { CustomControlElement } from "./elements/custom-control-element.js";
+export { DefaultIconElement } from "./elements/default-icon-element.js";
+export { DivIconElement } from "./elements/div-icon-element.js";
 export { DivOverlayElement } from "./elements/div-overlay-element.js";
 export { GeoJSONElement } from "./elements/geojson-element.js";
 export { GridLayerElement } from "./elements/grid-layer-element.js";
 export { FeatureGroupElement } from "./elements/feature-group-element.js";
 export { FullscreenControlElement } from "./elements/fullscreen-control-element.js";
 export { GroupElement } from "./elements/group-element.js";
+export { IconElement } from "./elements/icon-element.js";
 export { ImageOverlayElement } from "./elements/image-overlay-element.js";
 export {
   type BrowserLogin,
@@ -53,6 +56,7 @@ export { LayersControlElement } from "./elements/layers-control-element.js";
 export { LeafletElement, type LeafletElementEventMap } from "./elements/leaflet-element.js";
 export { MapElement } from "./elements/map-element.js";
 export { MarkerElement } from "./elements/marker-element.js";
+export { MarkerIconElement } from "./elements/marker-icon-element.js";
 export { PaneElement } from "./elements/pane-element.js";
 export { PathElement, type PathLayer } from "./elements/path-element.js";
 export { PolygonElement } from "./elements/polygon-element.js";

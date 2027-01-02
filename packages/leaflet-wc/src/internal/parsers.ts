@@ -56,6 +56,10 @@ export const parsePoint: Parser<Point> = (text) => {
 export const parseNumberOrPoint: Parser<number | Point> = (text) =>
   parseNumber(text) ?? parsePoint(text);
 
+/** The size of an icon, as a number or `"x, y"`, or `"auto"` for none. */
+export const parseIconSize: Parser<number | Point | null> = (text) =>
+  text.trim().toLowerCase() === "auto" ? null : parseNumberOrPoint(text);
+
 /** A JSON array of numbers, or a string such as `"5, 10"`. */
 export const parseDashArray: Parser<string | number[]> = (text) => {
   const json = text.trim().startsWith("[") ? parseJson(text) : undefined;

@@ -3,9 +3,12 @@ import {
   CircleElement,
   CircleMarkerElement,
   CustomControlElement,
+  DefaultIconElement,
   defineLeafletElements,
+  DivIconElement,
   FeatureGroupElement,
   GeoJSONElement,
+  IconElement,
   ImageOverlayElement,
   LayersControlElement,
   type LeafletElement,
@@ -291,6 +294,34 @@ onLeaflet(marker, (leafletMarker) => {
   leafletMarker.on("move", showMarker);
   showMarker();
 });
+
+// Icons for markers -------------------------------------------------------
+
+const pinIcon = byId("pin-icon", DefaultIconElement);
+const pinColor = byId("pin-color", HTMLInputElement);
+pinColor.addEventListener("input", () => set(pinIcon, "color", pinColor.value));
+const badge = byId("badge", MarkerElement);
+const badgeIcon = byId("badge-icon", DivIconElement);
+range("badge-size", (value) => set(badgeIcon, "iconSize", value));
+checkbox("badge-shown", (checked) => {
+  if (checked) {
+    badge.append(badgeIcon);
+  } else {
+    badgeIcon.remove();
+  }
+});
+const badgeCount = document.createElement("b");
+let clicks = 0;
+badge.addEventListener("click", () => {
+  clicks += 1;
+  badgeCount.textContent = String(clicks);
+});
+badgeCount.textContent = "0";
+badgeIcon.replaceChildren(badgeCount);
+byId("logo-icon", IconElement).iconUrl = new URL(
+  "../../../docs/public/logo.svg",
+  import.meta.url,
+).href;
 
 // Popups and tooltips -----------------------------------------------------
 

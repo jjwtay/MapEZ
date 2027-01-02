@@ -53,6 +53,22 @@ Clicking the marker opens the popup, and its `open` attribute appears; closing t
 document.querySelector("#pin leaflet-popup").open = true;
 ```
 
+## Change the icon of a marker
+
+Put an icon in the marker. This is the pin of Leaflet in another color, and HTML as an icon:
+
+```html
+<leaflet-marker latlng="51.5, -0.09">
+  <leaflet-default-icon color="crimson"></leaflet-default-icon>
+</leaflet-marker>
+
+<leaflet-marker latlng="51.51, -0.1">
+  <leaflet-div-icon icon-size="30"><b>12</b></leaflet-div-icon>
+</leaflet-marker>
+```
+
+With `<leaflet-icon>`, it is an image. The [package page](/packages/leaflet-wc#icons-for-markers) has a live example, and the options for the size and the point that is at the `latlng`.
+
 ## Draw GeoJSON
 
 Set GeoJSON as `data`. One popup is for all features, and `contentOf` gives its text for each one:
