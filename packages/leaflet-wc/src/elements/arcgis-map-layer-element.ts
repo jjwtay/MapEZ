@@ -1,9 +1,14 @@
+import {
+  defineOptions,
+  keepObject,
+  parseBoolean,
+  parseNumber,
+  parseString,
+} from "@mapez/element-core";
 import type { LatLngExpression } from "leaflet";
 import { ArcGISMapLayer, type ArcGISMapLayerOptions } from "../internal/arcgis/map-layer.js";
 import type { LayerFeature } from "@mapez/client-core";
 import type { FeaturesAtOptions } from "../internal/feature-info.js";
-import { defineOptions, keepLayer } from "../internal/options.js";
-import { parseBoolean, parseNumber, parseString } from "../internal/parsers.js";
 import { ArcGISServiceLayerElement } from "./arcgis-service-layer-element.js";
 
 /**
@@ -66,8 +71,8 @@ export class ArcGISMapLayerElement<Hit = readonly LayerFeature[]> extends ArcGIS
   static {
     defineOptions<ArcGISMapLayerElement, ArcGISMapLayer>(this, {
       layers: { parse: parseString, update: (layer, layers) => layer.set({ layers }) },
-      queryLayers: { parse: parseString, option: false, update: keepLayer },
-      tolerance: { parse: parseNumber, option: false, update: keepLayer },
+      queryLayers: { parse: parseString, option: false, update: keepObject },
+      tolerance: { parse: parseNumber, option: false, update: keepObject },
       transparent: {
         parse: parseBoolean,
         update: (layer, transparent) => layer.set({ transparent }),

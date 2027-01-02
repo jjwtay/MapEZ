@@ -1,8 +1,7 @@
+import { defineOptions, parseNumber, parseRecord, parseString } from "@mapez/element-core";
 import { type LoginNeeded, type LoginReason, serverOf } from "@mapez/arcgis-client";
 import type { Layer } from "leaflet";
 import type { Refusals } from "../internal/arcgis/refusals.js";
-import { defineOptions } from "../internal/options.js";
-import { parseNumber, parseRecord, parseString } from "../internal/parsers.js";
 import { InteractiveLayerElement } from "./interactive-layer-element.js";
 
 declare global {

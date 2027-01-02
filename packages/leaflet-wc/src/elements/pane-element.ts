@@ -1,11 +1,6 @@
+import { SYNC, syncChildren } from "@mapez/element-core";
 import type { Map as LeafletMap } from "leaflet";
-import {
-  LAYER_TARGET,
-  SYNC,
-  isLayerParent,
-  syncChildren,
-  type LayerTarget,
-} from "../internal/protocol.js";
+import { LAYER_TARGET, isLayerParent, type LayerTarget } from "../internal/protocol.js";
 
 /** The z-index of a map's first pane element; each later one is one higher. */
 const Z_INDEX_BASE = 400;

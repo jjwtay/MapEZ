@@ -1,8 +1,13 @@
+import {
+  defineOptions,
+  keepObject,
+  parseNumber,
+  parseRecord,
+  parseString,
+} from "@mapez/element-core";
 import type { LayerFeature, ReadInfo } from "@mapez/client-core";
 import type { LatLngExpression, TileLayerOptions } from "leaflet";
 import type { FeaturesAtOptions } from "../internal/feature-info.js";
-import { defineOptions, keepLayer } from "../internal/options.js";
-import { parseNumber, parseRecord, parseString } from "../internal/parsers.js";
 import { WMTSTileLayer } from "../internal/wmts/tile-layer.js";
 import { TileLayerElement } from "./tile-layer-element.js";
 
@@ -120,11 +125,11 @@ export class WMTSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLay
         update: (layer, dimensions) => layer.set({ dimensions }),
       },
       params: { parse: parseRecord, option: false },
-      infoFormat: { parse: parseString, option: false, update: keepLayer },
-      wmsUrl: { parse: parseString, option: false, update: keepLayer },
-      queryLayers: { parse: parseString, option: false, update: keepLayer },
-      featureCount: { parse: parseNumber, option: false, update: keepLayer },
-      readInfo: { option: false, update: keepLayer },
+      infoFormat: { parse: parseString, option: false, update: keepObject },
+      wmsUrl: { parse: parseString, option: false, update: keepObject },
+      queryLayers: { parse: parseString, option: false, update: keepObject },
+      featureCount: { parse: parseNumber, option: false, update: keepObject },
+      readInfo: { option: false, update: keepObject },
     });
   }
 

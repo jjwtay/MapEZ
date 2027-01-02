@@ -1,3 +1,4 @@
+import { defineElements, type NamedElementClass } from "@mapez/element-core";
 import { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 import { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 import { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
@@ -21,7 +22,7 @@ import { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
 import { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
 
 /** Every element class this package defines; each has its tag name as `elementName`. */
-const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: string })[] = [
+const ELEMENTS: readonly NamedElementClass[] = [
   MapElement,
   PaneElement,
   TileLayerElement,
@@ -68,9 +69,5 @@ const ELEMENTS: readonly (CustomElementConstructor & { readonly elementName: str
 export function defineLeafletElements(
   registry: Pick<CustomElementRegistry, "get" | "define"> = customElements,
 ): void {
-  for (const element of ELEMENTS) {
-    if (!registry.get(element.elementName)) {
-      registry.define(element.elementName, element);
-    }
-  }
+  defineElements(ELEMENTS, registry);
 }

@@ -1,4 +1,13 @@
 import {
+  defineOptions,
+  parseBoolean,
+  parseBooleanOrString,
+  parseLatLng,
+  parseLatLngBounds,
+  parseNumber,
+  syncChildren,
+} from "@mapez/element-core";
+import {
   AttributionControl,
   EPSG3857,
   Map as LeafletMap,
@@ -8,17 +17,8 @@ import {
 } from "leaflet";
 import { centerOn } from "../internal/center-on.js";
 import { hasView } from "../internal/has-view.js";
-import { defineOptions } from "../internal/options.js";
-import {
-  parseBoolean,
-  parseBooleanOrCenter,
-  parseBooleanOrString,
-  parseCrs,
-  parseLatLng,
-  parseLatLngBounds,
-  parseNumber,
-} from "../internal/parsers.js";
-import { LAYER_TARGET, syncChildren, type LayerTarget } from "../internal/protocol.js";
+import { parseBooleanOrCenter, parseCrs } from "../internal/parsers.js";
+import { LAYER_TARGET, type LayerTarget } from "../internal/protocol.js";
 import { LeafletElement } from "./leaflet-element.js";
 
 const toggle = (handler: Handler, enabled: boolean): void => {

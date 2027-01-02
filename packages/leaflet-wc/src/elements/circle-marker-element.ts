@@ -1,11 +1,10 @@
+import { defineOptions, parseLatLng, parseNumber } from "@mapez/element-core";
 import {
   CircleMarker,
   type Circle,
   type CircleMarkerOptions,
   type LatLngExpression,
 } from "leaflet";
-import { defineOptions } from "../internal/options.js";
-import { parseLatLng, parseNumber } from "../internal/parsers.js";
 import { PathElement } from "./path-element.js";
 
 /**

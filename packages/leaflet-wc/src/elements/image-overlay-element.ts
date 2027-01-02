@@ -1,19 +1,19 @@
 import {
-  ImageOverlay,
-  type ImageOverlayOptions,
-  type LatLngBoundsExpression,
-  type SVGOverlay,
-  type VideoOverlay,
-} from "leaflet";
-import { defineOptions } from "../internal/options.js";
-import {
+  defineOptions,
   parseBoolean,
   parseBooleanOrString,
   parseEnum,
   parseLatLngBounds,
   parseNumber,
   parseString,
-} from "../internal/parsers.js";
+} from "@mapez/element-core";
+import {
+  ImageOverlay,
+  type ImageOverlayOptions,
+  type LatLngBoundsExpression,
+  type SVGOverlay,
+  type VideoOverlay,
+} from "leaflet";
 import { LayerElement } from "./layer-element.js";
 
 /**

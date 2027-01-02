@@ -4,6 +4,7 @@
   "license": "MIT",
   "workspaces": [
     "packages/geometry",
+    "packages/element-core",
     "packages/mapi",
     "packages/mapi-*",
     "packages/client-core",

@@ -1,6 +1,5 @@
+import { defineOptions, parseNumber, parseString } from "@mapez/element-core";
 import type { ServiceLayer } from "../internal/arcgis/service-layer.js";
-import { defineOptions } from "../internal/options.js";
-import { parseNumber, parseString } from "../internal/parsers.js";
 import { ArcGISLayerElement } from "./arcgis-layer-element.js";
 
 /**

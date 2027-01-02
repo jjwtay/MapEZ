@@ -2,34 +2,53 @@ import type { Parser } from "./parsers.js";
 
 /**
  * Describes one option of an element: how its attribute is parsed and how a
- * change reaches the Leaflet object.
+ * change reaches the object.
  *
- * @typeParam L - The Leaflet object the element manages.
+ * @typeParam T - The object that the element manages.
  * @typeParam V - The option's value.
  */
-export interface OptionSpec<L, V> {
+export interface OptionSpec<T, V> {
   /** Parses the attribute. Omit for options that can only be set as a property. */
   readonly parse?: Parser<V>;
   /** The attribute name. Defaults to the property name in kebab-case. */
   readonly attribute?: string;
   /**
-   * The key of the Leaflet option. Defaults to the property name. `false` for
-   * values passed to Leaflet some other way, such as constructor arguments.
+   * The key of the option in the library. Defaults to the property name. `false`
+   * for values that it gets some other way, such as constructor arguments.
    */
   readonly option?: string | false;
   /**
-   * Applies a new value to the existing Leaflet object. Without it, a change
-   * rebuilds the Leaflet object. Never called with `undefined`: unsetting an
-   * option always rebuilds, so Leaflet's default applies.
+   * Applies a new value to the existing object. Without it, a change replaces
+   * the object.
+   *
+   * @param object - The object.
+   * @param value - The value, which is never `undefined`.
    */
-  update?(leaflet: L, value: V): void;
-  /** Reads the current value from the Leaflet object, such as a map's live centre. */
-  read?(leaflet: L): V | undefined;
+  update?(object: T, value: V): void;
+  /**
+   * Restores the default in the existing object when the option is unset.
+   * Without it, that replaces the object.
+   *
+   * @param object - The object.
+   */
+  reset?(object: T): void;
+  /**
+   * Reads the current value from the object, such as a map's live centre.
+   *
+   * @param object - The object.
+   * @returns The value, or `undefined` for the one that was last set.
+   */
+  read?(object: T): V | undefined;
 }
 
-/** The option specs of an element type, keyed by property name. */
-export type OptionSpecs<E, L> = {
-  readonly [K in keyof E]?: OptionSpec<L, Exclude<E[K], undefined>>;
+/**
+ * The option specs of an element type, keyed by property name.
+ *
+ * @typeParam E - The element.
+ * @typeParam T - The object that it manages.
+ */
+export type OptionSpecs<E, T> = {
+  readonly [K in keyof E]?: OptionSpec<T, Exclude<E[K], undefined>>;
 };
 
 /** A spec with its property and attribute names resolved. */
@@ -40,8 +59,8 @@ export interface ResolvedOption {
   readonly spec: OptionSpec<unknown, unknown>;
 }
 
-/** The `update` of options that are read when they are needed. */
-export const keepLayer = (): void => {};
+/** The `update` of options that are read when they are needed, so that the object can stay. */
+export const keepObject = (): void => {};
 
 const kebabCase = (name: string): string => name.replaceAll(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -88,7 +107,19 @@ export function optionForAttribute(
 
 /** Accessors an element class gets for each of its options. */
 export interface OptionAccessors {
+  /**
+   * Reads an option.
+   *
+   * @param property - The option's property name.
+   * @returns Its value, or `undefined` when unset.
+   */
   getOption(property: string): unknown;
+  /**
+   * Sets an option.
+   *
+   * @param property - The option's property name.
+   * @param value - Its value, or `undefined` to unset it.
+   */
   setOption(property: string, value: unknown): void;
 }
 
@@ -96,12 +127,30 @@ export interface OptionAccessors {
  * Registers the options an element class adds to those it inherits, and
  * defines a property for each that reads and writes the option.
  *
+ * Call it in a `static` block of the class, where each option is a `declare`d
+ * property.
+ *
+ * @typeParam E - The element.
+ * @typeParam T - The object that it manages.
  * @param constructor - The element class.
  * @param specs - The class's own options, keyed by property name.
+ *
+ * @example
+ * ```ts
+ * class LampElement extends ObjectElement<Lamp> {
+ *   declare color: string | undefined;
+ *
+ *   static {
+ *     defineOptions<LampElement, Lamp>(this, {
+ *       color: { parse: parseString, update: (lamp, color) => lamp.setColor(color) },
+ *     });
+ *   }
+ * }
+ * ```
  */
-export function defineOptions<E extends OptionAccessors, L>(
+export function defineOptions<E extends OptionAccessors, T>(
   constructor: abstract new (...args: never[]) => E,
-  specs: OptionSpecs<E, L>,
+  specs: OptionSpecs<E, T>,
 ): void {
   const resolved: ResolvedOption[] = [];
   for (const [property, spec] of Object.entries<OptionSpec<unknown, unknown> | undefined>(specs)) {

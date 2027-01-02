@@ -1,4 +1,12 @@
 import {
+  defineOptions,
+  keepObject,
+  parseBoolean,
+  parseNumber,
+  parseRecord,
+  parseString,
+} from "@mapez/element-core";
+import {
   type LatLngExpression,
   WMSTileLayer,
   type WMSParams,
@@ -6,14 +14,7 @@ import {
 } from "leaflet";
 import type { LayerFeature, ReadInfo } from "@mapez/client-core";
 import { askWms, type FeaturesAtOptions } from "../internal/feature-info.js";
-import { defineOptions, keepLayer } from "../internal/options.js";
-import {
-  parseBoolean,
-  parseCrs,
-  parseNumber,
-  parseRecord,
-  parseString,
-} from "../internal/parsers.js";
+import { parseCrs } from "../internal/parsers.js";
 import { TileLayerElement } from "./tile-layer-element.js";
 
 /** The keys each layer last received from the `params` option, to clear them when it changes. */
@@ -115,10 +116,10 @@ export class WMSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLaye
       crs: { parse: parseCrs },
       uppercase: { parse: parseBoolean },
       params: { parse: parseRecord, option: false, update: setExtraParams },
-      infoFormat: { parse: parseString, option: false, update: keepLayer },
-      queryLayers: { parse: parseString, option: false, update: keepLayer },
-      featureCount: { parse: parseNumber, option: false, update: keepLayer },
-      readInfo: { option: false, update: keepLayer },
+      infoFormat: { parse: parseString, option: false, update: keepObject },
+      queryLayers: { parse: parseString, option: false, update: keepObject },
+      featureCount: { parse: parseNumber, option: false, update: keepObject },
+      readInfo: { option: false, update: keepObject },
     });
   }
 

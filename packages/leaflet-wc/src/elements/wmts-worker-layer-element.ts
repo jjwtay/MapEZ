@@ -1,7 +1,6 @@
+import { defineOptions, parseString } from "@mapez/element-core";
 import type { GridLayerOptions } from "leaflet";
 import type { LayerFeature, TileGrid } from "@mapez/client-core";
-import { defineOptions } from "../internal/options.js";
-import { parseString } from "../internal/parsers.js";
 import { WMTSWorkerLayer, type WMTSWorkerLayerClient } from "../internal/wmts-worker-layer.js";
 import { WorkerLayerElement } from "./worker-layer-element.js";
 

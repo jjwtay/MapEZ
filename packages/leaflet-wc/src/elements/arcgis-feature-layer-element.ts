@@ -1,3 +1,10 @@
+import {
+  defineOptions,
+  keepObject,
+  parseBoolean,
+  parseNumber,
+  parseString,
+} from "@mapez/element-core";
 import type { NoHit } from "@mapez/interactions";
 import type { ShapeFeature } from "@mapez/client-core";
 import type { LatLngExpression, Point } from "leaflet";
@@ -6,8 +13,6 @@ import {
   type ArcGISFeatureLayerOptions,
 } from "../internal/arcgis/feature-layer.js";
 import type { HitTestContext, InteractionPosition } from "../internal/interactions/types.js";
-import { defineOptions, keepLayer } from "../internal/options.js";
-import { parseBoolean, parseNumber, parseString } from "../internal/parsers.js";
 import { ArcGISLayerElement } from "./arcgis-layer-element.js";
 
 /**
@@ -99,7 +104,7 @@ export class ArcGISFeatureLayerElement<Hit = readonly ShapeFeature[]> extends Ar
       where: { parse: parseString, update: (layer, where) => layer.set({ where }) },
       fields: { parse: parseString, update: (layer, fields) => layer.set({ fields }) },
       maxFeatures: { parse: parseNumber },
-      tolerance: { parse: parseNumber, option: false, update: keepLayer },
+      tolerance: { parse: parseNumber, option: false, update: keepObject },
       styleOf: { update: (layer, styleOf) => layer.set({ styleOf }) },
       padding: { parse: parseNumber },
       continuous: { parse: parseBoolean },

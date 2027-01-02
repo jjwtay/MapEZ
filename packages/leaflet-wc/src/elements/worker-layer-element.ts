@@ -1,8 +1,7 @@
+import { defineOptions, keepObject, parseNumber, parseString } from "@mapez/element-core";
 import type { LatLngExpression } from "leaflet";
 import type { LayerFeature } from "@mapez/client-core";
 import type { FeaturesAtOptions } from "../internal/feature-info.js";
-import { defineOptions, keepLayer } from "../internal/options.js";
-import { parseNumber, parseString } from "../internal/parsers.js";
 import type { WorkerLayer, WorkerLayerParams } from "../internal/worker-layer.js";
 import { GridLayerElement } from "./grid-layer-element.js";
 
@@ -66,9 +65,9 @@ export abstract class WorkerLayerElement<
         option: false,
         update: (layer, styles) => layer.setParams({ styles: styles.split(",") }),
       },
-      infoFormat: { parse: parseString, option: false, update: keepLayer },
-      queryLayers: { parse: parseString, option: false, update: keepLayer },
-      featureCount: { parse: parseNumber, option: false, update: keepLayer },
+      infoFormat: { parse: parseString, option: false, update: keepObject },
+      queryLayers: { parse: parseString, option: false, update: keepObject },
+      featureCount: { parse: parseNumber, option: false, update: keepObject },
     });
   }
 

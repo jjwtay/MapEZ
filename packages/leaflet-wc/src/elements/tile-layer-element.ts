@@ -1,6 +1,5 @@
-import { TileLayer, type TileLayerOptions } from "leaflet";
-import { defineOptions } from "../internal/options.js";
 import {
+  defineOptions,
   parseBoolean,
   parseBooleanOrString,
   parseEnum,
@@ -8,7 +7,8 @@ import {
   parseString,
   parseStringOrFalse,
   parseStringOrStrings,
-} from "../internal/parsers.js";
+} from "@mapez/element-core";
+import { TileLayer, type TileLayerOptions } from "leaflet";
 import { makeReadable } from "../internal/readable-tiles.js";
 import { GridLayerElement } from "./grid-layer-element.js";
 

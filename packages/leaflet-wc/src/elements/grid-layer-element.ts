@@ -1,12 +1,12 @@
-import type { GridLayer, GridLayerOptions } from "leaflet";
-import { defineOptions } from "../internal/options.js";
 import {
+  defineOptions,
   parseBoolean,
   parseLatLngBounds,
   parseNumber,
-  parseNumberOrPoint,
   parseString,
-} from "../internal/parsers.js";
+} from "@mapez/element-core";
+import type { GridLayer, GridLayerOptions } from "leaflet";
+import { parseNumberOrPoint } from "../internal/parsers.js";
 import { InteractiveLayerElement } from "./interactive-layer-element.js";
 
 /**

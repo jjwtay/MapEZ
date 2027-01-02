@@ -1,10 +1,9 @@
+import { defineOptions, keepObject, parseNumber } from "@mapez/element-core";
 import type { InteractionTimes, NoHit } from "@mapez/interactions";
 import type { LatLng, Layer, Point } from "leaflet";
 import { isDrawnNear } from "../internal/drawn-pixels.js";
 import type { HitTestContext, InteractionPosition } from "../internal/interactions/types.js";
 import { addHits, type HitSource } from "../internal/layer-hits.js";
-import { defineOptions, keepLayer } from "../internal/options.js";
-import { parseNumber } from "../internal/parsers.js";
 import type { LayerHitEventMap } from "../internal/pointer-events.js";
 import { LayerElement } from "./layer-element.js";
 
@@ -40,9 +39,9 @@ export abstract class InteractiveLayerElement<
 
   static {
     defineOptions<InteractiveLayerElement, Layer>(this, {
-      yieldAfter: { parse: parseNumber, option: false, update: keepLayer },
-      giveUpAfter: { parse: parseNumber, option: false, update: keepLayer },
-      hitTest: { option: false, update: keepLayer },
+      yieldAfter: { parse: parseNumber, option: false, update: keepObject },
+      giveUpAfter: { parse: parseNumber, option: false, update: keepObject },
+      hitTest: { option: false, update: keepObject },
     });
   }
 

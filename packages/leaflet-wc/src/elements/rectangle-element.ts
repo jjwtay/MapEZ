@@ -1,6 +1,5 @@
+import { defineOptions, parseLatLngBounds } from "@mapez/element-core";
 import { Rectangle, type LatLngBoundsExpression, type PolylineOptions } from "leaflet";
-import { defineOptions } from "../internal/options.js";
-import { parseLatLngBounds } from "../internal/parsers.js";
 import { PolygonElement } from "./polygon-element.js";
 
 /**
