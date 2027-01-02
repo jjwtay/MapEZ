@@ -1,9 +1,8 @@
+import { defineOptions, keepObject, parseString } from "@mapez/element-core";
 import type { PixelValue } from "@mapez/arcgis-client";
 import type { LatLngExpression } from "leaflet";
 import { ArcGISImageLayer, type ArcGISImageLayerOptions } from "../internal/arcgis/image-layer.js";
 import type { FeaturesAtOptions } from "../internal/feature-info.js";
-import { defineOptions, keepLayer } from "../internal/options.js";
-import { parseString } from "../internal/parsers.js";
 import { ArcGISServiceLayerElement } from "./arcgis-service-layer-element.js";
 
 /**
@@ -57,7 +56,7 @@ export class ArcGISImageLayerElement<Hit = PixelValue> extends ArcGISServiceLaye
         parse: parseString,
         update: (layer, rasterFunction) => layer.set({ rasterFunction }),
       },
-      queryRasterFunction: { parse: parseString, option: false, update: keepLayer },
+      queryRasterFunction: { parse: parseString, option: false, update: keepObject },
       bands: { parse: parseString, update: (layer, bands) => layer.set({ bands }) },
     });
   }

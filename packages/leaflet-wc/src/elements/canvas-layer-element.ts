@@ -1,3 +1,4 @@
+import { defineOptions, parseBoolean, parseNumber } from "@mapez/element-core";
 import type { Point } from "leaflet";
 import {
   CanvasLayer,
@@ -5,8 +6,6 @@ import {
   type CanvasLayerView,
 } from "../internal/canvas-layer.js";
 import type { HitTestContext } from "../internal/interactions/types.js";
-import { defineOptions } from "../internal/options.js";
-import { parseBoolean, parseNumber } from "../internal/parsers.js";
 import { InteractiveLayerElement } from "./interactive-layer-element.js";
 
 /**

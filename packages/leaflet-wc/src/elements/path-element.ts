@@ -1,12 +1,12 @@
-import type { Layer, PathOptions } from "leaflet";
-import { defineOptions } from "../internal/options.js";
 import {
+  defineOptions,
   parseBoolean,
-  parseDashArray,
   parseEnum,
   parseNumber,
   parseString,
-} from "../internal/parsers.js";
+} from "@mapez/element-core";
+import type { Layer, PathOptions } from "leaflet";
+import { parseDashArray } from "../internal/parsers.js";
 import { LayerElement } from "./layer-element.js";
 
 /** What a {@link PathElement} needs of its layer: a Leaflet layer it can restyle. */

@@ -1,3 +1,4 @@
+import { defineOptions, parseBoolean, parseNumber } from "@mapez/element-core";
 import {
   Polyline,
   type LatLngExpression,
@@ -6,8 +7,7 @@ import {
   type PolylineOptions,
   type Rectangle,
 } from "leaflet";
-import { defineOptions } from "../internal/options.js";
-import { parseBoolean, parseLatLngs, parseNumber } from "../internal/parsers.js";
+import { parseLatLngs } from "../internal/parsers.js";
 import { PathElement } from "./path-element.js";
 
 /**

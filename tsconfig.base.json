@@ -21,6 +21,7 @@
     "paths": {
       "@mapez/arcgis-client": ["./packages/arcgis-client/src/index.ts"],
       "@mapez/client-core": ["./packages/client-core/src/index.ts"],
+      "@mapez/element-core": ["./packages/element-core/src/index.ts"],
       "@mapez/feature-canvas": ["./packages/feature-canvas/src/index.ts"],
       "@mapez/geometry": ["./packages/geometry/src/index.ts"],
       "@mapez/interactions": ["./packages/interactions/src/index.ts"],

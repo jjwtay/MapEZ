@@ -7,8 +7,8 @@ const ALLOWED = /^(\.|@mapez\/(client-core|mapi)$|@(gml|wms|wmts)-ts\/|@xmlez\/)
 /** All files of them. A library that is missing in `package.json` could still be found. */
 const files: Readonly<Record<string, string>> = import.meta.glob(
   [
-    "/packages/{client-core,*-client,feature-canvas,interactions}/src/**/*.ts",
-    "/packages/{client-core,*-client,feature-canvas,interactions}/package.json",
+    "/packages/{client-core,*-client,feature-canvas,interactions,element-core}/src/**/*.ts",
+    "/packages/{client-core,*-client,feature-canvas,interactions,element-core}/package.json",
   ],
   { query: "?raw", import: "default", eager: true },
 );
@@ -31,15 +31,16 @@ describe("the packages for any map library", () => {
     "wmts-client",
     "feature-canvas",
     "interactions",
+    "element-core",
   ])("%s uses no map library", (name) => {
     const used = filesOf(name, ".ts").flatMap(importsOf);
     expect(used.length).toBeGreaterThan(2);
     expect(used.filter((from) => !ALLOWED.test(from))).toEqual([]);
 
     const [manifest = "{}"] = filesOf(name, "package.json");
-    const { dependencies, peerDependencies = {} } = JSON.parse(manifest);
+    const { name: found, dependencies, peerDependencies = {} } = JSON.parse(manifest);
+    expect(found).toBe(`@mapez/${name}`);
     const needed = Object.keys({ ...dependencies, ...peerDependencies });
-    expect(needed.length).toBeGreaterThan(0);
     expect(needed.filter((from) => !ALLOWED.test(from))).toEqual([]);
   });
 

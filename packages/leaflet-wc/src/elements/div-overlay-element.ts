@@ -1,3 +1,4 @@
+import { defineOptions, parseBoolean, parseLatLng, parseString } from "@mapez/element-core";
 import {
   Map as LeafletMap,
   type DivOverlayOptions,
@@ -6,8 +7,7 @@ import {
   type Popup,
   type Tooltip,
 } from "leaflet";
-import { defineOptions } from "../internal/options.js";
-import { parseBoolean, parseLatLng, parsePoint, parseString } from "../internal/parsers.js";
+import { parsePoint } from "../internal/parsers.js";
 import { isLayerParent, LAYER_TARGET } from "../internal/protocol.js";
 import { LayerElement } from "./layer-element.js";
 import { LeafletElement } from "./leaflet-element.js";

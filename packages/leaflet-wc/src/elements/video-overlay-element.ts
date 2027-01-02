@@ -1,6 +1,5 @@
+import { defineOptions, parseBoolean, parseString } from "@mapez/element-core";
 import { VideoOverlay, type VideoOverlayOptions } from "leaflet";
-import { defineOptions } from "../internal/options.js";
-import { parseBoolean, parseString } from "../internal/parsers.js";
 import { ImageOverlayElement } from "./image-overlay-element.js";
 
 /**

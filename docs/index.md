@@ -24,6 +24,8 @@ features:
     details: CesiumWorkerMapi reproduces a Cesium camera off the main thread.
   - title: Leaflet in HTML
     details: "@mapez/leaflet-wc: reactive web components for Leaflet 2 maps, panes and layers."
+  - title: CesiumJS in HTML
+    details: "@mapez/cesium-wc: a globe and its tile layers as web components, also for a viewer that you already have."
   - title: WMS, WMTS and ArcGIS
     details: Clients that find tiles, load features, ask what was clicked and log in, for any map library.
   - title: Leaflet in any projection

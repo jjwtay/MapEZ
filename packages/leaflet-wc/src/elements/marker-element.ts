@@ -1,12 +1,12 @@
-import { Marker, type LatLngExpression, type MarkerOptions } from "leaflet";
-import { defineOptions } from "../internal/options.js";
 import {
+  defineOptions,
   parseBoolean,
   parseLatLng,
   parseNumber,
-  parsePoint,
   parseString,
-} from "../internal/parsers.js";
+} from "@mapez/element-core";
+import { Marker, type LatLngExpression, type MarkerOptions } from "leaflet";
+import { parsePoint } from "../internal/parsers.js";
 import { LayerElement } from "./layer-element.js";
 
 /**

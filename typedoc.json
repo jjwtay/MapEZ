@@ -15,6 +15,7 @@
     "packages/arcgis-client/src/index.ts",
     "packages/feature-canvas/src/index.ts",
     "packages/interactions/src/index.ts",
+    "packages/element-core/src/index.ts",
     "packages/leaflet-proj4/src/index.ts",
     "packages/leaflet-wc/src/index.ts",
     "packages/leaflet-wc/src/define.ts",
@@ -22,7 +23,10 @@
     "packages/leaflet-wc/src/gml.ts",
     "packages/leaflet-wc/src/interactions.ts",
     "packages/leaflet-wc/src/react.ts",
-    "packages/leaflet-wc/src/wmts.ts"
+    "packages/leaflet-wc/src/wmts.ts",
+    "packages/cesium-wc/src/index.ts",
+    "packages/cesium-wc/src/define.ts",
+    "packages/cesium-wc/src/react.ts"
   ],
   "tsconfig": "tsconfig.json",
   "plugin": ["typedoc-plugin-markdown", "typedoc-vitepress-theme"],
@@ -53,7 +57,9 @@
     "@mapez/arcgis-client",
     "@mapez/feature-canvas",
     "@mapez/interactions",
+    "@mapez/element-core",
     "@mapez/leaflet-proj4",
-    "@mapez/leaflet-wc"
+    "@mapez/leaflet-wc",
+    "@mapez/cesium-wc"
   ]
 }

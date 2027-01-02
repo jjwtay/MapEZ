@@ -10,6 +10,7 @@ export default defineConfig({
     alias: {
       "@mapez/arcgis-client": source("arcgis-client/src/index.ts"),
       "@mapez/client-core": source("client-core/src/index.ts"),
+      "@mapez/element-core": source("element-core/src/index.ts"),
       "@mapez/feature-canvas": source("feature-canvas/src/index.ts"),
       "@mapez/geometry": source("geometry/src/index.ts"),
       "@mapez/interactions": source("interactions/src/index.ts"),

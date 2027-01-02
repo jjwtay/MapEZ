@@ -1,6 +1,6 @@
+import { defineOptions, parseBoolean, parseNumber, parseString } from "@mapez/element-core";
 import { Popup, type LatLngExpression, type Layer, type PopupOptions } from "leaflet";
-import { defineOptions } from "../internal/options.js";
-import { parseBoolean, parseNumber, parsePoint, parseString } from "../internal/parsers.js";
+import { parsePoint } from "../internal/parsers.js";
 import { DivOverlayElement } from "./div-overlay-element.js";
 
 /** Updates a layout option of a popup and lays it out again. */

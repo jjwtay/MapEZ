@@ -1,6 +1,5 @@
+import { defineOptions, parseBoolean, parseEnum, parseNumber } from "@mapez/element-core";
 import { Tooltip, type LatLngExpression, type Layer, type TooltipOptions } from "leaflet";
-import { defineOptions } from "../internal/options.js";
-import { parseBoolean, parseEnum, parseNumber } from "../internal/parsers.js";
 import { DivOverlayElement } from "./div-overlay-element.js";
 
 /**

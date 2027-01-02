@@ -1,12 +1,6 @@
+import { defineOptions, parseBoolean, parseString, syncChildren } from "@mapez/element-core";
 import type { Layer, LayerOptions } from "leaflet";
-import { defineOptions } from "../internal/options.js";
-import { parseBoolean, parseString } from "../internal/parsers.js";
-import {
-  LAYER_TARGET,
-  isLayerParent,
-  syncChildren,
-  type LayerTarget,
-} from "../internal/protocol.js";
+import { LAYER_TARGET, isLayerParent, type LayerTarget } from "../internal/protocol.js";
 import {
   ElementEvents,
   ListenerRegistry,
