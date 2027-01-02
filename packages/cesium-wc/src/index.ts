@@ -5,6 +5,7 @@
  * @module @mapez/cesium-wc
  */
 export { defineCesiumElements } from "./define-cesium-elements.js";
+export { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 export { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 export { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 export {
@@ -21,6 +22,7 @@ export {
 } from "./elements/server-tile-layer-element.js";
 export { TileLayerElement } from "./elements/tile-layer-element.js";
 export { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
+export type { FeatureOverlay } from "./internal/globe/feature-overlay.js";
 export type {
   DrawnInScene,
   DrawnOnGround,
@@ -49,5 +51,5 @@ export {
   type PixelValue,
   type TokenLogin,
 } from "@mapez/arcgis-client";
-export type { LayerFeature, ReadInfo } from "@mapez/client-core";
+export type { FeatureStyle, LayerFeature, ReadInfo, ShapeFeature } from "@mapez/client-core";
 export type { DrawnOnPage } from "@mapez/interactions";

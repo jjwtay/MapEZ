@@ -1,11 +1,5 @@
-import {
-  FeatureStore,
-  type FeatureSource,
-  type FeatureStyle,
-  type FeatureView,
-  type ShapeFeature,
-} from "@mapez/client-core";
-import { FeatureCanvas } from "@mapez/feature-canvas";
+import type { FeatureSource, FeatureStyle, FeatureView, ShapeFeature } from "@mapez/client-core";
+import { SourceCanvas } from "@mapez/feature-canvas";
 import { LatLng, type LatLngExpression, type LeafletEvent, type Point, Util } from "leaflet";
 import { CanvasLayer, type CanvasLayerOptions, type CanvasLayerView } from "./canvas-layer.js";
 import { crsOf } from "./map-grid.js";
@@ -32,11 +26,6 @@ export interface Features {
   readonly styleOf: (feature: ShapeFeature) => FeatureStyle | undefined;
   /** Whether there is something to show in a view. There is by default. */
   readonly isShownIn?: ((view: CanvasLayerView) => boolean) | undefined;
-}
-
-/** Features along with what has been loaded of them. */
-interface Loaded extends Features {
-  readonly store: FeatureStore;
 }
 
 /** How many meters a degree has at the equator, as Leaflet measures. */
@@ -98,15 +87,14 @@ export class FeatureLayer<O extends FeatureLayerOptions = FeatureLayerOptions> e
   O,
   FeatureEvents
 > {
-  readonly #canvas = new FeatureCanvas({ onChange: () => this.redraw() });
-  #shown: Loaded | undefined;
-  /** Takes the place of what is shown once it is there. */
-  #next: Loaded | undefined;
+  readonly #canvas = new SourceCanvas({
+    onChange: () => this.redraw(),
+    onError: (error) => this.fail(error),
+    onLoading: () => this.fire("loading"),
+    onLoad: () => this.fire("load"),
+  });
+  #isShownIn: Features["isShownIn"];
   #view: CanvasLayerView | undefined;
-  /** What was asked for last, to ask for it only once. */
-  #asked: { readonly of: Loaded; readonly view: string } | undefined;
-  /** Those that did not get all of their features. It is told once. */
-  readonly #told = new WeakSet<FeatureSource>();
 
   constructor(options: O) {
     super({ draw: (context, view) => this.#draw(context, view) }, options);
@@ -115,7 +103,7 @@ export class FeatureLayer<O extends FeatureLayerOptions = FeatureLayerOptions> e
 
   override onRemove(): void {
     super.onRemove();
-    this.#stop();
+    this.#canvas.stop();
   }
 
   #style(): void {
@@ -131,72 +119,13 @@ export class FeatureLayer<O extends FeatureLayerOptions = FeatureLayerOptions> e
 
   /** Shows other features, as soon as they are loaded, or none. */
   protected show(features: Features | undefined): void {
-    this.#stop();
-    this.#next = features && {
-      ...features,
-      store: new FeatureStore(features.source, {
-        maxFeatures: this.options.maxFeatures,
-        onChange: () => this.redraw(),
-      }),
-    };
-    if (!features || !this.#shown) {
-      this.#shown = this.#next;
-      this.#next = undefined;
-    }
-    this.redraw();
+    this.#isShownIn = features?.isShownIn;
+    this.#canvas.show(features && { ...features, maxFeatures: this.options.maxFeatures });
   }
 
   /** Tells an error of what is shown. */
   protected fail(error: unknown): void {
     reportError(this, error);
-  }
-
-  #stop(): void {
-    this.#shown?.store.stop();
-    this.#next?.store.stop();
-    this.#asked = undefined;
-  }
-
-  // Loading ------------------------------------------------------------------
-
-  async #load(features: Loaded, view: FeatureView): Promise<void> {
-    const asked = { of: features, view: JSON.stringify([view.box, view.resolution]) };
-    if (this.#asked?.of === features && this.#asked.view === asked.view) {
-      return;
-    }
-    this.#asked = asked;
-    this.fire("loading");
-    try {
-      await features.store.load(view);
-    } catch (error) {
-      if (this.#asked === asked) {
-        this.fail(error);
-      }
-      return;
-    }
-    if (this.#asked !== asked) {
-      return;
-    }
-    if (this.#next === features) {
-      this.#shown = features;
-      this.#next = undefined;
-      this.redraw();
-    }
-    this.#tellMissing(features, view);
-    this.fire("load");
-  }
-
-  #tellMissing({ source, store }: Loaded, view: FeatureView): void {
-    if (store.hasMore(view) && !this.#told.has(source)) {
-      this.#told.add(source);
-      const { maxFeatures = 5000 } = this.options;
-      reportError(
-        this,
-        new Error(
-          `There are more than ${maxFeatures} features in a part of the map, and not all are shown. Show the layer only from a higher zoom on, filter it, or set a higher maxFeatures`,
-        ),
-      );
-    }
   }
 
   // Drawing ------------------------------------------------------------------
@@ -205,18 +134,15 @@ export class FeatureLayer<O extends FeatureLayerOptions = FeatureLayerOptions> e
     this.#view = view;
     const { zoom, area } = view;
     const { minZoom = -Infinity, maxZoom = Infinity } = this.options;
-    const features = this.#next ?? this.#shown;
-    const isShown = zoom >= minZoom && zoom <= maxZoom && features?.isShownIn?.(view) !== false;
+    const isShown = zoom >= minZoom && zoom <= maxZoom && this.#isShownIn?.(view) !== false;
     const part = partIn(view);
-    if (features && isShown) {
-      void this.#load(features, part);
+    if (isShown) {
+      void this.#canvas.load(part);
     }
-    const found = isShown ? (this.#shown?.store.within(part) ?? []) : [];
-    this.#canvas.draw(context, found, {
+    this.#canvas.draw(context, isShown ? part : undefined, {
       mapi: { latLngAltToContainerPoint: ({ lat, lng }) => view.toPoint([lat, lng]) },
       area: [area.min.x, area.min.y, area.max.x, area.max.y],
       turns: part.turns,
-      styleOf: this.#shown?.styleOf,
     });
   }
 

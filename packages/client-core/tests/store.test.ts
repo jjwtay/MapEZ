@@ -6,6 +6,7 @@ import {
   FeatureStore,
   type FeatureStoreOptions,
   type FeatureView,
+  type PerspectiveView,
   type ShapeFeature,
 } from "../src/index.js";
 
@@ -82,14 +83,28 @@ function setUp(isSimplified = true, options: FeatureStoreOptions = {}) {
 }
 
 /** The parts that a view needs. */
-function boxesFor(view: FeatureView): readonly Box[] {
+function boxesFor(view: FeatureView | PerspectiveView): readonly Box[] {
   const { asked, store } = setUp();
   void store.load(view);
   return asked.map(({ box }) => box);
 }
 
-const idsIn = (store: FeatureStore, view: FeatureView): readonly unknown[] =>
+const idsIn = (store: FeatureStore, view: FeatureView | PerspectiveView): readonly unknown[] =>
   store.within(view).map(({ id }) => id);
+
+/** How far a part of the world is from 0, 0, in degrees. */
+const distanceTo = ([west, south, east, north]: Box): number =>
+  Math.hypot(Math.max(west, -east, 0), Math.max(south, -north, 0));
+
+/** A view from above 0, 0 to the horizon, which is at 40 degrees. */
+const horizon = (height: number): PerspectiveView => ({
+  resolutionIn(box) {
+    const distance = distanceTo(box);
+    return distance > 40 ? undefined : Math.hypot(distance, height) / 500;
+  },
+});
+
+const sizeOf = ([west, , east]: Box): number => east - west;
 
 describe("FeatureStore", () => {
   it("loads the parts of the world that a view shows", async () => {
@@ -374,5 +389,110 @@ describe("FeatureStore", () => {
     }
     const source: FeatureSource<Road> = { isSimplified: false, async *load() {} };
     expectTypeOf(new FeatureStore(source).within(SMALL)).toEqualTypeOf<readonly Road[]>();
+  });
+
+  describe("with a view to the horizon", () => {
+    it("has small parts nearby and large ones far away", () => {
+      const view = horizon(2);
+      const boxes = boxesFor(view);
+      expect(boxes.length).toBeGreaterThan(12);
+      expect(boxes.length).toBeLessThanOrEqual(64);
+      for (const box of boxes) {
+        const pixels = sizeOf(box) / (view.resolutionIn(box) ?? Number.NaN);
+        expect(pixels).toBeLessThanOrEqual(513);
+      }
+      const near = boxes.filter((box) => distanceTo(box) === 0).map(sizeOf);
+      const far = boxes.filter((box) => distanceTo(box) > 25).map(sizeOf);
+      expect(Math.max(...near)).toBeLessThan(3);
+      expect(Math.min(...far)).toBeGreaterThan(20);
+    });
+
+    it("has each place once, and nothing that is not seen", () => {
+      const boxes = boxesFor(horizon(2));
+      for (const [lng, lat] of [
+        [0.1, 0.1],
+        [-3, 9],
+        [-20, -20],
+        [37, 1],
+      ] as const) {
+        const found = boxes.filter(
+          ([west, south, east, north]) => west < lng && lng < east && south < lat && lat < north,
+        );
+        expect(found).toHaveLength(1);
+      }
+      expect(boxes.filter((box) => distanceTo(box) > 40)).toEqual([]);
+      expect(boxesFor({ resolutionIn: () => undefined })).toEqual([]);
+    });
+
+    it("has the same parts as a flat map when all is equally far", () => {
+      const flat = viewOf([1, 1, 7, 2], 7);
+      const resolutionIn = ([west, south, east, north]: Box): number | undefined =>
+        west < 7 && east > 1 && south < 2 && north > 1 ? flat.resolution : undefined;
+      expect(boxesFor({ resolutionIn })).toEqual(boxesFor(flat));
+    });
+
+    it("does not ask for a thousand parts, however low it is", () => {
+      for (const height of [1e-3, 1e-6, 1e-12]) {
+        const boxes = boxesFor(horizon(height));
+        expect(boxes.length).toBeGreaterThan(8);
+        expect(boxes.length).toBeLessThanOrEqual(64);
+      }
+      expect(boxesFor({ resolutionIn: () => 1e-9 }).length).toBeLessThanOrEqual(64);
+      expect(boxesFor({ resolutionIn: () => Number.NaN })).toEqual([]);
+      const none = { resolutionIn: () => 1e-9, isShownAt: () => false };
+      expect(boxesFor(none)).toEqual([]);
+    });
+
+    it("can leave out what is too far away or too close", () => {
+      const view = horizon(2);
+      const limit = 0.02;
+      const near = boxesFor({ ...view, isShownAt: (resolution) => resolution <= limit });
+      const far = boxesFor({ ...view, isShownAt: (resolution) => resolution > limit });
+      expect(near.length).toBeGreaterThan(0);
+      expect(Math.max(...near.map(distanceTo))).toBeLessThanOrEqual(limit * 500);
+      expect(near.length + far.length).toBe(boxesFor(view).length);
+    });
+
+    it("has the details of the closest part for what is in several", async () => {
+      const { asked, store } = setUp();
+      const view: PerspectiveView = {
+        resolutionIn: ([west, south]) =>
+          south !== 0 && south !== -90 ? undefined : west < 0 ? resolutionAt(2) : resolutionAt(3),
+      };
+      void store.load(view);
+      const boxes = asked.map(({ box }) => box);
+      const [far, near] = [
+        boxes.findIndex(([west]) => west < 0),
+        boxes.findIndex(([west]) => west === 0),
+      ];
+      expect(sizeOf(boxes[far] ?? SMALL.box)).toBe(2 * sizeOf(boxes[near] ?? SMALL.box));
+      await asked[far]?.page([named(1, "far"), named(2, "far")]);
+      await asked[near]?.page([named(1, "near")]);
+      const zooms = (): readonly unknown[] =>
+        store.within(view).map(({ id, properties }) => `${id} ${String(properties["zoom"])}`);
+      expect(zooms()).toEqual(["1 near", "2 far"]);
+      await Promise.all(asked.map(({ page }) => page([])));
+      expect(zooms()).toEqual(["1 near", "2 far"]);
+    });
+
+    it("keeps what it has, and stops what is not needed any more", async () => {
+      const { asked, store } = setUp();
+      void store.load(horizon(2));
+      const count = asked.length;
+      await asked[0]?.page([point(1)]);
+      void store.load(horizon(2));
+      expect(asked).toHaveLength(count);
+      expect(idsIn(store, horizon(2))).toEqual([1]);
+      void store.load(viewOf([100, 1, 101, 2], 7));
+      expect(asked.slice(1, -1).every(({ signal }) => signal.aborted)).toBe(true);
+    });
+
+    it("says when some are missing", async () => {
+      const { asked, store } = setUp(false, { maxFeatures: 1 });
+      void store.load(horizon(2));
+      await asked[3]?.page([point(1)], false);
+      await asked[3]?.page([point(2)], false);
+      expect(store.hasMore(horizon(2))).toBe(true);
+    });
   });
 });

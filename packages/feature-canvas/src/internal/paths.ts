@@ -1,9 +1,8 @@
 import type { FeatureGeometry, GeometryPosition } from "@mapez/client-core";
 import type { ContainerPoint } from "@mapez/mapi";
-import type { PixelBox } from "../types.js";
+import type { LineProjector, PixelBox, PixelPath as Path } from "../types.js";
 
-/** The pixels of a line or a ring, one after the other: x, y, x, y. It is fast for many of them. */
-export type Path = readonly number[];
+export type { Path };
 
 export type Kind = "points" | "lines" | "areas";
 
@@ -17,7 +16,7 @@ export const KINDS: Readonly<Record<FeatureGeometry["type"], Kind>> = {
 };
 
 /** The lines or rings of a shape, or its points as one line. */
-export function linesOf(geometry: FeatureGeometry): readonly (readonly GeometryPosition[])[] {
+function linesOf(geometry: FeatureGeometry): readonly (readonly GeometryPosition[])[] {
   switch (geometry.type) {
     case "Point":
       return [[geometry.coordinates]];
@@ -35,56 +34,79 @@ export function linesOf(geometry: FeatureGeometry): readonly (readonly GeometryP
 /** Corners that are closer to each other than this cannot be told apart. */
 const CLOSE = 0.5;
 
-/**
- * The pixels of a line.
- *
- * @param isWhole - Whether to go on after a place that the map cannot show, as for an area. A line has a
- * gap there.
- * @returns The line, or its parts.
- */
-export function pathsOf(
-  line: readonly GeometryPosition[],
-  toPixel: (position: GeometryPosition) => ContainerPoint,
-  kind: Kind,
-): readonly Path[] {
-  const paths: number[][] = [];
-  let path: number[] = [];
-  /** The last corner, if it was too close to the one before. */
-  let skipped: ContainerPoint | undefined;
-  let last: ContainerPoint | undefined;
-  const finish = (): void => {
-    if (skipped) {
-      path.push(skipped.x, skipped.y);
+/** A path without the corners that are at the same pixel as the one before. It keeps its last one. */
+export function thinned(path: Path): Path {
+  const kept: number[] = [];
+  let [lastX, lastY] = [Number.NaN, Number.NaN];
+  for (let index = 0; index < path.length; index += 2) {
+    const x = path[index] ?? 0;
+    const y = path[index + 1] ?? 0;
+    const isClose = Math.abs(x - lastX) < CLOSE && Math.abs(y - lastY) < CLOSE;
+    if (!isClose || index === path.length - 2) {
+      kept.push(x, y);
     }
-    if (path.length > (kind === "points" ? 0 : 2)) {
-      paths.push(path);
-    }
-    path = [];
-    skipped = undefined;
-    last = undefined;
-  };
-  for (const position of line) {
-    const pixel = toPixel(position);
-    const { x, y } = pixel;
-    if (!Number.isFinite(x) || !Number.isFinite(y)) {
-      if (kind === "lines") {
-        finish();
-      }
-    } else if (
-      kind !== "points" &&
-      last &&
-      Math.abs(x - last.x) < CLOSE &&
-      Math.abs(y - last.y) < CLOSE
-    ) {
-      skipped = pixel;
-    } else {
-      path.push(x, y);
-      last = pixel;
-      skipped = undefined;
+    if (!isClose) {
+      [lastX, lastY] = [x, y];
     }
   }
-  finish();
-  return paths;
+  return kept;
+}
+
+/** Whether a path has more than one corner. */
+const isLine = ({ length }: Path): boolean => length > 2;
+
+/** What there is to draw of some paths. */
+const seen = (paths: readonly Path[]): readonly Path[] => paths.map(thinned).filter(isLine);
+
+/** A ring as a line that ends where it starts. */
+const closed = (ring: Path): Path => [...ring, ...ring.slice(0, 2)];
+
+/** Gives the pixels of lines by those of their places. */
+export function projectorOf(
+  toPixel: (position: GeometryPosition) => ContainerPoint,
+): LineProjector {
+  /** The places that the map can show, in parts where there is one that it cannot. */
+  const partsOf = (line: readonly GeometryPosition[]): readonly Path[] => {
+    const parts: number[][] = [[]];
+    for (const position of line) {
+      const { x, y } = toPixel(position);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        parts.at(-1)?.push(x, y);
+      } else {
+        parts.push([]);
+      }
+    }
+    return parts;
+  };
+  const allOf = (line: readonly GeometryPosition[]): Path => partsOf(line).flat();
+  return { pointsOf: allOf, linesOf: partsOf, areasOf: (ring) => ({ rings: [allOf(ring)] }) };
+}
+
+/** A shape in pixels. */
+export interface Shape {
+  readonly paths: readonly Path[];
+  /** The edge of areas, where that is not all of the paths. */
+  readonly edges: readonly Path[] | undefined;
+}
+
+/** The pixels of a shape, as far as there is something to see. */
+export function shapeOf(geometry: FeatureGeometry, kind: Kind, projector: LineProjector): Shape {
+  const lines = linesOf(geometry);
+  switch (kind) {
+    case "points":
+      return { paths: lines.map((line) => projector.pointsOf(line)), edges: undefined };
+    case "lines":
+      return { paths: seen(lines.flatMap((line) => projector.linesOf(line))), edges: undefined };
+    default: {
+      const areas = lines.map((line) => projector.areasOf(line));
+      return {
+        paths: seen(areas.flatMap(({ rings }) => rings)),
+        edges: areas.some(({ edges }) => edges)
+          ? seen(areas.flatMap(({ rings, edges }) => edges ?? rings.map(closed)))
+          : undefined,
+      };
+    }
+  }
 }
 
 /** The smallest box around some paths. */

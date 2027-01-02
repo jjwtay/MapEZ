@@ -1,10 +1,9 @@
 import {
   type ArcGISDrawing,
   type ArcGISService,
+  loadService,
   type LoginNeeded,
-  type LoginReason,
   RefusedError,
-  serverOf,
 } from "@mapez/arcgis-client";
 import type { FittingTiles, MapPoint } from "@mapez/client-core";
 import {
@@ -18,7 +17,9 @@ import type { LatLngAlt } from "@mapez/mapi";
 import type { ImageryLayer } from "cesium";
 import { ArcGISImageryProvider } from "../internal/arcgis-imagery-provider.js";
 import { DescribedService } from "../internal/described-service.js";
+import { htmlOf } from "../internal/html-of.js";
 import { laterLayer, reportError } from "../internal/later-layer.js";
+import { LoginNeeds } from "../internal/login-needs.js";
 import { parseBounds, parseCrsOf } from "../internal/parsers.js";
 import { type Bounds, boundsOf } from "../internal/rectangle.js";
 import {
@@ -68,13 +69,6 @@ function readyMadeOf(drawing: ArcGISDrawing): ReadyMade | undefined {
     }
   }
   return undefined;
-}
-
-/** Text as HTML. */
-function htmlOf(text: string): string {
-  const element = document.createElement("span");
-  element.textContent = text;
-  return element.innerHTML;
 }
 
 /**
@@ -177,12 +171,12 @@ export abstract class ArcGISServiceLayerElement<
   }
 
   /** What the service has, for each layer that this element makes of it. */
-  #service: DescribedService | undefined;
+  #service: DescribedService<ArcGISService> | undefined;
   /** What the layer shows, once it is known. */
   #provider: ArcGISImageryProvider<D> | undefined;
   /** Tells when the layer is gone. */
   #gone = new AbortController();
-  #refused: LoginReason | undefined;
+  readonly #login = new LoginNeeds(this);
 
   /**
    * Why the layer shows nothing, if that is because its server wants a login.
@@ -190,11 +184,7 @@ export abstract class ArcGISServiceLayerElement<
    * login with {@link logIn}.
    */
   get loginNeeded(): LoginNeeded | undefined {
-    return this.#refused && this.#loginNeeded(this.#refused);
-  }
-
-  #loginNeeded(reason: LoginReason): LoginNeeded {
-    return { server: serverOf(this.url ?? ""), reason };
+    return this.#login.current;
   }
 
   /** Removes the layer. Called by the browser when the element leaves the document. */
@@ -230,9 +220,9 @@ export abstract class ArcGISServiceLayerElement<
     if (!url) {
       return undefined;
     }
-    this.#service ??= new DescribedService(url, () => this.rebuild());
+    this.#service ??= new DescribedService(url, loadService, () => this.rebuild());
     this.#gone = new AbortController();
-    this.#refused = undefined;
+    this.#login.reason = undefined;
     return laterLayer(this.#load(this.#service, this.#gone.signal), { alpha: opacity });
   }
 
@@ -247,7 +237,10 @@ export abstract class ArcGISServiceLayerElement<
     super.detach(layer);
   }
 
-  async #load(service: DescribedService, signal: AbortSignal): Promise<ArcGISImageryProvider<D>> {
+  async #load(
+    service: DescribedService<ArcGISService>,
+    signal: AbortSignal,
+  ): Promise<ArcGISImageryProvider<D>> {
     let drawing: D | undefined;
     try {
       drawing = this.drawingOf(await service.load());
@@ -274,7 +267,7 @@ export abstract class ArcGISServiceLayerElement<
     const { copyright = "", bounds } = drawing?.service ?? {};
     const urlOf = (tile: GlobeTile): string | undefined => {
       const zoom = tile.level + before;
-      if (!drawing || drawing.shownBy === "nothing" || this.#refused || zoom < minZoom) {
+      if (!drawing || drawing.shownBy === "nothing" || this.#login.reason || zoom < minZoom) {
         return undefined;
       }
       if (!readyMade) {
@@ -309,26 +302,14 @@ export abstract class ArcGISServiceLayerElement<
 
   // Logins -------------------------------------------------------------------
 
-  /** Tells that the server wants a login. Says whether somebody takes care of it. */
-  #tell(reason: LoginReason): boolean {
-    return !this.dispatchEvent(
-      new CustomEvent("cesium-login-needed", {
-        detail: this.#loginNeeded(reason),
-        bubbles: true,
-        cancelable: true,
-        composed: true,
-      }),
-    );
-  }
-
   /** Shows nothing new until there is another login, and tells why, once. */
   #refuse(error: RefusedError): void {
-    if (this.#refused) {
+    if (this.#login.reason) {
       return;
     }
-    this.#refused = error.reason;
+    this.#login.reason = error.reason;
     const layer = this.cesium;
-    if (!this.#tell(error.reason) && layer && !layer.isDestroyed()) {
+    if (!this.#login.tell(error.reason) && layer && !layer.isDestroyed()) {
       reportError(layer, error);
     }
   }
@@ -363,7 +344,10 @@ export abstract class ArcGISServiceLayerElement<
       return await asking;
     } catch (error) {
       // When the login has ended, the whole layer loads again, and tells it if it cannot.
-      if (error instanceof RefusedError && (error.reason === "ended" || this.#tell(error.reason))) {
+      if (
+        error instanceof RefusedError &&
+        (error.reason === "ended" || this.#login.tell(error.reason))
+      ) {
         return otherwise;
       }
       throw error;

@@ -12,7 +12,7 @@ Web components for [CesiumJS](https://cesium.com/platform/cesiumjs/): a globe an
 </cesium-map>
 ```
 
-It works as [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) does for Leaflet. So far it has the globe, layers of tiles, WMS, WMTS, and map and image services of ArcGIS, with clicks on all of it. Feature layers of ArcGIS will follow.
+It works as [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) does for Leaflet. It has the globe, layers of tiles, WMS, WMTS, and map, image and feature services of ArcGIS, with clicks on all of it.
 
 ## Install
 
@@ -225,6 +225,55 @@ The element first asks the service what it has, and then shows it in the way tha
 - **Errors** are in the console, such as of a service that is not there. To have them yourself, listen to `errorEvent` of the `ImageryLayer`, as in `layer.cesium.errorEvent.addEventListener((error) => …)`. Those of an image go to the `errorEvent` of `layer.cesium.imageryProvider`.
 - **The attributes for the service are those of [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc#map-services-of-arcgis).** `z-index` and `drawn-within` are not among them.
 
+### Feature layers of ArcGIS
+
+`<cesium-arcgis-feature-layer>` loads the points, lines or areas of a layer, and draws them in the browser, on a canvas over the globe. Its address ends in the number of the layer, in a feature service or a map service:
+
+```html
+<cesium-arcgis-feature-layer
+  url="https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/USA_Counties_Generalized_Boundaries/FeatureServer/0"
+  where="POPULATION > 100000"
+  fields="NAME, POPULATION"
+></cesium-arcgis-feature-layer>
+```
+
+Take it rather than the map layer when you want to choose how things look, or to react to the pointer at once. Take the map layer for very many features, for labels, or for something that should lie below entities.
+
+| Attribute              | What it says                                                                                                                                                                | Default                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `url`                  | The address of the layer, with its number                                                                                                                                   |                                |
+| `where`                | Which features to show, as a condition of SQL                                                                                                                               | All of them                    |
+| `fields`               | The fields that features have as `properties`, separated by commas. Fewer load faster                                                                                       | All of them                    |
+| `params`               | Other parameters for the service, as a JSON object, such as `{"time": "1735689600000"}`                                                                                     |                                |
+| `max-features`         | How many features to load at most for a part of the map, which is 256 to 512 pixels wide on most maps. With more, some are missing, and the layer has an error that says so | `5000`                         |
+| `tolerance`            | How close the pointer has to be to a point or a line, in pixels                                                                                                             | `3`                            |
+| `min-zoom`, `max-zoom` | The zooms that features are shown at, as on a flat map. In a view to the horizon, near places have a higher zoom than far ones                                              | What the service says          |
+| `continuous`           | Whether to draw in each frame while the camera moves. With `false`, the layer is hidden until the camera is still                                                           | It draws as long as it is fast |
+| `attribution`          | Where the data is from, as HTML                                                                                                                                             | What the service says          |
+| `opacity`              | How much of the layer is seen, from `0` to `1`                                                                                                                              | `1`                            |
+
+- **The canvas is above all that CesiumJS draws.** Mountains, buildings and entities do not hide the features, and no imagery covers them. What is beyond the horizon is not drawn, and has no clicks.
+- **With terrain, the corners of shapes are on the ground.** An edge between them is straight, so a long one can go through a hill or above a valley.
+- **It loads what the camera sees once that is still,** one part after the other, and keeps it. Shapes come with the details that can be seen. In a view to the horizon, far places have large parts with few details, so there are never more than 64 parts.
+- **Edges are straight in degrees,** as on a flat map: one between two places on the same latitude stays on it. CesiumJS itself takes the shortest way by default.
+- **Several of these layers** have the order of the page, with the last one on top.
+- **All modes of the scene work,** also the flat map and the Columbus view.
+
+The layer looks as the service says: a symbol for all, for each value or for each range. Labels are not shown. To choose yourself, set `styleOf`. It gets each feature along with the style of the service, and gives a style, or `undefined` to leave the feature out:
+
+```js
+const counties = document.querySelector("cesium-arcgis-feature-layer");
+
+counties.styleOf = ({ properties }, style) => ({
+  ...style,
+  fill: properties.POPULATION > 1_000_000 ? "#d7301f" : "#fdcc8a",
+});
+```
+
+It is called for each feature in each drawing, so keep it short. Set it again when something else has changed that it depends on. [`@mapez/feature-canvas`](https://jjwtay.github.io/MapEZ/packages/feature-canvas#styles) lists all that a style can have.
+
+`refresh()` loads all again, such as after a change on the server. Errors go to the `errorEvent` of `layer.cesium` if that has a listener, and else to the console.
+
 ### Logins for ArcGIS servers
 
 Some services are only for users who log in. Their layers show nothing until then, let clicks through, and leave the rest of the globe alone. Each of them dispatches the event `cesium-login-needed`, which bubbles, so one listener on the map is enough:
@@ -370,6 +419,25 @@ heights.addEventListener("click", ({ hit }) => console.log(`${hit.value} m`));
 - **The `hit` of an image service** has the `value` of the first band, the `values` of all bands, and the answer of the server as `source`. From afar, a pixel covers a large area, and the server gives one value for it.
 - **Without a click,** `await roads.featuresAt(latlng)` and `await heights.valueAt(latlng)` give the same, also in a [`hitTest` of your own](#clicks-on-wms-and-wmts-layers).
 
+### Clicks on feature layers
+
+A [feature layer of ArcGIS](#feature-layers-of-arcgis) knows what is under the pointer without a question to the server. So it has all events at once, also `pointermove` and `dblclick`:
+
+```js
+counties.addEventListener("click", ({ hit }) => {
+  const [topmost] = hit;
+  console.log(topmost.properties.NAME, topmost.geometry);
+});
+counties.addEventListener("pointermove", ({ hit }) => showName(hit[0].properties.NAME));
+counties.addEventListener("pointerout", () => hideName());
+```
+
+The `hit` is a list of features, the topmost first, with a `geometry` in degrees like that of GeoJSON. Where there is none, the event goes on to the layers below. The pointer is a hand over features when the element has a listener for `click`.
+
+- **`featuresAt(latlng)`** gives the features at a place at once, if the camera sees it.
+- **The geometry is that of the drawing,** without the details that cannot be seen. For an exact one, ask the service for it with the `id`.
+- **While the layer is hidden** because the camera moves, it has no hit.
+
 ### Layers of your app
 
 Canvases, entities and imagery that your app adds itself can take part too, in the same order. `@mapez/cesium-wc/interactions` works with any `Viewer` or `CesiumWidget`, with and without the elements:
@@ -433,7 +501,7 @@ viewer.screenSpaceEventHandler.removeInputAction(ScreenSpaceEventType.LEFT_CLICK
 
 ## The objects of CesiumJS
 
-`element.cesium` is the object of CesiumJS: the `CesiumWidget` of a map, and the `ImageryLayer` of a layer. It is there while the element is on the page and has what it needs. Each new one is told with the event `cesium-ready`:
+`element.cesium` is the object of CesiumJS: the `CesiumWidget` of a map, and the `ImageryLayer` of a layer. That of a feature layer is a `FeatureOverlay`, with its `canvas` and an `errorEvent`. The object is there while the element is on the page and has what it needs. Each new one is told with the event `cesium-ready`:
 
 ```ts
 document.querySelector("cesium-map").addEventListener("cesium-ready", ({ detail: widget }) => {
@@ -512,6 +580,6 @@ Give the class a `hitTest`, and it has events too. To ask a server, `askServer(l
 
 `LayerElement` is the base class for anything else, such as a canvas or a `Primitive`. It also needs `addLayer`, `removeLayer`, and `placeOf`, which says [where the layer is among the others](#layers-of-your-app).
 
-`ServerTileLayerElement` is the base class of the WMS and WMTS layers, with `featuresAt`, `params` and the options of questions. `ArcGISServiceLayerElement` is that of the ArcGIS layers.
+`ServerTileLayerElement` is the base class of the WMS and WMTS layers, with `featuresAt`, `params` and the options of questions. `ArcGISServiceLayerElement` is that of the map and image layers of ArcGIS.
 
 For options of its own, use `defineOptions` of [`@mapez/element-core`](https://jjwtay.github.io/MapEZ/packages/element-core).

@@ -1,8 +1,10 @@
 import type {
+  Box,
   FeatureRequest,
   FeatureSource,
   FeatureStoreOptions,
   FeatureView,
+  PerspectiveView,
   ShapeFeature,
 } from "../types.js";
 
@@ -45,13 +47,18 @@ const placeAround = ({ level, x, y }: Place, larger: number): Place => {
 };
 
 /** Rows start at the south pole. The only cell of the first level is as high as the world. */
-function requestFor({ level, x, y }: Place): Pick<FeatureRequest, "box" | "detail"> {
+function boxOf({ level, x, y }: Place): Box {
   const size = sizeAt(level);
   const south = y * size - 90;
-  const north = Math.min(south + size, 90);
-  const middle = ((south + north) / 2) * (Math.PI / 180);
+  return [x * size - 180, south, (x + 1) * size - 180, Math.min(south + size, 90)];
+}
+
+function requestFor(place: Place): Pick<FeatureRequest, "box" | "detail"> {
+  const box = boxOf(place);
+  const size = sizeAt(place.level);
+  const middle = ((box[1] + box[3]) / 2) * (Math.PI / 180);
   return {
-    box: [x * size - 180, south, (x + 1) * size - 180, north],
+    box,
     // Half a pixel. Most maps are stretched away from the equator.
     detail: (size / CELL_SIZE / 2) * Math.cos(middle),
   };
@@ -66,7 +73,8 @@ function numbersIn(from: number, to: number, size: number): readonly number[] {
   );
 }
 
-const levelFor = ({ resolution }: FeatureView): number => {
+/** The level whose cells have at most so many pixels as they may have. */
+const levelFor = (resolution: number): number => {
   const level = Math.ceil(Math.log2(360 / (CELL_SIZE * resolution)) - ROUNDING);
   return Math.max(0, Math.min(MAX_LEVEL, level));
 };
@@ -74,8 +82,8 @@ const levelFor = ({ resolution }: FeatureView): number => {
 /** How far a latitude is from the south pole. */
 const fromPole = (lat: number): number => Math.max(0, Math.min(180, lat + 90));
 
-/** The cells that a view needs. */
-function placesIn(view: FeatureView, level = levelFor(view)): readonly Place[] {
+/** The cells of a view that is equally large everywhere. */
+function placesOnMap(view: FeatureView, level = levelFor(view.resolution)): readonly Place[] {
   const [west, south, east, north] = view.box;
   const size = sizeAt(level);
   const columns = 2 ** level;
@@ -84,15 +92,57 @@ function placesIn(view: FeatureView, level = levelFor(view)): readonly Place[] {
     numbersIn(west + 180, east + 180, size).map((x) => ((x % columns) + columns) % columns),
   );
   if (rows.length * around.size > MAX_CELLS) {
-    return placesIn(view, level - 1);
+    return placesOnMap(view, level - 1);
   }
   return rows.flatMap((y) => [...around].map((x) => ({ level, x, y })));
 }
 
+/** The four parts of a cell, without those beyond the north pole. */
+function partsOf({ level, x, y }: Place): readonly Place[] {
+  const next = level + 1;
+  return [0, 1]
+    .flatMap((up) => [0, 1].map((right) => ({ level: next, x: 2 * x + right, y: 2 * y + up })))
+    .filter((part) => part.y * sizeAt(next) < 180);
+}
+
+/**
+ * The cells of a view that has close and distant places. Each is divided until it has no more pixels than
+ * it may have.
+ *
+ * @param coarser - How many times larger to take the pixels, when there would be too many cells.
+ */
+function placesInDepth(view: PerspectiveView, coarser = 1): readonly Place[] {
+  const { resolutionIn, isShownAt = () => true } = view;
+  const found: Place[] = [];
+  let count = 0;
+  const visit = (place: Place): void => {
+    const resolution = count > MAX_CELLS ? undefined : resolutionIn(boxOf(place));
+    // It is false for what is not a number, too.
+    if (resolution === undefined || !(resolution > 0)) {
+      return;
+    }
+    if (place.level < levelFor(resolution * coarser)) {
+      partsOf(place).forEach(visit);
+      return;
+    }
+    count += 1;
+    if (isShownAt(resolution)) {
+      found.push(place);
+    }
+  };
+  visit({ level: 0, x: 0, y: 0 });
+  return count > MAX_CELLS ? placesInDepth(view, coarser * 2) : found;
+}
+
+/** The cells that a view needs. */
+const placesIn = (view: FeatureView | PerspectiveView): readonly Place[] =>
+  "box" in view ? placesOnMap(view) : placesInDepth(view);
+
 /** Whether two places have something in common. */
 function isSharing(one: Place, other: Place): boolean {
   const level = Math.min(one.level, other.level);
-  return keyOf(placeAround(one, level)) === keyOf(placeAround(other, level));
+  const [a, b] = [placeAround(one, level), placeAround(other, level)];
+  return a.x === b.x && a.y === b.y;
 }
 
 /**
@@ -139,7 +189,7 @@ export class FeatureStore<F extends ShapeFeature = ShapeFeature> {
    * @returns A promise for when all is there, or has been stopped.
    * @throws The error of the source. The promise is rejected. The next call tries again.
    */
-  async load(view: FeatureView): Promise<void> {
+  async load(view: FeatureView | PerspectiveView): Promise<void> {
     const needed = placesIn(view).filter((place) => !this.#isInLarger(place));
     const keys = new Set(needed.map(keyOf));
     for (const [key, cell] of this.#cells) {
@@ -161,19 +211,19 @@ export class FeatureStore<F extends ShapeFeature = ShapeFeature> {
 
   /**
    * What there is for a part of the map. As long as not all is loaded, this has what is known from other
-   * zooms too.
+   * zooms too. Of a feature that is there with more and with fewer details, it has the one with more.
    *
    * @param view - What the map shows.
    * @returns The features, each one once. Those whose id is a number are in the order of it, so that
    * the same one is always on top.
    */
-  within(view: FeatureView): readonly F[] {
+  within(view: FeatureView | PerspectiveView): readonly F[] {
     const places = placesIn(view);
-    const [{ level } = { level: 0 }] = places;
     const own = places.flatMap((place) => this.#cells.get(keyOf(place)) ?? []);
+    own.sort((one, other) => other.place.level - one.place.level);
     const isLoaded = own.length === places.length && own.every(({ state }) => state !== "some");
     const found = new Map<unknown, F>();
-    for (const { features } of isLoaded ? own : this.#closestTo(places, level)) {
+    for (const { features } of isLoaded ? own : this.#closestTo(places)) {
       for (const [key, feature] of features) {
         if (!found.has(key)) {
           found.set(key, feature);
@@ -188,13 +238,18 @@ export class FeatureStore<F extends ShapeFeature = ShapeFeature> {
   }
 
   /** All that is known of some places, where that of the closest level is first. */
-  #closestTo(places: readonly Place[], level: number): readonly Cell<F>[] {
-    const distanceOf = ({ place }: Cell<F>): number => Math.abs(place.level - level);
-    const cells = [...this.#cells.values()].filter((cell) =>
-      places.some((place) => isSharing(cell.place, place)),
-    );
-    cells.sort((one, other) => distanceOf(one) - distanceOf(other));
-    return cells;
+  #closestTo(places: readonly Place[]): readonly Cell<F>[] {
+    const cells = [...this.#cells.values()].map((cell) => ({
+      cell,
+      level: cell.place.level,
+      distance: Math.min(
+        ...places
+          .filter((place) => isSharing(cell.place, place))
+          .map(({ level }) => Math.abs(cell.place.level - level)),
+      ),
+    }));
+    cells.sort((one, other) => one.distance - other.distance || other.level - one.level);
+    return cells.flatMap(({ cell, distance }) => (distance === Infinity ? [] : [cell]));
   }
 
   /**
@@ -203,7 +258,7 @@ export class FeatureStore<F extends ShapeFeature = ShapeFeature> {
    * @param view - What the map shows.
    * @returns Whether some are missing for that reason.
    */
-  hasMore(view: FeatureView): boolean {
+  hasMore(view: FeatureView | PerspectiveView): boolean {
     return placesIn(view).some((place) => this.#cells.get(keyOf(place))?.state === "full");
   }
 

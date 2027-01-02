@@ -1,11 +1,12 @@
-import {
-  type FeatureStyle,
-  type GeometryPosition,
-  PLAIN_STYLE,
-  type ShapeFeature,
-} from "@mapez/client-core";
+import { type FeatureStyle, PLAIN_STYLE, type ShapeFeature } from "@mapez/client-core";
 import type { ContainerPoint } from "@mapez/mapi";
-import type { DrawOptions, FeatureCanvasOptions, FeatureContext, PixelBox } from "../types.js";
+import type {
+  DrawOptions,
+  FeatureCanvasOptions,
+  FeatureContext,
+  LineProjector,
+  PixelBox,
+} from "../types.js";
 import { drawMarker, isOnMarker, reachOf, strokeOf } from "./markers.js";
 import {
   boxAround,
@@ -15,18 +16,18 @@ import {
   isWithin,
   type Kind,
   KINDS,
-  linesOf,
   type Path,
-  pathsOf,
+  projectorOf,
+  type Shape,
+  shapeOf,
 } from "./paths.js";
 import { Pictures } from "./pictures.js";
 
 /** What was drawn of a feature, in pixels. */
-interface Drawn<F> {
+interface Drawn<F> extends Shape {
   readonly feature: F;
   readonly kind: Kind;
   readonly style: FeatureStyle;
-  readonly paths: readonly Path[];
   readonly box: PixelBox;
   /** How far it goes beyond its box. */
   readonly reach: number;
@@ -55,14 +56,30 @@ const largerBox = ([left, top, right, bottom]: PixelBox): PixelBox => {
   return [left - width, top - height, right + width, bottom + height];
 };
 
-/** Cuts what goes far beyond the canvas. Browsers are slow and not exact with such shapes. */
-function cut(paths: readonly Path[], kind: Kind, box: PixelBox): readonly Path[] {
-  if (kind === "points") {
-    return paths;
+/**
+ * Cuts what goes far beyond the canvas. Browsers are slow and not exact with such shapes.
+ *
+ * @param reach - How far a symbol goes around its point.
+ */
+function cut({ paths, edges }: Shape, kind: Kind, box: PixelBox, reach: number): Shape {
+  const cutLines = (lines: readonly Path[]): readonly Path[] =>
+    lines.flatMap((line) => cutLine(line, box));
+  switch (kind) {
+    case "points":
+      return {
+        paths: [
+          [...pointsIn(paths)].filter(([x, y]) => isTouching(box, [x, y, x, y], reach)).flat(),
+        ],
+        edges,
+      };
+    case "lines":
+      return { paths: cutLines(paths), edges };
+    default:
+      return {
+        paths: paths.map((path) => cutRing(path, box)).filter(({ length }) => length > 0),
+        edges: edges && cutLines(edges),
+      };
   }
-  return kind === "areas"
-    ? paths.map((path) => cutRing(path, box)).filter(({ length }) => length > 0)
-    : paths.flatMap((path) => cutLine(path, box));
 }
 
 /** Whether a place is in an area, by how many of its edges there are to the right of it. */
@@ -116,7 +133,7 @@ function* pointsIn(paths: readonly Path[]): Generator<readonly [number, number]>
 }
 
 function isAt<F>(
-  { kind, paths, style, box, reach }: Drawn<F>,
+  { kind, paths, edges, style, box, reach }: Drawn<F>,
   point: ContainerPoint,
   tolerance: number,
 ): boolean {
@@ -134,10 +151,34 @@ function isAt<F>(
   if (kind === "lines") {
     return isNear(paths, point, edge + tolerance, false);
   }
+  const isAtEdge = (distance: number): boolean =>
+    isNear(edges ?? paths, point, distance, edges === undefined);
   return style.fill === undefined
-    ? isNear(paths, point, edge + tolerance, true)
-    : isInside(paths, point) || (edge > 0 && isNear(paths, point, edge, true));
+    ? isAtEdge(edge + tolerance)
+    : isInside(paths, point) || (edge > 0 && isAtEdge(edge));
 }
+
+/** Gives the pixels of each world that the canvas shows. */
+function projectorsFor({
+  mapi,
+  turns = [0],
+}: Pick<DrawOptions, "mapi" | "turns">): readonly LineProjector[] {
+  return "linesOf" in mapi
+    ? [mapi]
+    : turns.map((turn) =>
+        projectorOf(([lng, lat]) => mapi.latLngAltToContainerPoint({ lat, lng: lng + 360 * turn })),
+      );
+}
+
+const addPath = (context: FeatureContext, path: Path, isClosed: boolean): void => {
+  context.moveTo(path[0] ?? 0, path[1] ?? 0);
+  for (let index = 2; index < path.length; index += 2) {
+    context.lineTo(path[index] ?? 0, path[index + 1] ?? 0);
+  }
+  if (isClosed) {
+    context.closePath();
+  }
+};
 
 // The canvas ---------------------------------------------------------------
 
@@ -185,25 +226,23 @@ export class FeatureCanvas<F extends ShapeFeature = ShapeFeature> {
   draw(
     context: FeatureContext,
     features: readonly F[],
-    { mapi, area, styleOf = () => PLAIN_STYLE, turns = [0] }: DrawOptions<F>,
+    { mapi, area, styleOf = () => PLAIN_STYLE, turns }: DrawOptions<F>,
   ): void {
     const limits = largerBox(area);
     const drawn: Drawn<F>[] = [];
-    for (const turn of turns) {
-      const toPixel = ([lng, lat]: GeometryPosition): ContainerPoint =>
-        mapi.latLngAltToContainerPoint({ lat, lng: lng + 360 * turn });
+    for (const projector of projectorsFor({ mapi, turns })) {
       for (const feature of features) {
         const style = styleOf(feature);
         const kind = KINDS[feature.geometry.type];
         if (!style || !isSeen(style, kind)) {
           continue;
         }
-        const whole = linesOf(feature.geometry).flatMap((line) => pathsOf(line, toPixel, kind));
-        const box = boxAround(whole);
+        const whole = shapeOf(feature.geometry, kind, projector);
+        const box = boxAround(whole.paths);
         const reach = beyond(style, kind);
         if (isTouching(box, area, reach)) {
-          const paths = isWithin(box, limits) ? whole : cut(whole, kind, limits);
-          drawn.push({ feature, kind, style, paths, box, reach });
+          const shape = isWithin(box, limits) ? whole : cut(whole, kind, limits, reach);
+          drawn.push({ feature, kind, style, box, reach, ...shape });
         }
       }
     }
@@ -216,7 +255,7 @@ export class FeatureCanvas<F extends ShapeFeature = ShapeFeature> {
     context.restore();
   }
 
-  #paint(context: FeatureContext, { kind, style, paths }: Drawn<F>): void {
+  #paint(context: FeatureContext, { kind, style, paths, edges }: Drawn<F>): void {
     const { fill, dash = [], opacity = 1, picture } = style;
     const stroke = kind === "points" ? strokeOf(style) : style.stroke;
     context.globalAlpha = opacity;
@@ -242,18 +281,18 @@ export class FeatureCanvas<F extends ShapeFeature = ShapeFeature> {
     }
     context.beginPath();
     for (const path of paths) {
-      context.moveTo(path[0] ?? 0, path[1] ?? 0);
-      for (let index = 2; index < path.length; index += 2) {
-        context.lineTo(path[index] ?? 0, path[index + 1] ?? 0);
-      }
-      if (kind === "areas") {
-        context.closePath();
-      }
+      addPath(context, path, kind === "areas");
     }
     if (kind === "areas" && fill !== undefined) {
       context.fill("evenodd");
     }
     if (stroke !== undefined) {
+      if (edges) {
+        context.beginPath();
+        for (const edge of edges) {
+          addPath(context, edge, false);
+        }
+      }
       context.stroke();
     }
   }

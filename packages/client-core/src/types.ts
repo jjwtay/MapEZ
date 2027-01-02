@@ -196,6 +196,33 @@ export interface FeatureView {
   readonly resolution: number;
 }
 
+/**
+ * What a map shows of the world when that is not equally large everywhere, such as a view to the horizon
+ * of a globe, for a {@link FeatureStore}.
+ *
+ * @example
+ * ```ts
+ * const view: PerspectiveView = {
+ *   resolutionIn: (box) => (isSeen(box) ? distanceTo(box) * degreesPerPixelAndMeter : undefined),
+ * };
+ * ```
+ */
+export interface PerspectiveView {
+  /**
+   * Says how large a pixel is in a part of the world, where that is the closest: in degrees of longitude in
+   * the middle of the part. Or `undefined` when nothing of the part is seen.
+   *
+   * It is first asked about all of the world, and then about smaller and smaller parts.
+   */
+  readonly resolutionIn: (box: Box) => number | undefined;
+  /**
+   * Whether places with pixels of this size are shown, such as for a layer that only makes sense close by.
+   *
+   * @defaultValue All are
+   */
+  readonly isShownAt?: ((resolution: number) => boolean) | undefined;
+}
+
 /** The options of a {@link FeatureStore}. */
 export interface FeatureStoreOptions {
   /**

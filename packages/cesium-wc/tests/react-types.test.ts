@@ -15,6 +15,7 @@ type Tags = JSX.IntrinsicElements;
 describe("the types of the tags in React", () => {
   it("has every element", () => {
     expectTypeOf<Extract<keyof Tags, `cesium-${string}`>>().toEqualTypeOf<
+      | "cesium-arcgis-feature-layer"
       | "cesium-arcgis-image-layer"
       | "cesium-arcgis-map-layer"
       | "cesium-map"
