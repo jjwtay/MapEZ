@@ -53,6 +53,21 @@ Clicking the marker opens the popup, and its `open` attribute appears; closing t
 document.querySelector("#pin leaflet-popup").open = true;
 ```
 
+## Add controls
+
+Controls go directly in the map, beside the panes. `position` is the corner, and the children of a `<leaflet-control>` are a control of your own:
+
+```html
+<leaflet-map id="map" center="51.505, -0.09" zoom="13" style="height: 400px">
+  <!-- the panes -->
+  <leaflet-scale-control></leaflet-scale-control>
+  <leaflet-zoom-control position="bottomright"></leaflet-zoom-control>
+  <leaflet-control position="topright"><button>Print</button></leaflet-control>
+</leaflet-map>
+```
+
+The zoom control takes the place of the one that the map has on its own. The [package page](/packages/leaflet-wc#controls) has the other controls, and all options.
+
 ## Change it
 
 Set attributes or properties; the map follows:
@@ -68,7 +83,7 @@ document.querySelector('leaflet-pane[name="shapes"]').remove(); // removes the p
 
 In TypeScript, a tag name gives the class of the element, as in `querySelector("leaflet-map")`. For an `id`, name the class: `querySelector<MapElement>("#map")`. The [package page](/packages/leaflet-wc#typescript) has the details.
 
-Options Leaflet can change on a live object, such as a marker's position or a tile layer's opacity, update it in place. Others, such as a map's `crs`, replace the Leaflet object; a replaced map keeps its view, panes and layers.
+Options Leaflet can change on a live object, such as a marker's position or a tile layer's opacity, update it in place. Others, such as a map's `crs`, replace the Leaflet object; a replaced map keeps its view, panes, layers and controls.
 
 To reorder panes, move their elements:
 

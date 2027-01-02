@@ -37,6 +37,11 @@ describe("the types of the tags in React", () => {
       | "leaflet-rectangle"
       | "leaflet-circle-marker"
       | "leaflet-circle"
+      | "leaflet-control"
+      | "leaflet-scale-control"
+      | "leaflet-zoom-control"
+      | "leaflet-attribution-control"
+      | "leaflet-fullscreen-control"
       | "leaflet-popup"
       | "leaflet-tooltip"
     >();
@@ -58,6 +63,16 @@ describe("the types of the tags in React", () => {
     expectTypeOf<Tags["leaflet-map"]>().toHaveProperty("style");
     expectTypeOf<Tags["leaflet-map"]>().toHaveProperty("children");
     expectTypeOf<Tags["leaflet-map"]>().toHaveProperty("onClick");
+  });
+
+  it("takes the options of controls, and what React gives every tag", () => {
+    expectTypeOf<Tags["leaflet-scale-control"]["maxWidth"]>().toEqualTypeOf<number | undefined>();
+    type Credit = Tags["leaflet-attribution-control"];
+    expectTypeOf<Credit["leafletPrefix"]>().toEqualTypeOf<string | false | undefined>();
+    expectTypeOf<{ position: "middle" }>().not.toExtend<Tags["leaflet-control"]>();
+    expectTypeOf<Tags["leaflet-control"]>().toHaveProperty("children");
+    expectTypeOf<Tags["leaflet-control"]>().toHaveProperty("onClick");
+    expectTypeOf<Tags["leaflet-control"]>().toHaveProperty("onleaflet-ready");
   });
 
   it("leaves out what is not an option", () => {

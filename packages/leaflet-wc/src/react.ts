@@ -17,9 +17,12 @@ import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
 import type { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 import type { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 import type { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
+import type { AttributionControlElement } from "./elements/attribution-control-element.js";
 import type { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import type { CircleElement } from "./elements/circle-element.js";
 import type { CircleMarkerElement } from "./elements/circle-marker-element.js";
+import type { CustomControlElement } from "./elements/custom-control-element.js";
+import type { FullscreenControlElement } from "./elements/fullscreen-control-element.js";
 import type { ImageOverlayElement } from "./elements/image-overlay-element.js";
 import type { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 import type { LayerElement } from "./elements/layer-element.js";
@@ -31,6 +34,7 @@ import type { PolygonElement } from "./elements/polygon-element.js";
 import type { PolylineElement } from "./elements/polyline-element.js";
 import type { PopupElement } from "./elements/popup-element.js";
 import type { RectangleElement } from "./elements/rectangle-element.js";
+import type { ScaleControlElement } from "./elements/scale-control-element.js";
 import type { SVGOverlayElement } from "./elements/svg-overlay-element.js";
 import type { TileLayerElement } from "./elements/tile-layer-element.js";
 import type { TooltipElement } from "./elements/tooltip-element.js";
@@ -39,6 +43,7 @@ import type { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 import type { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
 import type { WMTSTileLayerElement } from "./elements/wmts-tile-layer-element.js";
 import type { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
+import type { ZoomControlElement } from "./elements/zoom-control-element.js";
 import type { LayerElementEventMap, LayerHitEventMap } from "./internal/pointer-events.js";
 
 /**
@@ -168,6 +173,16 @@ export interface LeafletElements {
   "leaflet-circle-marker": LeafletElementProps<CircleMarkerElement>;
   /** The props of {@link CircleElement}. */
   "leaflet-circle": LeafletElementProps<CircleElement>;
+  /** The props of {@link CustomControlElement}. */
+  "leaflet-control": LeafletElementProps<CustomControlElement>;
+  /** The props of {@link ScaleControlElement}. */
+  "leaflet-scale-control": LeafletElementProps<ScaleControlElement>;
+  /** The props of {@link ZoomControlElement}. */
+  "leaflet-zoom-control": LeafletElementProps<ZoomControlElement>;
+  /** The props of {@link AttributionControlElement}. */
+  "leaflet-attribution-control": LeafletElementProps<AttributionControlElement>;
+  /** The props of {@link FullscreenControlElement}. */
+  "leaflet-fullscreen-control": LeafletElementProps<FullscreenControlElement>;
   /** The props of {@link PopupElement}. */
   "leaflet-popup": LeafletElementProps<PopupElement>;
   /** The props of {@link TooltipElement}. */

@@ -152,12 +152,47 @@
       </section>
 
       <section>
+        <h2>Controls</h2>
+        <label>
+          legend <code>position</code>
+          <select id="legend-position">
+            <option value="topright">topright</option>
+            <option value="topleft">topleft</option>
+            <option value="bottomleft">bottomleft</option>
+            <option value="bottomright">bottomright</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" id="scale-imperial" checked /> scale <code>imperial</code>
+        </label>
+        <label
+          ><input type="checkbox" id="own-zoom" /> <code>&lt;leaflet-zoom-control&gt;</code> at the
+          bottom right</label
+        >
+        <p class="hint">
+          The zoom element takes the place of the map's own control, whatever
+          <code>zoom-control</code> is.
+        </p>
+      </section>
+
+      <section>
         <h2>Event log</h2>
         <ol id="log" class="log"></ol>
       </section>
     </aside>
 
     <leaflet-map id="map" center="51.505, -0.09" zoom="13">
+      <leaflet-control id="legend" position="topright">
+        <div class="legend">
+          <b>Legend</b>
+          <span><i style="background: #c2255c"></i> circle</span>
+          <span><i style="background: #e8590c"></i> polygon</span>
+          <span><i style="background: #1971c2"></i> polyline</span>
+        </div>
+      </leaflet-control>
+      <leaflet-scale-control id="scale"></leaflet-scale-control>
+      <leaflet-fullscreen-control></leaflet-fullscreen-control>
+
       <leaflet-pane name="base">
         <leaflet-tile-layer
           id="tiles"

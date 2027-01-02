@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type CRS, EPSG4326 } from "leaflet";
+import { AttributionControl, type CRS, EPSG4326 } from "leaflet";
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   ArcGISFeatureLayerElement,
@@ -458,6 +458,13 @@ describe("<leaflet-arcgis-feature-layer>", () => {
     layer.remove();
     await wait();
     expect(textOf(credit)).not.toContain("X");
+    const later = await setup();
+    later.map.attributionControl?.remove();
+    new AttributionControl({ prefix: false }).addTo(later.map);
+    const other = () => textOf(later.map.attributionControl?.getContainer());
+    expect(other()).toBe("<i>X</i>");
+    later.layer.remove();
+    expect(other()).toBe("");
     const own = await setup(`attribution="Mine"`);
     const text = textOf(own.map.attributionControl?.getContainer());
     expect(text).toContain("Mine");

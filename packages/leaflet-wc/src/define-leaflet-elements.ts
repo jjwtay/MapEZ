@@ -2,9 +2,12 @@ import { defineElements, type NamedElementClass } from "@mapez/element-core";
 import { ArcGISFeatureLayerElement } from "./elements/arcgis-feature-layer-element.js";
 import { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
 import { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
+import { AttributionControlElement } from "./elements/attribution-control-element.js";
 import { CanvasLayerElement } from "./elements/canvas-layer-element.js";
 import { CircleElement } from "./elements/circle-element.js";
 import { CircleMarkerElement } from "./elements/circle-marker-element.js";
+import { CustomControlElement } from "./elements/custom-control-element.js";
+import { FullscreenControlElement } from "./elements/fullscreen-control-element.js";
 import { ImageOverlayElement } from "./elements/image-overlay-element.js";
 import { MapElement } from "./elements/map-element.js";
 import { MarkerElement } from "./elements/marker-element.js";
@@ -13,6 +16,7 @@ import { PolygonElement } from "./elements/polygon-element.js";
 import { PolylineElement } from "./elements/polyline-element.js";
 import { PopupElement } from "./elements/popup-element.js";
 import { RectangleElement } from "./elements/rectangle-element.js";
+import { ScaleControlElement } from "./elements/scale-control-element.js";
 import { SVGOverlayElement } from "./elements/svg-overlay-element.js";
 import { TileLayerElement } from "./elements/tile-layer-element.js";
 import { TooltipElement } from "./elements/tooltip-element.js";
@@ -20,6 +24,7 @@ import { VideoOverlayElement } from "./elements/video-overlay-element.js";
 import { WMSTileLayerElement } from "./elements/wms-tile-layer-element.js";
 import { WMSWorkerLayerElement } from "./elements/wms-worker-layer-element.js";
 import { WMTSWorkerLayerElement } from "./elements/wmts-worker-layer-element.js";
+import { ZoomControlElement } from "./elements/zoom-control-element.js";
 
 /** Every element class this package defines; each has its tag name as `elementName`. */
 const ELEMENTS: readonly NamedElementClass[] = [
@@ -42,6 +47,11 @@ const ELEMENTS: readonly NamedElementClass[] = [
   RectangleElement,
   CircleMarkerElement,
   CircleElement,
+  CustomControlElement,
+  ScaleControlElement,
+  ZoomControlElement,
+  AttributionControlElement,
+  FullscreenControlElement,
   PopupElement,
   TooltipElement,
 ];
@@ -90,6 +100,16 @@ export interface LeafletElementTagNameMap {
   "leaflet-circle-marker": CircleMarkerElement;
   /** `<leaflet-circle>`. */
   "leaflet-circle": CircleElement;
+  /** `<leaflet-control>`. */
+  "leaflet-control": CustomControlElement;
+  /** `<leaflet-scale-control>`. */
+  "leaflet-scale-control": ScaleControlElement;
+  /** `<leaflet-zoom-control>`. */
+  "leaflet-zoom-control": ZoomControlElement;
+  /** `<leaflet-attribution-control>`. */
+  "leaflet-attribution-control": AttributionControlElement;
+  /** `<leaflet-fullscreen-control>`. */
+  "leaflet-fullscreen-control": FullscreenControlElement;
   /** `<leaflet-popup>`. */
   "leaflet-popup": PopupElement;
   /** `<leaflet-tooltip>`. */
