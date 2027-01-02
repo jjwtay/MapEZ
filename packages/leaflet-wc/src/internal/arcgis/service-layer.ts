@@ -210,6 +210,12 @@ export abstract class ServiceLayer<
     }
   }
 
+  /** As the layers of Leaflet have it, for the layers control. */
+  setZIndex(zIndex: number): void {
+    Util.setOptions<Partial<ServiceLayerOptions>>(this, { zIndex });
+    this.#style();
+  }
+
   #style(): void {
     const { opacity, zIndex } = this.options;
     Object.assign(this.#container.style, { opacity: String(opacity), zIndex: String(zIndex) });

@@ -88,6 +88,19 @@ Controls go directly in the map, beside the panes. `position` is the corner, and
 
 The zoom control takes the place of the one that the map has on its own. The [package page](/packages/leaflet-wc#controls) has the other controls, and all options.
 
+To let users turn layers on and off, add a `<leaflet-layers-control>`, and give the layers a `layer-name`. Only one of the layers with `base-layer` is shown at a time:
+
+```html
+<leaflet-layers-control></leaflet-layers-control>
+<leaflet-pane name="base">
+  <leaflet-tile-layer layer-name="Streets" base-layer url="…"></leaflet-tile-layer>
+  <leaflet-tile-layer layer-name="Satellite" base-layer url="…"></leaflet-tile-layer>
+</leaflet-pane>
+<leaflet-marker layer-name="Office" latlng="51.5, -0.09"></leaflet-marker>
+```
+
+A layer that is turned off has the attribute `hidden`, which you can set too. The [package page](/packages/leaflet-wc#layers-control) has a live example.
+
 ## Change it
 
 Set attributes or properties; the map follows:

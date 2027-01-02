@@ -30,6 +30,7 @@ import type { InteractiveLayerElement } from "./elements/interactive-layer-eleme
 import type { LayerElement } from "./elements/layer-element.js";
 import type { LeafletElement } from "./elements/leaflet-element.js";
 import type { LayerGroupElement } from "./elements/layer-group-element.js";
+import type { LayersControlElement } from "./elements/layers-control-element.js";
 import type { MapElement } from "./elements/map-element.js";
 import type { MarkerElement } from "./elements/marker-element.js";
 import type { PaneElement } from "./elements/pane-element.js";
@@ -200,6 +201,8 @@ export interface LeafletElements {
   "leaflet-attribution-control": LeafletElementProps<AttributionControlElement>;
   /** The props of {@link FullscreenControlElement}. */
   "leaflet-fullscreen-control": LeafletElementProps<FullscreenControlElement>;
+  /** The props of {@link LayersControlElement}. */
+  "leaflet-layers-control": LeafletElementProps<LayersControlElement>;
   /** The props of {@link PopupElement}. */
   "leaflet-popup": LeafletElementProps<PopupElement>;
   /** The props of {@link TooltipElement}. */

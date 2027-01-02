@@ -49,6 +49,7 @@ export type { FeaturesAtOptions } from "./internal/feature-info.js";
 export { InteractiveLayerElement } from "./elements/interactive-layer-element.js";
 export { LayerElement } from "./elements/layer-element.js";
 export { LayerGroupElement } from "./elements/layer-group-element.js";
+export { LayersControlElement } from "./elements/layers-control-element.js";
 export { LeafletElement, type LeafletElementEventMap } from "./elements/leaflet-element.js";
 export { MapElement } from "./elements/map-element.js";
 export { MarkerElement } from "./elements/marker-element.js";

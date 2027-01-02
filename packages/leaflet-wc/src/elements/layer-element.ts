@@ -1,6 +1,7 @@
 import { defineOptions, parseBoolean, parseString, syncChildren } from "@mapez/element-core";
 import { FeatureGroup, type Layer, type LayerOptions } from "leaflet";
-import { LAYER_TARGET, isLayerParent, type LayerTarget } from "../internal/protocol.js";
+import { layersOf } from "../internal/map-layers.js";
+import { LAYER_TARGET, isLayerParent, type LayerTarget, MATCH_MAP } from "../internal/protocol.js";
 import { ElementEvents, type LayerElementEventMap } from "../internal/pointer-events.js";
 import { LeafletElement } from "./leaflet-element.js";
 
@@ -13,6 +14,10 @@ import { LeafletElement } from "./leaflet-element.js";
  *
  * Moving the element to another pane, group or map moves the layer; removing the
  * element removes the layer.
+ *
+ * With the attribute `hidden`, or the property, the element keeps its layer but
+ * does not show it. A {@link LayersControlElement} sets it when a user turns the
+ * layer off.
  *
  * Pointer events on the drawn layer are dispatched on the element, so
  * `onclick` and `addEventListener("click", …)` work, as do `dblclick`,
@@ -44,17 +49,109 @@ export abstract class LayerElement<
    * markers and `true` for other layers.
    */
   declare bubblingPointerEvents: LayerOptions["bubblingPointerEvents"];
+  /**
+   * Attribute `layer-name`: the name in a `<leaflet-layers-control>`, which is
+   * shown as text. Without it, the layer is not in the control.
+   */
+  declare layerName: string | undefined;
+  /**
+   * Attribute `base-layer`: whether it is one of the base layers of the map, of
+   * which only one is shown at a time. The others are `hidden`: at first all but
+   * the first one, and then the one before when another is shown.
+   */
+  declare baseLayer: boolean | undefined;
 
   static {
     defineOptions<LayerElement, Layer>(this, {
       pane: { parse: parseString },
       attribution: { parse: parseString },
       bubblingPointerEvents: { parse: parseBoolean },
+      layerName: { parse: parseString, option: false },
+      baseLayer: { parse: parseBoolean, option: false },
     });
+  }
+
+  /**
+   * The attributes the element reacts to: one per option, and `hidden`.
+   *
+   * @returns The attribute names.
+   */
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, "hidden"];
   }
 
   #target: LayerTarget | undefined;
   readonly #events = new ElementEvents(this, (type) => this.hasListener(type));
+
+  /**
+   * Applies an attribute change: `hidden` takes the layer off the map, and back
+   * on. Called by the browser.
+   *
+   * @param name - The attribute's name.
+   * @param oldValue - The previous value.
+   * @param value - The new value, or `null` when the attribute was removed.
+   */
+  override attributeChangedCallback(
+    name: string,
+    oldValue: string | null,
+    value: string | null,
+  ): void {
+    if (name !== "hidden") {
+      super.attributeChangedCallback(name, oldValue, value);
+      return;
+    }
+    const layer = this.leaflet;
+    if (layer) {
+      if (value === null) {
+        this.#show(layer);
+      } else {
+        this.#hide(layer);
+      }
+      this.afterSync();
+    }
+  }
+
+  /**
+   * Sets an option. `layerName` and `baseLayer` are not of the Leaflet layer,
+   * which stays.
+   *
+   * @param property - The option's property name.
+   * @param value - The new value, or `undefined` to unset it.
+   * @internal
+   */
+  override setOption(property: string, value: unknown): void {
+    if (property !== "layerName" && property !== "baseLayer") {
+      super.setOption(property, value);
+      return;
+    }
+    this.storeOption(property, value);
+    const layer = this.leaflet;
+    const map = this.#target?.map;
+    if (layer && map) {
+      layersOf(map).unsetBase(this);
+      this.#showIfWanted(layer);
+      layersOf(map).changed();
+    }
+  }
+
+  /**
+   * Sets `hidden` to what the map shows, after somebody else has changed that. A
+   * layer that is gone with its group is not hidden itself.
+   *
+   * @internal
+   */
+  [MATCH_MAP](): void {
+    const layer = this.leaflet;
+    const { group, map } = this.#target ?? {};
+    if (!layer || !map) {
+      return;
+    }
+    if (map.hasLayer(layer)) {
+      this.hidden = false;
+    } else if (!group || map.hasLayer(group)) {
+      this.hidden = true;
+    }
+  }
 
   /**
    * Creates the layer, without adding it to a map.
@@ -78,7 +175,8 @@ export abstract class LayerElement<
   }
 
   /**
-   * Creates the layer and adds it to the parent's map or group.
+   * Creates the layer and adds it to the parent's map or group, unless it is
+   * `hidden`.
    *
    * @returns The new layer, or `undefined` when the element is not in a map or cannot create it.
    */
@@ -91,13 +189,8 @@ export abstract class LayerElement<
     const layer = this.createLayer();
     if (layer) {
       layer.addEventParent(this.#events);
-      const { group, map } = target;
-      (group ?? map).addLayer(layer);
-      if (group instanceof FeatureGroup) {
-        // Leaflet tells the older one of the two first, which is the group.
-        layer.removeEventParent(group);
-        this.#events.group = group;
-      }
+      this.#showIfWanted(layer);
+      layersOf(target.map).changed();
     } else {
       this.#target = undefined;
     }
@@ -110,11 +203,11 @@ export abstract class LayerElement<
    * @param layer - The layer to remove.
    */
   protected override detach(layer: T): void {
-    const { group, map } = this.#target ?? {};
-    if (group) {
-      group.removeLayer(layer);
-    } else if (map?.hasLayer(layer)) {
-      map.removeLayer(layer);
+    const map = this.#target?.map;
+    if (map) {
+      layersOf(map).leaves(layer);
+      this.#hide(layer);
+      layersOf(map).changed();
     }
     layer.removeEventParent(this.#events);
     this.#events.group = undefined;
@@ -157,6 +250,45 @@ export abstract class LayerElement<
    */
   protected get targetPane(): LayerTarget["pane"] {
     return this.#target?.pane;
+  }
+
+  /** Shows the layer, unless it is `hidden`, or a base layer while there is another. */
+  #showIfWanted(layer: T): void {
+    const map = this.#target?.map;
+    if (map && this.baseLayer && !this.hasAttribute("hidden")) {
+      this.hidden = layersOf(map).hasOtherBase(this);
+    }
+    if (!this.hasAttribute("hidden")) {
+      this.#show(layer);
+    }
+  }
+
+  #show(layer: T): void {
+    if (!this.#target) {
+      return;
+    }
+    const { group, map } = this.#target;
+    if (this.baseLayer) {
+      layersOf(map).setBase(this);
+    }
+    (group ?? map).addLayer(layer);
+    if (group instanceof FeatureGroup) {
+      // Leaflet tells the older one of the two first, which is the group.
+      layer.removeEventParent(group);
+      this.#events.group = group;
+    }
+  }
+
+  #hide(layer: T): void {
+    const { group, map } = this.#target ?? {};
+    if (map) {
+      layersOf(map).unsetBase(this);
+    }
+    group?.removeLayer(layer);
+    // Also in a group, whose layers can be shown without it.
+    if (map?.hasLayer(layer)) {
+      map.removeLayer(layer);
+    }
   }
 
   #parentTarget(): LayerTarget | undefined {

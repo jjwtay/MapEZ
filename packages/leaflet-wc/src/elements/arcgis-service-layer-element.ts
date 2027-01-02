@@ -42,7 +42,7 @@ export abstract class ArcGISServiceLayerElement<
   static {
     defineOptions<ArcGISServiceLayerElement, ServiceLayer>(this, {
       format: { parse: parseString, update: (layer, format) => layer.set({ format }) },
-      zIndex: { parse: parseNumber, update: (layer, zIndex) => layer.set({ zIndex }) },
+      zIndex: { parse: parseNumber, update: (layer, zIndex) => layer.setZIndex(zIndex) },
       drawnWithin: { parse: parseNumber },
     });
   }

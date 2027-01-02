@@ -65,6 +65,15 @@ export abstract class ControlElement<T extends Control = Control> extends Conten
   }
 
   /**
+   * The map that the control is on.
+   *
+   * @internal
+   */
+  protected get targetMap(): LeafletMap | undefined {
+    return this.#map;
+  }
+
+  /**
    * Sets an option, and keeps the order of the controls in the corner.
    *
    * @param property - The option's property name.

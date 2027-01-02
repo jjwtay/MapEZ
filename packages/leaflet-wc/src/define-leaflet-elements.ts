@@ -12,6 +12,7 @@ import { FullscreenControlElement } from "./elements/fullscreen-control-element.
 import { GeoJSONElement } from "./elements/geojson-element.js";
 import { ImageOverlayElement } from "./elements/image-overlay-element.js";
 import { LayerGroupElement } from "./elements/layer-group-element.js";
+import { LayersControlElement } from "./elements/layers-control-element.js";
 import { MapElement } from "./elements/map-element.js";
 import { MarkerElement } from "./elements/marker-element.js";
 import { PaneElement } from "./elements/pane-element.js";
@@ -58,6 +59,7 @@ const ELEMENTS: readonly NamedElementClass[] = [
   ZoomControlElement,
   AttributionControlElement,
   FullscreenControlElement,
+  LayersControlElement,
   PopupElement,
   TooltipElement,
 ];
@@ -122,6 +124,8 @@ export interface LeafletElementTagNameMap {
   "leaflet-attribution-control": AttributionControlElement;
   /** `<leaflet-fullscreen-control>`. */
   "leaflet-fullscreen-control": FullscreenControlElement;
+  /** `<leaflet-layers-control>`. */
+  "leaflet-layers-control": LayersControlElement;
   /** `<leaflet-popup>`. */
   "leaflet-popup": PopupElement;
   /** `<leaflet-tooltip>`. */

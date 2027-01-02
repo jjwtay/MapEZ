@@ -199,12 +199,28 @@
       </section>
 
       <section>
+        <h2>Layers control</h2>
+        <label>
+          <input type="checkbox" id="layers-collapsed" checked /> <code>collapsed</code>
+        </label>
+        <label><input type="checkbox" id="layers-sorted" /> <code>sort-layers</code></label>
+        <label>
+          <input type="checkbox" id="marker-shown" checked /> marker, with <code>hidden</code>
+        </label>
+        <p class="hint">
+          The control at the top right has the layers with a <code>layer-name</code>. What it turns
+          off gets <code>hidden</code>.
+        </p>
+      </section>
+
+      <section>
         <h2>Event log</h2>
         <ol id="log" class="log"></ol>
       </section>
     </aside>
 
     <leaflet-map id="map" center="51.505, -0.09" zoom="13">
+      <leaflet-layers-control id="layers"></leaflet-layers-control>
       <leaflet-control id="legend" position="topright">
         <div class="legend">
           <b>Legend</b>
@@ -219,15 +235,27 @@
       <leaflet-pane name="base">
         <leaflet-tile-layer
           id="tiles"
+          layer-name="Map"
+          base-layer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           max-zoom="19"
           attribution="&copy; OpenStreetMap contributors"
         ></leaflet-tile-layer>
+        <leaflet-wms-tile-layer
+          id="night"
+          layer-name="Earth at night"
+          base-layer
+          hidden
+          url="https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi"
+          layers="VIIRS_CityLights_2012"
+          attribution="Imagery: NASA GIBS"
+        ></leaflet-wms-tile-layer>
       </leaflet-pane>
 
       <leaflet-pane name="wms">
         <leaflet-wms-tile-layer
           id="wms"
+          layer-name="Relief"
           url="https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi"
           layers="BlueMarble_ShadedRelief_Bathymetry"
           format="image/png"
@@ -312,6 +340,7 @@
       <leaflet-pane name="places">
         <leaflet-geojson
           id="geojson"
+          layer-name="Places"
           leaflet-style='{"color": "#5f3dc4"}'
           data='{"type": "FeatureCollection", "features": [
             {"type": "Feature", "properties": {"name": "St Paul&#39;s"}, "geometry": {"type": "Point", "coordinates": [-0.0984, 51.5138]}},
@@ -321,7 +350,7 @@
         >
           <leaflet-popup id="geojson-popup"></leaflet-popup>
         </leaflet-geojson>
-        <leaflet-feature-group id="group">
+        <leaflet-feature-group id="group" layer-name="Three circles">
           <leaflet-circle
             id="north"
             latlng="51.52, -0.06"
@@ -345,7 +374,13 @@
       </leaflet-pane>
 
       <leaflet-pane name="markers">
-        <leaflet-marker id="marker" latlng="51.5, -0.09" leaflet-title="Drag me" leaflet-draggable>
+        <leaflet-marker
+          id="marker"
+          layer-name="Marker"
+          latlng="51.5, -0.09"
+          leaflet-title="Drag me"
+          leaflet-draggable
+        >
           <leaflet-popup id="marker-popup" open max-width="220" auto-close="false">
             <b>Drag me.</b> I'm at <span id="marker-popup-position"></span>.
           </leaflet-popup>

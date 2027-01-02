@@ -10,6 +10,7 @@ import {
   GeoJSONElement,
   type LayerGroupEvent,
   type LayerPointerEvent,
+  LayersControlElement,
   MapElement,
   MarkerElement,
   PopupElement,
@@ -66,6 +67,24 @@ const markerWith = (key: string): ReactNode =>
 /** A group of markers with these keys. */
 const groupWith = (...keys: readonly string[]): ReactNode =>
   createElement("leaflet-feature-group", null, ...keys.map(markerWith));
+
+/** A layers control and markers with these names. */
+const controlled = (opacity: number, isHidden: boolean, ...names: readonly string[]): ReactNode => [
+  createElement("leaflet-layers-control", {
+    key: "control",
+    sortLayers: true,
+    sortFunction: (_a: Layer, _b: Layer, a: string, b: string) => a.localeCompare(b),
+  }),
+  ...names.map((name) =>
+    createElement("leaflet-marker", {
+      key: name,
+      latLng: [51.5, -0.09],
+      layerName: name,
+      opacity,
+      ...(name === "c" && { hidden: isHidden }),
+    }),
+  ),
+];
 
 /** The text of the controls in the corner at the bottom left. */
 const shownInCorner = (): string | null | undefined =>
@@ -177,6 +196,28 @@ describe("in React 19", () => {
     expect(leaflet.getLayers()).toHaveLength(3);
     await render(groupWith("c"));
     expect(leaflet.getLayers()).toHaveLength(1);
+  });
+
+  it("keeps what a user turned off in the layers control, and follows `hidden`", async () => {
+    await render(controlled(1, true, "b", "a", "c"));
+    const control = leafletOf(query(host, "leaflet-layers-control", LayersControlElement));
+    const list = () =>
+      [...(control.expand().getContainer()?.querySelectorAll("input") ?? [])].map(
+        ({ checked, parentElement }) => [parentElement?.textContent?.trim(), checked],
+      );
+    expect(list()).toEqual([
+      ["a", true],
+      ["b", true],
+      ["c", false],
+    ]);
+    control.getContainer()?.querySelector("input")?.click();
+    await render(controlled(0.5, false, "b", "a", "c", "d"));
+    expect(list()).toEqual([
+      ["a", false],
+      ["b", true],
+      ["c", true],
+      ["d", true],
+    ]);
   });
 
   it("adds and removes what is in a control, and hears its events", async () => {
