@@ -2,7 +2,7 @@
 
 Map services, image services and feature layers of ArcGIS: what they have, their tiles, images and features, what is at a place, and logins. It knows no map library, so it works with Leaflet, CesiumJS and any other.
 
-For Leaflet, [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) has elements that do all of this.
+[`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) has elements for Leaflet that do all of this, and [`@mapez/cesium-wc`](https://jjwtay.github.io/MapEZ/packages/cesium-wc) has elements for map and image services in CesiumJS.
 
 ## Install
 
@@ -45,7 +45,14 @@ if (tiles) {
 | `format`         | both          | `png32`, or `jpgpng`   | The format of images                                     |
 | `params`         | both          |                        | Other parameters of images and questions, such as `time` |
 
-WebGL has images upside down. For CesiumJS and the like, load them with `loadImage(url, { bitmap: { imageOrientation: "flipY" } })`.
+CesiumJS wants images upside down, and colors that are not multiplied with their transparency yet. Load them with these options:
+
+```ts
+const bitmap = { imageOrientation: "flipY", premultiplyAlpha: "none" } as const;
+const image = await loadImage(url, { bitmap });
+```
+
+`service.bounds` says where the data is, in degrees, if the service has it in degrees or in web mercator.
 
 ## Ask about a place
 

@@ -168,7 +168,7 @@ export abstract class LayerElement<T extends object = object, Hit = unknown> ext
   override setOption(property: string, value: unknown): void {
     super.setOption(property, value);
     this.#takePart();
-    this.#requestRender();
+    this.requestRender();
   }
 
   /**
@@ -184,7 +184,7 @@ export abstract class LayerElement<T extends object = object, Hit = unknown> ext
     }
     this.#widget = widget;
     this.addLayer(layer, widget);
-    this.#requestRender();
+    this.requestRender();
     this.#takePart(layer);
     return layer;
   }
@@ -200,7 +200,7 @@ export abstract class LayerElement<T extends object = object, Hit = unknown> ext
     const widget = this.#widget;
     if (widget && !widget.isDestroyed()) {
       this.removeLayer(layer, widget);
-      this.#requestRender();
+      this.requestRender();
     }
     this.#widget = undefined;
   }
@@ -219,8 +219,12 @@ export abstract class LayerElement<T extends object = object, Hit = unknown> ext
     return isLayerParent(parent) ? parent[WIDGET]() : undefined;
   }
 
-  /** An app can have CesiumJS draw only when something has changed, which it does not see here. */
-  #requestRender(): void {
+  /**
+   * Has the globe drawn again. An app can have CesiumJS draw only when something
+   * has changed, and it does not see everything, such as an image that was not
+   * loaded by CesiumJS.
+   */
+  protected requestRender(): void {
     if (this.#widget && !this.#widget.isDestroyed()) {
       this.#widget.scene.requestRender();
     }

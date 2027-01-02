@@ -11,7 +11,10 @@
  * @packageDocumentation
  * @module @mapez/cesium-wc/react
  */
+import type { LoginNeeded } from "@mapez/arcgis-client";
 import type { ClassAttributes, DOMAttributes, HTMLAttributes } from "react";
+import type { ArcGISImageLayerElement } from "./elements/arcgis-image-layer-element.js";
+import type { ArcGISMapLayerElement } from "./elements/arcgis-map-layer-element.js";
 import type { CesiumElement } from "./elements/cesium-element.js";
 import type { LayerElement } from "./elements/layer-element.js";
 import type { MapElement } from "./elements/map-element.js";
@@ -26,7 +29,13 @@ import type { LayerHitEventMap, MapElementEventMap } from "./internal/pointer-ev
  * @typeParam E - The element's class.
  */
 export type CesiumElementOptions<E extends HTMLElement> = Partial<
-  Pick<E, Exclude<Extract<keyof E, string>, keyof HTMLElement | keyof CesiumElement<object>>>
+  Pick<
+    E,
+    Exclude<
+      Extract<keyof E, string>,
+      keyof HTMLElement | keyof CesiumElement<object> | "featuresAt" | "valueAt" | "loginNeeded"
+    >
+  >
 >;
 
 /** The handlers of pointer events, which can take an event of a narrower type, as React's do. */
@@ -47,6 +56,12 @@ export type CesiumElementHandlers<E extends HTMLElement> = (E extends Record<"ce
       "oncesium-ready"?: ((event: CustomEvent<NonNullable<T>>) => void) | undefined;
     }
   : unknown) &
+  (E extends MapElement | ArcGISMapLayerElement | ArcGISImageLayerElement
+    ? {
+        /** Called when the server of this layer, or of one inside this element, wants a login. */
+        "oncesium-login-needed"?: ((event: CustomEvent<LoginNeeded>) => void) | undefined;
+      }
+    : unknown) &
   (E extends MapElement ? PointerHandlers<MapElementEventMap> : unknown) &
   (E extends LayerElement<object, infer Hit> ? PointerHandlers<LayerHitEventMap<Hit>> : unknown);
 
@@ -72,6 +87,10 @@ export type CesiumElementProps<E extends HTMLElement> = ClassAttributes<E> &
 
 /** The props of each tag. This module adds them to React's `JSX.IntrinsicElements`. */
 export interface CesiumElements {
+  /** The props of {@link ArcGISImageLayerElement}. */
+  "cesium-arcgis-image-layer": CesiumElementProps<ArcGISImageLayerElement>;
+  /** The props of {@link ArcGISMapLayerElement}. */
+  "cesium-arcgis-map-layer": CesiumElementProps<ArcGISMapLayerElement>;
   /** The props of {@link MapElement}. */
   "cesium-map": CesiumElementProps<MapElement>;
   /** The props of {@link TileLayerElement}. */

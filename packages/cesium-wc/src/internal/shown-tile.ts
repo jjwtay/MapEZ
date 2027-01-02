@@ -1,4 +1,4 @@
-import { type PartOfImage, pointIn } from "@mapez/client-core";
+import { type MapPoint, type PartOfImage, pointIn } from "@mapez/client-core";
 import type { LatLngAlt } from "@mapez/mapi";
 import {
   BoundingSphere,
@@ -18,6 +18,8 @@ import { boxOf, type GlobeTile, type ServerImageryProvider } from "./server-imag
 export interface PlaceInTile {
   readonly tile: GlobeTile;
   readonly at: PartOfImage;
+  /** The same as a place on a map that has the pixels of the tile. */
+  readonly place: MapPoint;
 }
 
 /** The ground has no more levels than this. */
@@ -86,7 +88,8 @@ export function shownTile(
   latlng: LatLngAlt,
 ): PlaceInTile | undefined {
   const globe: Globe | undefined = scene.globe;
-  const place = Cartographic.fromDegrees(wrapped(latlng.lng), latlng.lat);
+  const lng = wrapped(latlng.lng);
+  const place = Cartographic.fromDegrees(lng, latlng.lat);
   if (
     !globe ||
     scene.mode === SceneMode.MORPHING ||
@@ -102,8 +105,13 @@ export function shownTile(
   const { x, y } = provider.tilingScheme.positionToTileXY(place, level);
   const tile = { x, y, level };
   const [west, south, east, north] = boxOf(provider.crs, tile);
-  const point = pointIn(provider.crs, { lat: latlng.lat, lng: wrapped(latlng.lng) });
-  return { tile, at: [(point[0] - west) / (east - west), (north - point[1]) / (north - south)] };
+  const { crs, tileWidth } = provider;
+  const point = pointIn(crs, { lat: latlng.lat, lng });
+  return {
+    tile,
+    at: [(point[0] - west) / (east - west), (north - point[1]) / (north - south)],
+    place: { crs, point, resolution: (east - west) / tileWidth },
+  };
 }
 
 /** A longitude from -180 to 180. */

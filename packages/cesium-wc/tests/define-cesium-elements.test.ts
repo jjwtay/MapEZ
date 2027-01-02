@@ -1,14 +1,28 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import {
+  ArcGISImageLayerElement,
+  ArcGISMapLayerElement,
   defineCesiumElements,
   MapElement,
   TileLayerElement,
   WMSTileLayerElement,
 } from "../src/index.js";
 
-const TAGS = ["cesium-map", "cesium-tile-layer", "cesium-wms-tile-layer"];
-const CLASSES = [MapElement, TileLayerElement, WMSTileLayerElement];
+const TAGS = [
+  "cesium-arcgis-image-layer",
+  "cesium-arcgis-map-layer",
+  "cesium-map",
+  "cesium-tile-layer",
+  "cesium-wms-tile-layer",
+];
+const CLASSES = [
+  ArcGISImageLayerElement,
+  ArcGISMapLayerElement,
+  MapElement,
+  TileLayerElement,
+  WMSTileLayerElement,
+];
 
 describe("defineCesiumElements", () => {
   it("registers each element under its name, in any registry", () => {

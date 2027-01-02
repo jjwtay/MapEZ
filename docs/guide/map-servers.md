@@ -10,7 +10,7 @@ WMS, WMTS and ArcGIS servers can do more than give images: they say what is at a
 | [`@mapez/client-core`](/packages/client-core)       | What they share: features, places in a reference system, and grids  |
 | [`@mapez/feature-canvas`](/packages/feature-canvas) | Drawing features on a canvas, and finding the one under the pointer |
 
-There are ready-made elements on top of them: see [Leaflet web components](/guide/leaflet-web-components), and [CesiumJS web components](/guide/cesium-web-components) for WMS and WMTS. The rest of this page is for using the clients directly, with CesiumJS as the example.
+There are ready-made elements on top of them: see [Leaflet web components](/guide/leaflet-web-components), and [CesiumJS web components](/guide/cesium-web-components). The rest of this page is for using the clients directly, with CesiumJS as the example.
 
 ## Say where a click is
 
@@ -95,10 +95,11 @@ CesiumJS can show tiles in degrees too, with its `GeographicTilingScheme`. Give 
 
 For a WMS, `wmsImageUrl` of `@mapez/wms-client` gives the address of an image for any box.
 
-Images of an ArcGIS server that wants a login cannot be loaded by their address alone. `loadImage` of `@mapez/arcgis-client` sends the login along. WebGL has images upside down, so flip them:
+Images of an ArcGIS server that wants a login cannot be loaded by their address alone. `loadImage` of `@mapez/arcgis-client` sends the login along. CesiumJS wants images upside down, and colors that are not multiplied with their transparency yet. Otherwise half-transparent colors are too dark:
 
 ```ts
-const image = await loadImage(url, { bitmap: { imageOrientation: "flipY" } });
+const bitmap = { imageOrientation: "flipY", premultiplyAlpha: "none" } as const;
+const image = await loadImage(url, { bitmap });
 ```
 
 ## Draw features

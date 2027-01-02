@@ -108,6 +108,18 @@ Here are the parks of Switzerland over its map:
 
 A WMTS says itself which tiles it has, and where. For a WMS, `bounds` keeps the globe from asking for images of the rest of the world.
 
+Map services and image services of ArcGIS have elements too. Only the address is needed:
+
+```html
+<cesium-arcgis-image-layer
+  id="heights"
+  url="https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer"
+  raster-function="Hillshade Elevation Tinted"
+></cesium-arcgis-image-layer>
+```
+
+If a service is only for users who log in, its layer says so with the event `cesium-login-needed`. The package page tells [how to log in](/packages/cesium-wc#logins-for-arcgis-servers).
+
 ## Listen to clicks
 
 The events of the map say where on the globe they are. In the sky, there is no `latlng`:
@@ -142,6 +154,14 @@ parks.addEventListener("click", ({ hit }) => {
 ```
 
 The package page says [what to ask for, and how to read other formats](/packages/cesium-wc#clicks-on-wms-and-wmts-layers).
+
+Layers of ArcGIS ask their service as well. For an image service, the hit is the value of the pixel:
+
+```ts
+const heights = document.querySelector("#heights");
+
+heights.addEventListener("click", ({ hit }) => console.log(`${hit.value} m`));
+```
 
 `hitTest` can also ask a server and give a promise. Canvases, entities and imagery that your app adds itself can [take part too](/packages/cesium-wc#layers-of-your-app).
 

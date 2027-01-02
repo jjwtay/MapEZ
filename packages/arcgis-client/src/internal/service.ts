@@ -1,8 +1,8 @@
-import { metersPerUnit, type TileGrid } from "@mapez/client-core";
+import { type Box, metersPerUnit, pointIn, type TileGrid } from "@mapez/client-core";
 import type { ArcGISService, ArcGISSublayer, LoadOptions, MapScale } from "../types.js";
 import { isRecord } from "./is-record.js";
 import { loadJson, serviceUrl } from "./requests.js";
-import { numberOf, recordOf, recordsOf, textOf } from "./values.js";
+import { numberOf, recordOf, recordsOf, textOf, type Values } from "./values.js";
 
 /** Web mercator has had several numbers. */
 const WEB_MERCATOR = new Set([102100, 102113, 900913]);
@@ -62,6 +62,35 @@ function tilesOf(service: Readonly<Record<string, unknown>>): TileGrid | undefin
   };
 }
 
+/** Web mercator as degrees. */
+function degreesOf(x: number, y: number): readonly [lng: number, lat: number] {
+  // Half of the world, which is as wide as it is high.
+  const [half] = pointIn("EPSG:3857", { lat: 0, lng: 180 });
+  const lat = 2 * Math.atan(Math.exp((y / half) * Math.PI)) - Math.PI / 2;
+  return [(x / half) * 180, (lat * 180) / Math.PI];
+}
+
+/** Where the data of a service is, in degrees, if it says so in a system that is known here. */
+function boundsOf({ fullExtent, extent }: Values): Box | undefined {
+  const { xmin, ymin, xmax, ymax, spatialReference } = recordOf(fullExtent ?? extent);
+  const west = numberOf(xmin, Number.NaN);
+  const south = numberOf(ymin, Number.NaN);
+  const east = numberOf(xmax, Number.NaN);
+  const north = numberOf(ymax, Number.NaN);
+  // It is false for what is not a number, too.
+  if (!(west < east) || !(south < north)) {
+    return undefined;
+  }
+  switch (wkidOf(recordOf(spatialReference))) {
+    case 4326:
+      return [west, south, east, north];
+    case 3857:
+      return [...degreesOf(west, south), ...degreesOf(east, north)];
+    default:
+      return undefined;
+  }
+}
+
 /** Reads the description of a service. */
 function describe(url: string, service: Readonly<Record<string, unknown>>): ArcGISService {
   return {
@@ -78,6 +107,7 @@ function describe(url: string, service: Readonly<Record<string, unknown>>): ArcG
     })),
     bands: Array.isArray(service["bandNames"]) ? service["bandNames"].map(String) : [],
     tiles: tilesOf(service),
+    bounds: boundsOf(service),
   };
 }
 

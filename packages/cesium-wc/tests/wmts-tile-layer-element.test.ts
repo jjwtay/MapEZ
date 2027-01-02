@@ -288,6 +288,16 @@ describe("a WMTS layer before the server has answered", () => {
     map.remove();
     expect(error).not.toHaveBeenCalled();
   });
+
+  it("has no error any more once it is removed", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    description = describeServer({ sets: ["rd"] });
+    start().element.remove();
+    await settle();
+    await settle();
+    expect(descriptions()).toHaveLength(1);
+    expect(error).not.toHaveBeenCalled();
+  });
 });
 
 describe("a WMTS layer that cannot be shown", () => {

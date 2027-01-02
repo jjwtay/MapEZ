@@ -57,6 +57,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@mapez/arcgis-client": "^0.4.1",
     "@mapez/client-core": "^0.4.1",
     "@mapez/element-core": "^0.4.1",
     "@mapez/interactions": "^0.4.1",

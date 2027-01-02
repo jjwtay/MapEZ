@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
+  namesIn,
   parseBoolean,
   parseBooleanOrString,
   parseEnum,
@@ -92,5 +93,13 @@ describe("the parsers of attributes", () => {
     expect(
       all(parseRecord, `{"a": 1, "b": "c", "d": true}`, `{"a": [1]}`, "[1]", "null", "{"),
     ).toEqual([{ a: 1, b: "c", d: true }, undefined, undefined, undefined, undefined]);
+  });
+});
+
+describe("namesIn", () => {
+  it("gives the names of a list, if there is one", () => {
+    expect(namesIn("roads, 5,,rivers ")).toEqual(["roads", "5", "rivers"]);
+    expect(namesIn("")).toEqual([]);
+    expect(namesIn(undefined)).toBeUndefined();
   });
 });

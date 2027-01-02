@@ -1,4 +1,4 @@
-import type { MapPoint, RequestParameters, TileGrid } from "@mapez/client-core";
+import type { Box, MapPoint, RequestParameters, TileGrid } from "@mapez/client-core";
 
 // Services -----------------------------------------------------------------
 
@@ -11,8 +11,8 @@ export interface LoadOptions {
 /** The options of {@link loadImage}. */
 export interface LoadImageOptions extends LoadOptions {
   /**
-   * How to make the image, as for `createImageBitmap`. WebGL needs `{ imageOrientation: "flipY" }`, such
-   * as in CesiumJS.
+   * How to make the image, as for `createImageBitmap`. CesiumJS, and often WebGL, needs
+   * `{ imageOrientation: "flipY", premultiplyAlpha: "none" }`.
    */
   readonly bitmap?: ImageBitmapOptions | undefined;
 }
@@ -47,6 +47,11 @@ export interface ArcGISService {
   readonly bands: readonly string[];
   /** Its ready-made tiles, if it has some that a browser can show. */
   readonly tiles: TileGrid | undefined;
+  /**
+   * Where its data is, in degrees, if the service says it in degrees or in web mercator. Some services
+   * have newer data outside of it.
+   */
+  readonly bounds: Box | undefined;
 }
 
 /** What a feature service, or a layer of a map service, says about one of its layers. */

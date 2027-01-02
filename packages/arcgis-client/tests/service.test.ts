@@ -91,6 +91,33 @@ describe("loadService", () => {
   });
 });
 
+/** The area of a service, rounded. */
+const areaOf = async (extent: object, name = "fullExtent") => {
+  answers["MapServer"] = () => ({ [name]: extent });
+  return (await loadService(MAP)).bounds?.map((degrees) => Math.round(degrees * 1e6) / 1e6);
+};
+
+describe("the area of a service", () => {
+  it("is in degrees, also when the service has it in web mercator", async () => {
+    const world = { xmin: -180, ymin: -90, xmax: 180, ymax: 90, spatialReference: { wkid: 4326 } };
+    expect(await areaOf(world)).toEqual([-180, -90, 180, 90]);
+    expect(await areaOf(world, "extent")).toEqual([-180, -90, 180, 90]);
+    const half = 20037508.342789244;
+    const spatialReference = { wkid: 102100, latestWkid: 3857 };
+    expect(
+      await areaOf({ xmin: 0, ymin: 0, xmax: half / 2, ymax: half, spatialReference }),
+    ).toEqual([0, 0, 90, 85.051129]);
+  });
+
+  it("is not known in other systems, and when it is empty", async () => {
+    const extent = { xmin: 1, ymin: 2, xmax: 3, ymax: 4 };
+    expect(await areaOf({ ...extent, spatialReference: { wkid: 28992 } })).toBeUndefined();
+    const spatialReference = { wkid: 4326 };
+    expect(await areaOf({ ...extent, xmin: "NaN", spatialReference })).toBeUndefined();
+    expect(await areaOf({ ...extent, xmax: 1, spatialReference })).toBeUndefined();
+  });
+});
+
 describe("loadImage", () => {
   it("gives an image", async () => {
     expect(await loadImage(`${MAP}/export?f=image`)).toEqual({ width: 1, height: 1 });
@@ -100,7 +127,7 @@ describe("loadImage", () => {
     const make = vi.fn<typeof createImageBitmap>();
     vi.stubGlobal("createImageBitmap", make);
     const { signal } = new AbortController();
-    const bitmap = { imageOrientation: "flipY" } as const;
+    const bitmap = { imageOrientation: "flipY", premultiplyAlpha: "none" } as const;
     await loadImage(`${MAP}/export`, { signal, bitmap });
     expect(make).toHaveBeenLastCalledWith(expect.any(Blob), bitmap);
     expect(asks[0]?.init).toEqual({ signal });

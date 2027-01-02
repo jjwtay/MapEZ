@@ -2,15 +2,17 @@ import { DEGREES, type LayerFeature, WEB_MERCATOR } from "@mapez/client-core";
 import { defineOptions, keepObject, parseRecord, parseString } from "@mapez/element-core";
 import { askWMS } from "@mapez/wms-client";
 import { askWMTS, chooseTiles, loadCapabilities, type WMTSTiles } from "@mapez/wmts-client";
-import { ImageryLayer } from "cesium";
+import type { ImageryLayer } from "cesium";
+import { AskedImageryProvider } from "../internal/asked-imagery-provider.js";
+import { laterLayer } from "../internal/later-layer.js";
+import { boundsOf } from "../internal/rectangle.js";
 import { requestInit } from "../internal/request-init.js";
 import {
   boxOf,
   type GlobeCrs,
   type GlobeTile,
-  ServerImageryProvider,
+  levelsBefore,
 } from "../internal/server-imagery-provider.js";
-import { stretchOnlyWorlds } from "../internal/stretch-only-worlds.js";
 import { ServerTileLayerElement } from "./server-tile-layer-element.js";
 
 /**
@@ -123,14 +125,10 @@ export class WMTSTileLayerElement<
    */
   protected override createLayer(): ImageryLayer | undefined {
     const { url, layer, opacity = 1 } = this;
-    return url && layer
-      ? stretchOnlyWorlds(
-          ImageryLayer.fromProviderAsync(this.#load(url, layer), { alpha: opacity }),
-        )
-      : undefined;
+    return url && layer ? laterLayer(this.#load(url, layer), { alpha: opacity }) : undefined;
   }
 
-  async #load(url: string, layer: string): Promise<ServerImageryProvider> {
+  async #load(url: string, layer: string): Promise<AskedImageryProvider> {
     const { layerStyle: style, format, matrixSet, dimensions, params } = this;
     this.#description = loadCapabilities(url, { params, init: requestInit(url) });
     const asked = { layer, style, format, matrixSet, dimensions, params };
@@ -138,11 +136,10 @@ export class WMTSTileLayerElement<
     return this.#show(url, chooseTiles(capabilities, [DEGREES, WEB_MERCATOR], asked));
   }
 
-  #show(url: string, tiles: WMTSTiles): ServerImageryProvider {
+  #show(url: string, tiles: WMTSTiles): AskedImageryProvider {
     const [tileSize, height] = tiles.tileSize;
-    // How many levels CesiumJS has such tiles before the map, whose tiles have 256 pixels.
-    const before = Math.log2(tileSize / 256);
-    if (tileSize !== height || !Number.isInteger(before)) {
+    const before = levelsBefore(tiles.tileSize);
+    if (before === undefined) {
       throw new Error(
         `CesiumJS cannot show the tiles of "${tiles.layer}", which have ${tileSize} x ${height} pixels`,
       );
@@ -150,18 +147,20 @@ export class WMTSTileLayerElement<
     const { minZoom = 0, maxZoom = Infinity, attribution } = this;
     const crs: GlobeCrs = tiles.map === WEB_MERCATOR ? "EPSG:3857" : "EPSG:4326";
     const ofMap = ({ x, y, level }: GlobeTile) => ({ x, y, z: level + before });
-    return new ServerImageryProvider({
-      url,
-      crs,
-      tileSize,
-      maxLevel: Math.max(0, Math.min(maxZoom, tiles.maxZoom) - before),
-      bounds: this.bounds ?? boundsOf(tiles),
-      attribution,
-      urlOf(tile) {
-        const wanted = ofMap(tile);
-        return wanted.z < minZoom ? undefined : tiles.urlOf(wanted);
+    return new AskedImageryProvider(
+      {
+        url,
+        crs,
+        tileSize,
+        maxLevel: Math.max(0, Math.min(maxZoom, tiles.maxZoom) - before),
+        bounds: this.bounds ?? boundsOf(tiles.bounds),
+        attribution,
+        urlOf(tile) {
+          const wanted = ofMap(tile);
+          return wanted.z < minZoom ? undefined : tiles.urlOf(wanted);
+        },
       },
-      ask: (tile, at, { signal, ...question }) => {
+      (tile, at, { signal, ...question }) => {
         const { wmsUrl } = this;
         return wmsUrl === undefined
           ? askWMTS(tiles, ofMap(tile), at, { ...question, init: requestInit(url, signal) })
@@ -175,17 +174,6 @@ export class WMTSTileLayerElement<
               },
             );
       },
-    });
+    );
   }
-}
-
-/** Where the layer is, if the server says it. */
-function boundsOf({ bounds }: WMTSTiles): WMTSTileLayerElement["bounds"] {
-  const [west, south, east, north] = bounds ?? [];
-  return west === undefined || south === undefined || east === undefined || north === undefined
-    ? undefined
-    : [
-        [south, west],
-        [north, east],
-      ];
 }

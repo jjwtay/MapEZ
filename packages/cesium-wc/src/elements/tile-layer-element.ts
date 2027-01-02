@@ -1,21 +1,15 @@
 import {
   defineOptions,
   parseBoolean,
-  parseLatLngBounds,
   parseNumber,
-  type Parser,
   parseString,
   parseStringOrStrings,
 } from "@mapez/element-core";
 import { Credit, ImageryLayer, UrlTemplateImageryProvider } from "cesium";
+import { parseBounds } from "../internal/parsers.js";
 import { type Bounds, rectangleOf } from "../internal/rectangle.js";
 import { stretchOnlyWorlds } from "../internal/stretch-only-worlds.js";
 import { ImageryLayerElement } from "./imagery-layer-element.js";
-
-const parseBounds: Parser<Bounds> = (text) => {
-  const [southWest, northEast] = parseLatLngBounds(text) ?? [];
-  return southWest && northEast && [southWest, northEast];
-};
 
 /**
  * `<cesium-tile-layer>`: tiles of web mercator on the globe, such as those of
