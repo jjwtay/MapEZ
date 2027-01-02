@@ -29,7 +29,7 @@
     "check": "npm run format:check && npm run lint -- --deny-warnings && npm run build && npm run typecheck && npm test && npm run docs:build",
     "clean": "rm -rf packages/*/dist packages/*/*.tsbuildinfo",
     "changeset": "changeset",
-    "version": "changeset version && npm install --package-lock-only",
+    "version": "changeset version && node scripts/update-changelog.ts && npm install --package-lock-only",
     "release": "npm run clean && npm run check && changeset publish"
   },
   "devDependencies": {

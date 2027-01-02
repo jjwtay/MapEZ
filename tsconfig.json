@@ -3,5 +3,11 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["packages/*/src", "packages/*/tests", "packages/*/demo"]
+  "include": [
+    "packages/*/src",
+    "packages/*/tests",
+    "packages/*/demo",
+    "scripts/changelog.ts",
+    "scripts/tests"
+  ]
 }
