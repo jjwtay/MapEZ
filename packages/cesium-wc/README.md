@@ -527,6 +527,18 @@ layer.url = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 map?.append(layer);
 ```
 
+`addEventListener` knows the events of each element, such as `cesium-ready` with its object of CesiumJS as `detail`. In a list of different elements, an event has the types of all of them:
+
+```ts
+import type { ArcGISFeatureLayerElement, WMSTileLayerElement } from "@mapez/cesium-wc";
+
+function listen(layers: readonly (ArcGISFeatureLayerElement | WMSTileLayerElement)[]) {
+  for (const layer of layers) {
+    layer.addEventListener("click", ({ hit, latlng }) => console.log(hit[0]?.properties, latlng));
+  }
+}
+```
+
 `<cesium-wmts-tile-layer>` is known with the import that it has of its own. For any other selector, name the class, as in `document.querySelector<TileLayerElement>("#lights")`. For an element of your own, add its tag:
 
 ```ts

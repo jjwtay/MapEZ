@@ -78,5 +78,5 @@ defineElements([SoundElement]);
 - **The object is there while the element is on the page.** Protected `object` is the object itself. `attach` is tried again when an option is set, until it gives an object.
 - **Several changes at once replace it once,** after the running code.
 - **A parent updates its children** with `syncChildren(this)` in `afterSync`, such as the layers of a map. `isCurrent` says whether an object still fits where its element is.
-- **The events are typed** by the second type parameter, such as `ObjectElement<Lamp, { ring: RingEvent }>`. Protected `hasListener("ring")` says whether somebody listens at the moment, also with `onring`.
+- **The events are typed** by the second type parameter, such as `ObjectElement<Lamp, { ring: RingEvent }>`. In a list of different elements, an event has the types of all of them. `EventsOf<E>` has all events of an element by name. Protected `hasListener("ring")` says whether somebody listens at the moment, also with `onring`.
 - **The parsers** read numbers, places, bounds, lists and JSON. They give `undefined` for anything else.

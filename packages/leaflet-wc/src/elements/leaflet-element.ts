@@ -1,6 +1,16 @@
 import { ObjectElement } from "@mapez/element-core";
 
 /**
+ * The events that every element of this package has of its own.
+ *
+ * @typeParam T - The Leaflet object that the element manages.
+ */
+export interface LeafletElementEventMap<T extends object> {
+  /** There is a new Leaflet object, as `detail`. */
+  readonly "leaflet-ready": CustomEvent<T>;
+}
+
+/**
  * The base class of every element in this package, mirroring Leaflet's
  * `Evented`. It owns one Leaflet object, available as {@link leaflet} while
  * the element is in the document.
@@ -23,7 +33,7 @@ import { ObjectElement } from "@mapez/element-core";
 export abstract class LeafletElement<
   T extends object,
   Events extends object = Record<never, never>,
-> extends ObjectElement<T, Events> {
+> extends ObjectElement<T, Events & LeafletElementEventMap<T>> {
   /** The Leaflet object, while the element is in the document and can create it. */
   get leaflet(): T | undefined {
     return this.object;

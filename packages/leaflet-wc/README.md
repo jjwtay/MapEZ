@@ -246,6 +246,18 @@ layer.url = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 map?.querySelector("leaflet-pane")?.append(layer);
 ```
 
+`addEventListener` knows the events of each element, such as `leaflet-ready` with its Leaflet object as `detail`. In a list of different elements, an event has the types of all of them:
+
+```ts
+import type { ArcGISFeatureLayerElement, WMSTileLayerElement } from "@mapez/leaflet-wc";
+
+function listen(layers: readonly (ArcGISFeatureLayerElement | WMSTileLayerElement)[]) {
+  for (const layer of layers) {
+    layer.addEventListener("click", ({ hit, latlng }) => console.log(hit[0]?.properties, latlng));
+  }
+}
+```
+
 `<leaflet-wmts-tile-layer>` is known with the import that it has of its own. For any other selector, name the class, as in `document.querySelector<MarkerElement>("#pin")`. For an element of your own, add its tag:
 
 ```ts
