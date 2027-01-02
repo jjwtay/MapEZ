@@ -1,6 +1,6 @@
 {
   "name": "@mapez/arcgis-client",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Describes, draws and asks the map and image services of ArcGIS, with logins, for any map library.",
   "license": "MIT",
   "repository": {
@@ -30,6 +30,6 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mapez/client-core": "^0.4.1"
+    "@mapez/client-core": "^0.5.0"
   }
 }

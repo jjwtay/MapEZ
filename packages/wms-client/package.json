@@ -1,6 +1,6 @@
 {
   "name": "@mapez/wms-client",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Asks a WMS server what is at a place, for any map library.",
   "license": "MIT",
   "repository": {
@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@gml-ts/parser": "^0.9.3",
-    "@mapez/client-core": "^0.4.1",
+    "@mapez/client-core": "^0.5.0",
     "@wms-ts/feature-info": "^0.20.0",
     "@wms-ts/request": "^0.20.0",
     "@xmlez/adapter-domparser": "^0.22.0"

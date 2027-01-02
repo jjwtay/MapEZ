@@ -1,6 +1,6 @@
 {
   "name": "@mapez/cesium-wc",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Web components for CesiumJS: a globe and its layers in HTML.",
   "license": "MIT",
   "repository": {
@@ -57,14 +57,14 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mapez/arcgis-client": "^0.4.1",
-    "@mapez/client-core": "^0.4.1",
-    "@mapez/element-core": "^0.4.1",
-    "@mapez/feature-canvas": "^0.4.1",
-    "@mapez/interactions": "^0.4.1",
-    "@mapez/mapi": "^0.4.1",
-    "@mapez/wms-client": "^0.4.1",
-    "@mapez/wmts-client": "^0.4.1"
+    "@mapez/arcgis-client": "^0.5.0",
+    "@mapez/client-core": "^0.5.0",
+    "@mapez/element-core": "^0.5.0",
+    "@mapez/feature-canvas": "^0.5.0",
+    "@mapez/interactions": "^0.5.0",
+    "@mapez/mapi": "^0.5.0",
+    "@mapez/wms-client": "^0.5.0",
+    "@mapez/wmts-client": "^0.5.0"
   },
   "devDependencies": {
     "cesium": "^1.148.1"

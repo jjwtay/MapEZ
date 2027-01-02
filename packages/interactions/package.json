@@ -1,6 +1,6 @@
 {
   "name": "@mapez/interactions",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Gives each event of a map to the topmost layer that has something there. Without a map library.",
   "license": "MIT",
   "repository": {
@@ -30,6 +30,6 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mapez/mapi": "^0.4.1"
+    "@mapez/mapi": "^0.5.0"
   }
 }
