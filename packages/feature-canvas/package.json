@@ -1,6 +1,6 @@
 {
   "name": "@mapez/feature-canvas",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Draws points, lines and areas on a canvas, and finds the one under the pointer. Without a map library.",
   "license": "MIT",
   "repository": {
@@ -30,7 +30,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mapez/client-core": "^0.4.1",
-    "@mapez/mapi": "^0.4.1"
+    "@mapez/client-core": "^0.5.0",
+    "@mapez/mapi": "^0.5.0"
   }
 }

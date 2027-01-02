@@ -1,6 +1,6 @@
 {
   "name": "@mapez/element-core",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Options as attributes and properties, for web components that own an object of a map library. Without a map library.",
   "license": "MIT",
   "repository": {

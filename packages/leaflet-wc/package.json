@@ -1,6 +1,6 @@
 {
   "name": "@mapez/leaflet-wc",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Web components for Leaflet 2: declarative, reactive maps, panes, layers and controls.",
   "license": "MIT",
   "repository": {
@@ -59,13 +59,13 @@
     "demo:build": "vite build demo"
   },
   "dependencies": {
-    "@mapez/arcgis-client": "^0.4.1",
-    "@mapez/client-core": "^0.4.1",
-    "@mapez/element-core": "^0.4.1",
-    "@mapez/feature-canvas": "^0.4.1",
-    "@mapez/interactions": "^0.4.1",
-    "@mapez/wms-client": "^0.4.1",
-    "@mapez/wmts-client": "^0.4.1"
+    "@mapez/arcgis-client": "^0.5.0",
+    "@mapez/client-core": "^0.5.0",
+    "@mapez/element-core": "^0.5.0",
+    "@mapez/feature-canvas": "^0.5.0",
+    "@mapez/interactions": "^0.5.0",
+    "@mapez/wms-client": "^0.5.0",
+    "@mapez/wmts-client": "^0.5.0"
   },
   "devDependencies": {
     "@gml-ts/parser": "^0.9.3",

@@ -1,5 +1,12 @@
 # @mapez/mapi-proj4
 
+## 0.5.0
+
+### Patch Changes
+
+- @mapez/geometry@0.5.0
+  - @mapez/mapi@0.5.0
+
 ## 0.4.1
 
 ### Patch Changes

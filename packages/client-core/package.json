@@ -1,6 +1,6 @@
 {
   "name": "@mapez/client-core",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "What the clients of map servers share: features, reading answers, and matching zooms. Without a map library.",
   "license": "MIT",
   "repository": {
@@ -30,6 +30,6 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@mapez/mapi": "^0.4.1"
+    "@mapez/mapi": "^0.5.0"
   }
 }
