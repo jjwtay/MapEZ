@@ -198,6 +198,27 @@ describe("<leaflet-wmts-tile-layer>", () => {
     ]);
   });
 
+  it("fills in its address with url-values", async () => {
+    const { element, errors } = await setup();
+    asks.length = 0;
+    element.url = "https://{host}.example/{key}/wmts";
+    element.urlValues = { host: "a", key: "secret" };
+    await settle();
+    expect(asks.map(({ url }) => url.origin + url.pathname)).toEqual([
+      "https://a.example/secret/wmts",
+    ]);
+
+    element.urlValues = { host: "b", key: "secret" };
+    await settle();
+    expect(asks.map(({ url }) => url.origin)).toEqual(["https://a.example", "https://b.example"]);
+    expect(errors).toEqual([]);
+
+    element.urlValues = { host: "b", key: undefined };
+    await settle();
+    expect(element.leaflet).toBeUndefined();
+    expect(asks).toHaveLength(2);
+  });
+
   it("asks with parameters when the server has no templates", async () => {
     server.describe = () => new Response(capabilities(layer({ template: "" })));
     const { images } = await setup(`params='{"key": "secret"}'`);

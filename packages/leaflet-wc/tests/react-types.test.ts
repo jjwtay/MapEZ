@@ -174,6 +174,12 @@ describe("the types of the tags in React", () => {
       onclick: (event: LayerHitEvent<Plane>) => void;
     }>().toExtend<Tags["leaflet-tile-layer"]>();
 
+    expectTypeOf<{
+      url: string;
+      urlValues: { apikey: string | undefined };
+    }>().toExtend<Tags["leaflet-tile-layer"] & Tags["leaflet-wms-tile-layer"]>();
+    expectTypeOf<{ urlValues: { apikey: object } }>().not.toExtend<Tags["leaflet-tile-layer"]>();
+
     type Wms = Tags["leaflet-wms-tile-layer"] & Tags["leaflet-wms-worker-layer"];
     expectTypeOf<{
       infoFormat: string;

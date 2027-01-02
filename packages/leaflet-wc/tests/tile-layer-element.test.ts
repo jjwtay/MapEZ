@@ -32,6 +32,13 @@ function setup(layerHtml: string) {
   };
 }
 
+/** The Leaflet layers that are on a map. */
+const layersOn = (map: MapElement) => {
+  const layers: unknown[] = [];
+  map.leaflet?.eachLayer((layer) => layers.push(layer));
+  return layers;
+};
+
 describe("TileLayerElement", () => {
   it("is registered as <leaflet-tile-layer> and follows Leaflet's inheritance", () => {
     expect(TileLayerElement.elementName).toBe("leaflet-tile-layer");
@@ -125,6 +132,195 @@ describe("TileLayerElement", () => {
       expect(before && map.leaflet?.hasLayer(before)).toBe(false);
       expect(after && map.leaflet?.hasLayer(after)).toBe(true);
       expect(ready).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("url-values", () => {
+    const KEYED = "https://tiles.example/{style}/{z}/{x}/{y}.png?key={apikey}";
+    const at = Object.assign(new Point(1, 2), { z: 3 });
+    const addressOf = ({ leaflet }: TileLayerElement) => leaflet?.getTileUrl(at);
+
+    it("gives the values for placeholders of your own in the url", () => {
+      const { element } = setup(
+        `<leaflet-tile-layer url="${KEYED}" url-values='{"apikey": "a-1", "style": 7}'></leaflet-tile-layer>`,
+      );
+
+      expect(element.urlValues).toEqual({ apikey: "a-1", style: 7 });
+      expect(addressOf(element)).toBe("https://tiles.example/7/3/1/2.png?key=a-1");
+      expectTypeOf(element.urlValues).toEqualTypeOf<
+        Readonly<Record<string, string | number | boolean | undefined>> | undefined
+      >();
+    });
+
+    it("finds a placeholder with spaces, and one that is there twice", () => {
+      const { element } = setup(
+        `<leaflet-tile-layer url="https://{ my-host }.example/{my-host}/{z}" url-values='{"my-host": "a"}'></leaflet-tile-layer>`,
+      );
+
+      expect(addressOf(element)).toBe("https://a.example/a/3");
+    });
+
+    it("takes values that are empty, 0 or false", () => {
+      const { element } = setup(
+        `<leaflet-tile-layer url="https://tiles.example/{a}/{b}/{c}/{z}" url-values='{"a": "", "b": 0, "c": false}'></leaflet-tile-layer>`,
+      );
+
+      expect(addressOf(element)).toBe("https://tiles.example//0/false/3");
+    });
+
+    it("needs no values for what Leaflet fills in for each tile", () => {
+      const { element } = setup(
+        `<leaflet-tile-layer url="https://{s}.example/{z}/{x}/{y}/{-y}{r}"></leaflet-tile-layer>`,
+      );
+
+      expect(addressOf(element)).toBe("https://a.example/3/1/2/5");
+    });
+
+    it("does not take them for options of Leaflet", () => {
+      const { element } = setup(
+        `<leaflet-tile-layer url="https://tiles.example/{opacity}/{z}/{x}/{y}{r}" url-values='{"opacity": 0.1, "r": "@3x"}'></leaflet-tile-layer>`,
+      );
+
+      expect(element.leaflet?.options.opacity).toBe(1);
+      expect(addressOf(element)).toBe("https://tiles.example/0.1/3/1/2@3x");
+    });
+
+    it("still takes the options of the layer for placeholders", () => {
+      const { element } = setup(
+        `<leaflet-tile-layer url="https://tiles.example/{tileSize}/{z}/{x}/{y}" tile-size="512"></leaflet-tile-layer>`,
+      );
+
+      expect(addressOf(element)).toBe("https://tiles.example/512/3/1/2");
+    });
+
+    it("updates the layer in place", async () => {
+      const { element } = setup(
+        `<leaflet-tile-layer url="${KEYED}" url-values='{"apikey": "a", "style": "light"}'></leaflet-tile-layer>`,
+      );
+      const layer = element.leaflet;
+
+      element.urlValues = { apikey: "a", style: "dark" };
+      expect(addressOf(element)).toBe("https://tiles.example/dark/3/1/2.png?key=a");
+      element.url = "https://other.example/{style}/{z}";
+      expect(addressOf(element)).toBe("https://other.example/dark/3");
+      element.url = TILES;
+      element.removeAttribute("url-values");
+      element.urlValues = undefined;
+      await settle();
+
+      expect(addressOf(element)).toBe("https://tiles.example/3/1/2.png");
+      expect(element.leaflet).toBe(layer);
+    });
+
+    it("does not ask for the tiles again when the values are the same", () => {
+      const { element } = setup(
+        `<leaflet-tile-layer url="${KEYED}" url-values='{"apikey": "a", "style": "light"}'></leaflet-tile-layer>`,
+      );
+      if (!element.leaflet) throw new Error("no layer");
+      const redraw = vi.spyOn(element.leaflet, "redraw");
+
+      element.urlValues = { apikey: "a", style: "light" };
+      expect(redraw).not.toHaveBeenCalled();
+      element.urlValues = { apikey: "b", style: "light" };
+      expect(redraw).toHaveBeenCalledOnce();
+    });
+
+    it("adds no layer until each placeholder has a value", () => {
+      const { map, element } = setup(`<leaflet-tile-layer url="${KEYED}"></leaflet-tile-layer>`);
+
+      expect(element.leaflet).toBeUndefined();
+      element.urlValues = { style: "light" };
+      expect(element.leaflet).toBeUndefined();
+      element.urlValues = { style: "light", apikey: undefined };
+      expect(element.leaflet).toBeUndefined();
+      expect(layersOn(map)).toEqual([]);
+
+      element.urlValues = { style: "light", apikey: "a" };
+      expect(addressOf(element)).toBe("https://tiles.example/light/3/1/2.png?key=a");
+      expect(layersOn(map)).toEqual([element.leaflet]);
+    });
+
+    it("says once which value is missing, unless it is undefined on purpose", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { element } = setup(`<leaflet-tile-layer url="${KEYED}"></leaflet-tile-layer>`);
+      element.opacity = 0.5;
+      element.attribution = "© Tiles";
+      await settle();
+      expect(warn.mock.calls).toEqual([["<leaflet-tile-layer>: no value for {style} in url"]]);
+
+      warn.mockClear();
+      element.urlValues = { style: "light" };
+      await settle();
+      expect(warn.mock.calls).toEqual([["<leaflet-tile-layer>: no value for {apikey} in url"]]);
+
+      warn.mockClear();
+      element.urlValues = { style: undefined };
+      await settle();
+      element.urlValues = { style: "light", apikey: undefined };
+      await settle();
+      element.urlValues = { style: "light", apikey: "a" };
+      await settle();
+      expect(element.leaflet).toBeInstanceOf(TileLayer);
+      expect(warn).not.toHaveBeenCalled();
+
+      element.urlValues = { style: "light" };
+      await settle();
+      expect(warn).toHaveBeenCalledOnce();
+    });
+
+    it("removes the layer when a value is gone", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { map, element } = setup(
+        `<leaflet-tile-layer url="${KEYED}" url-values='{"apikey": "a", "style": "light"}'></leaflet-tile-layer>`,
+      );
+
+      element.removeAttribute("url-values");
+      await settle();
+
+      expect(element.leaflet).toBeUndefined();
+      expect(layersOn(map)).toEqual([]);
+    });
+
+    it.each(["url first", "values first"])(
+      "takes a new url and its values one after the other, %s",
+      async (order) => {
+        const { map, element } = setup(
+          `<leaflet-tile-layer url="https://old.example/{old}/{z}" url-values='{"old": 1}'></leaflet-tile-layer>`,
+        );
+        const asked = vi.spyOn(TileLayer.prototype, "redraw");
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const ready = vi.fn<(event: Event) => void>();
+        element.addEventListener("leaflet-ready", ready);
+        const url = "https://new.example/{fresh}/{z}";
+        const urlValues = { fresh: 2 };
+
+        Object.assign(element, order === "url first" ? { url, urlValues } : { urlValues, url });
+        await settle();
+
+        expect(addressOf(element)).toBe("https://new.example/2/3");
+        expect(layersOn(map)).toEqual([element.leaflet]);
+        expect(ready).toHaveBeenCalledOnce();
+        // Else the tiles would be asked for twice, since the layer is a new one.
+        expect(asked.mock.contexts.filter((layer) => layer !== element.leaflet)).toEqual([]);
+
+        expect(warn).not.toHaveBeenCalled();
+
+        const layer = element.leaflet;
+        element.urlValues = { fresh: 3 };
+        expect(addressOf(element)).toBe("https://new.example/3/3");
+        expect(element.leaflet).toBe(layer);
+      },
+    );
+
+    it("ignores what is no JSON object", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { element } = setup(
+        `<leaflet-tile-layer url="${TILES}" url-values="a"></leaflet-tile-layer>`,
+      );
+
+      expect(element.urlValues).toBeUndefined();
+      expect(element.leaflet).toBeInstanceOf(TileLayer);
+      expect(warn).toHaveBeenCalledOnce();
     });
   });
 

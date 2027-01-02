@@ -112,7 +112,6 @@ export class WMTSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLay
 
   static {
     defineOptions<WMTSTileLayerElement, WMTSTileLayer>(this, {
-      url: { parse: parseString, option: false },
       layer: { parse: parseString, option: false },
       layerStyle: {
         parse: parseString,
@@ -198,7 +197,8 @@ export class WMTSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLay
    * @returns The layer, or `undefined` without a `url` or a `layer`.
    */
   protected override createLayer(): WMTSTileLayer | undefined {
-    const { url, layer, layerStyle, format, matrixSet, dimensions, params } = this;
+    const { layer, layerStyle, format, matrixSet, dimensions, params } = this;
+    const url = this.fullUrl();
     if (!url || !layer) {
       return undefined;
     }
@@ -206,5 +206,14 @@ export class WMTSTileLayerElement<Hit = readonly LayerFeature[]> extends TileLay
     return this.withReadableImages(
       new WMTSTileLayer(url, asked, this.layerOptions<TileLayerOptions>()),
     );
+  }
+
+  /**
+   * Another address is another server, so the layer has to be replaced.
+   *
+   * @returns `false`.
+   */
+  protected override updateUrl(): boolean {
+    return false;
   }
 }

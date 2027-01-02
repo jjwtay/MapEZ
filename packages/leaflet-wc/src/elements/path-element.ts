@@ -21,7 +21,7 @@ export type PathLayer = Layer & {
  * The style options (`stroke`, `color`, `weight`, `opacity`, `line-cap`,
  * `line-join`, `dash-array`, `dash-offset`, `fill`, `fill-color`,
  * `fill-opacity` and `fill-rule`) update the existing layer with `setStyle`;
- * `interactive` and `renderer` replace it.
+ * `interactive`, `leaflet-class-name` and `renderer` replace it.
  *
  * @typeParam T - The Leaflet vector layer the element manages.
  */
@@ -52,6 +52,12 @@ export abstract class PathElement<T extends PathLayer = PathLayer> extends Layer
   declare fillRule: PathOptions["fillRule"];
   /** Attribute `interactive`. */
   declare interactive: PathOptions["interactive"];
+  /**
+   * Attribute `leaflet-class-name`: Leaflet's `className` option, renamed
+   * because `className` is an `Element` property. It is for the drawn `<path>`,
+   * so it does nothing on a canvas.
+   */
+  declare leafletClassName: PathOptions["className"];
   /**
    * Property only: the renderer to draw with, such as a Leaflet `Canvas`. Without
    * it, that is the one of the {@link RendererElement} that the element is in, or
@@ -92,6 +98,7 @@ export abstract class PathElement<T extends PathLayer = PathLayer> extends Layer
         update: (path, fillRule) => path.setStyle({ fillRule }),
       },
       interactive: { parse: parseBoolean },
+      leafletClassName: { parse: parseString, option: "className" },
       renderer: {},
     });
   }

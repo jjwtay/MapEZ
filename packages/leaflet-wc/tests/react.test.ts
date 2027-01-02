@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Layer } from "leaflet";
+import { type Layer, Point } from "leaflet";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ import {
   MapElement,
   MarkerElement,
   PopupElement,
+  TileLayerElement,
 } from "../src/index.js";
 import { leafletOf, query } from "./helpers.js";
 
@@ -92,6 +93,12 @@ const controlled = (opacity: number, isHidden: boolean, ...names: readonly strin
 const shownInCorner = (): string | null | undefined =>
   host.querySelector(".leaflet-bottom.leaflet-left")?.textContent;
 
+/** A tile layer with an address, and with values for its placeholders. */
+const tiles = (url: string, urlValues?: TileLayerElement["urlValues"]): ReactNode =>
+  createElement("leaflet-tile-layer", { url, ...(urlValues && { urlValues }) });
+
+const tileLayer = (): TileLayerElement => query(host, "leaflet-tile-layer", TileLayerElement);
+
 describe("in React 19", () => {
   it("gives a canvas layer its functions, and draws again with new ones", async () => {
     await render(createElement("leaflet-canvas-layer", { draw: () => {}, hitTest: () => 1 }));
@@ -103,6 +110,21 @@ describe("in React 19", () => {
     expect(layer.leaflet).toBe(leaflet);
     expect(layer.draw).toBe(draw);
     expect(redraw).toHaveBeenCalled();
+  });
+
+  it("waits for a value in the address of tiles, and takes another address with its values", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const address = () => tileLayer().leaflet?.getTileUrl(Object.assign(new Point(1, 2), { z: 3 }));
+
+    await render(tiles("https://a.example/{z}?key={apikey}", { apikey: undefined }));
+    expect(tileLayer().leaflet).toBeUndefined();
+    await render(tiles("https://a.example/{z}?key={apikey}", { apikey: "k" }));
+    expect(address()).toBe("https://a.example/3?key=k");
+    await render(tiles("https://b.example/{style}/{z}", { style: "dark" }));
+    expect(address()).toBe("https://b.example/dark/3");
+    await render(tiles("https://c.example/{z}"));
+    expect(address()).toBe("https://c.example/3");
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it("passes props to the elements as properties", async () => {
