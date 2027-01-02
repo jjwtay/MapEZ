@@ -1,4 +1,10 @@
-import { defineOptions, keepObject, parseBoolean, parseNumber } from "@mapez/element-core";
+import {
+  defineOptions,
+  keepObject,
+  parseBoolean,
+  parseNumber,
+  syncChildren,
+} from "@mapez/element-core";
 import {
   askOnClick,
   dispatchOn,
@@ -116,7 +122,8 @@ export abstract class LayerElement<T extends object = object, Hit = unknown> ext
   protected askServer?(latlng: LatLngAlt, signal: AbortSignal): Promise<unknown> | undefined;
 
   /**
-   * Creates the layer, without adding it to the globe.
+   * Creates the layer, without adding it to the globe. What can only be made in
+   * the scene is there already, and its `addLayer` has nothing to do.
    *
    * @returns The layer, or `undefined` when the element lacks what the layer
    * needs, such as a URL.
@@ -178,11 +185,12 @@ export abstract class LayerElement<T extends object = object, Hit = unknown> ext
    */
   protected override attach(): T | undefined {
     const widget = this.#parentWidget();
+    this.#widget = widget;
     const layer = widget && this.fitsOn(widget) ? this.createLayer() : undefined;
     if (!widget || !layer) {
+      this.#widget = undefined;
       return undefined;
     }
-    this.#widget = widget;
     this.addLayer(layer, widget);
     this.requestRender();
     this.#takePart(layer);
@@ -212,6 +220,11 @@ export abstract class LayerElement<T extends object = object, Hit = unknown> ext
    */
   protected override isCurrent(): boolean {
     return this.#parentWidget() === this.#widget;
+  }
+
+  /** Brings a popup in the element up to date with the layer. */
+  protected override afterSync(): void {
+    syncChildren(this);
   }
 
   #parentWidget(): CesiumWidget | undefined {

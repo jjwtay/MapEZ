@@ -1,6 +1,6 @@
 # CesiumJS web components
 
-`@mapez/cesium-wc` lets you build a [CesiumJS](https://cesium.com/platform/cesiumjs/) globe in HTML. This guide sets it up, shows two layers of tiles, changes them from JavaScript, adds layers of map servers, and listens to clicks. The [package page](/packages/cesium-wc) lists every element and option.
+`@mapez/cesium-wc` lets you build a [CesiumJS](https://cesium.com/platform/cesiumjs/) globe in HTML. This guide sets it up, shows two layers of tiles, changes them from JavaScript, adds layers of map servers, listens to clicks, and adds markers with popups. The [package page](/packages/cesium-wc) lists every element and option.
 
 ## Set up
 
@@ -191,6 +191,39 @@ roads.addEventListener("pointermove", ({ hit }) => showName(hit[0].properties.na
 `hitTest` can also ask a server and give a promise. Canvases, entities and imagery that your app adds itself can [take part too](/packages/cesium-wc#layers-of-your-app).
 
 CesiumJS makes its own clicks, which do not follow this order. If your app uses a `ScreenSpaceEventHandler`, read [what to do about `LEFT_CLICK`](/packages/cesium-wc#clicks-that-cesiumjs-makes).
+
+## Add markers and popups
+
+A `<cesium-marker>` is a pin on the ground, or an `image` of your own. A `<cesium-popup>` in it opens with a click:
+
+```html
+<cesium-marker latlng="46.948, 7.447" color="crimson">
+  <cesium-popup><b>Bern</b> is the capital of Switzerland.</cesium-popup>
+</cesium-marker>
+```
+
+To add them from data, make the elements:
+
+```ts
+for (const { name, lat, lng } of cities) {
+  const marker = document.createElement("cesium-marker");
+  const popup = document.createElement("cesium-popup");
+  marker.latLng = [lat, lng];
+  popup.textContent = name;
+  marker.append(popup);
+  map.append(marker);
+}
+```
+
+In another layer, a popup opens where that was clicked. `contentOf` gives its text for what was hit there:
+
+```ts
+const info = document.createElement("cesium-popup");
+info.contentOf = ([park]) => String(park.properties.name);
+parks.append(info);
+```
+
+The package page has all options of [markers](/packages/cesium-wc#markers) and [popups](/packages/cesium-wc#popups).
 
 ## Use CesiumJS directly
 

@@ -12,7 +12,7 @@ Web components for [CesiumJS](https://cesium.com/platform/cesiumjs/): a globe an
 </cesium-map>
 ```
 
-It works as [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) does for Leaflet. It has the globe, layers of tiles, WMS, WMTS, and map, image and feature services of ArcGIS, with clicks on all of it.
+It works as [`@mapez/leaflet-wc`](https://jjwtay.github.io/MapEZ/packages/leaflet-wc) does for Leaflet. It has the globe, layers of tiles, WMS, WMTS, and map, image and feature services of ArcGIS, and markers and popups, with clicks on all of it.
 
 ## Install
 
@@ -297,6 +297,103 @@ map.addEventListener("cesium-login-needed", async (event) => {
 
 The page of `@mapez/leaflet-wc` tells about [the other ways to log in, such as with a token, and what happens with a password](https://jjwtay.github.io/MapEZ/packages/leaflet-wc#logins-for-arcgis-servers).
 
+## Markers
+
+`<cesium-marker>` puts an image at a place. Without an `image`, it is a pin:
+
+```html
+<cesium-marker latlng="46.948, 7.447"></cesium-marker>
+<cesium-marker latlng="47.377, 8.541" color="crimson"></cesium-marker>
+<cesium-marker
+  latlng="46.204, 6.143"
+  image="/boat.svg"
+  image-size="32, 32"
+  image-anchor="16, 16"
+></cesium-marker>
+```
+
+| Attribute      | What it says                                                                                | Default                          |
+| -------------- | ------------------------------------------------------------------------------------------- | -------------------------------- |
+| `latlng`       | The place, as `"lat, lng"` in degrees, or with a height: `"lat, lng, height"`               |                                  |
+| `color`        | The color of the pin, as in CSS                                                             | `royalblue`                      |
+| `image`        | The address of an image in place of the pin. The property also takes `<img>` and `<canvas>` |                                  |
+| `image-size`   | How wide and high the image is shown, as `"x, y"` in pixels                                 | Its own size; `48, 48` for a pin |
+| `image-anchor` | The pixel of the image that is at the place, as `"x, y"` from the top left                  | The middle of its bottom edge    |
+| `opacity`      | How much of the marker is seen, from `0` to `1`                                             | `1`                              |
+
+- **It stands on the ground,** also on mountains. With a height in meters above the ellipsoid, it is there. The properties are `latLng`, `imageSize` and `imageAnchor`, as arrays.
+- **It has [all events of a layer](#clicks-on-layers)** without a `hitTest`, and comes before all imagery. Where markers overlap, the one that is drawn on top gets the event.
+- **Changes keep the marker,** so you can move it in every frame.
+- **The server of an image has to allow other origins** (CORS), as with tiles.
+- **`marker.cesium` is its `Billboard`,** for what has no attribute, such as `scaleByDistance`. All markers of a globe are in one `BillboardCollection`, so there can be thousands.
+- **In 2D and Columbus view, markers on the ground need CesiumJS 1.146 or later.** Earlier versions do not draw any billboards there that stand on the ground. With a height, such as `"46.948, 7.447, 0"`, they do.
+
+## Popups
+
+Put a `<cesium-popup>` in a marker, and a click on that opens it. Its children are its content:
+
+```html
+<cesium-marker latlng="46.948, 7.447">
+  <cesium-popup><b>Bern</b> is the capital of Switzerland.</cesium-popup>
+</cesium-marker>
+
+<cesium-popup latlng="47.377, 8.541" open>A popup without a marker.</cesium-popup>
+```
+
+| Attribute             | What it says                                                          | Default                                          |
+| --------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
+| `open`                | Whether it is open                                                    | `false`                                          |
+| `latlng`              | Its place, as for a marker                                            | Above the marker, or where the layer was clicked |
+| `offset`              | How far it is from there, as `"x, y"` in pixels to the right and down | `0, 0`                                           |
+| `max-width`           | In pixels                                                             | `300`                                            |
+| `max-height`          | In pixels. Higher content can be scrolled                             | No limit                                         |
+| `auto-close`          | Whether it closes when another one opens                              | `true`                                           |
+| `close-on-click`      | Whether a click on the map closes it                                  | `true`                                           |
+| `close-on-escape-key` | Whether the Escape key closes it                                      | `true`                                           |
+| `close-button`        | Whether it has a button that closes it                                | `true`                                           |
+| `close-button-label`  | What screen readers say for that button                               | `Close popup`                                    |
+
+- **`open` works as in `<details open>`.** Set it to open the popup, and remove it to close it. When someone else opens or closes it, the element sets or removes it.
+- **The events are `popupopen` and `popupclose`.** They bubble to the marker and the map, and `event.target` is the popup.
+- **It follows its place** while the camera moves, and is hidden while that is beyond the horizon. Where there is no room above its place, it goes below.
+- **Its content is on the page,** not in the picture of CesiumJS: links, forms and React work in it. The elements of the content move over the globe while the popup is in a map. To replace them, use `replaceChildren()`, `textContent` or `innerHTML` of the element.
+
+### Popups for layers
+
+A popup works in any layer element with a `hitTest` or with questions to a server. It opens where the layer was clicked. `contentOf` makes its content from the `hit`:
+
+```html
+<cesium-wms-tile-layer
+  url="https://wms.geo.admin.ch/"
+  layers="ch.bafu.schutzgebiete-paerke_nationaler_bedeutung"
+>
+  <cesium-popup></cesium-popup>
+</cesium-wms-tile-layer>
+```
+
+```js
+const popup = document.querySelector("cesium-wms-tile-layer > cesium-popup");
+
+popup.contentOf = ([feature]) => feature.properties.name;
+```
+
+- **A string is shown as text,** so what a server sends cannot add HTML to your page. For more than text, give a node, such as an element that you have made.
+- **With `null`, `undefined` or an empty text, it does not open.**
+
+### How popups look
+
+Popups have the class `cesium-wc-popup`, and the parts `content`, `tip` and `close-button`:
+
+```css
+.cesium-wc-popup::part(content) {
+  color: white;
+  background: #222;
+}
+.cesium-wc-popup::part(tip) {
+  background: #222;
+}
+```
+
 ## Clicks and other pointer events
 
 Listen to the map as to any element. Its events say where on the globe they are:
@@ -501,7 +598,7 @@ viewer.screenSpaceEventHandler.removeInputAction(ScreenSpaceEventType.LEFT_CLICK
 
 ## The objects of CesiumJS
 
-`element.cesium` is the object of CesiumJS: the `CesiumWidget` of a map, and the `ImageryLayer` of a layer. That of a feature layer is a `FeatureOverlay`, with its `canvas` and an `errorEvent`. The object is there while the element is on the page and has what it needs. Each new one is told with the event `cesium-ready`:
+`element.cesium` is the object of CesiumJS: the `CesiumWidget` of a map, the `ImageryLayer` of a layer, and the `Billboard` of a marker. That of a feature layer is a `FeatureOverlay`, with its `canvas` and an `errorEvent`, and that of a popup has the `element` over the globe. The object is there while the element is on the page and has what it needs. Each new one is told with the event `cesium-ready`:
 
 ```ts
 document.querySelector("cesium-map").addEventListener("cesium-ready", ({ detail: widget }) => {
