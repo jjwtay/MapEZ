@@ -71,7 +71,7 @@ npm run demo -w @mapez/leaflet-wc   # run the leaflet-wc demo page
 npm run demo -w @mapez/leaflet-proj4   # run the demo of polar maps
 ```
 
-`npm run check` runs all of these checks at once, and builds the documentation site.
+`npm run check` runs all of these checks at once, and builds the documentation site. GitHub runs the same checks for each pull request.
 
 ## Releases
 

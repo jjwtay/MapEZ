@@ -119,7 +119,7 @@ npm run changeset
 
 ## Definition of Done (Completion Gate)
 
-Before considering any task complete, verify that all of the following pass cleanly across `packages/*`:
+Before considering any task complete, verify that all of the following pass cleanly across `packages/*`. `.github/workflows/checks.yml` runs the parts of `npm run check` for each pull request, and has to have them all:
 
 1. `npx oxfmt --check` passes with no unformatted files.
 2. `npx oxlint` passes with 0 errors and 0 warnings.
