@@ -6,7 +6,7 @@
  * @module @mapez/element-core
  */
 export { defineElements, type NamedElementClass } from "./internal/define-elements.js";
-export { ObjectElement } from "./internal/object-element.js";
+export { type EventsOf, ObjectElement } from "./internal/object-element.js";
 export {
   defineOptions,
   keepObject,

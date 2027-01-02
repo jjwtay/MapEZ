@@ -2,6 +2,22 @@ import { ListenerRegistry } from "./listeners.js";
 import { optionForAttribute, optionsOf, type OptionAccessors } from "./options.js";
 import { SYNC, type Syncable } from "./sync.js";
 
+declare const EVENTS: unique symbol;
+
+/** An element with events of its own. Only the types have this, and there is nothing at run time. */
+interface HasEvents<Own> {
+  readonly [EVENTS]?: Own;
+}
+
+/**
+ * The events of an element by name: its own, and those of the browser. For one of several elements,
+ * they are those that all of them have, each with the types of all.
+ *
+ * @typeParam E - The element's class, or several.
+ */
+export type EventsOf<E> =
+  E extends HasEvents<infer Own> ? Own & Omit<HTMLElementEventMap, keyof Own> : never;
+
 /**
  * The base class of an element that owns one object of a library, such as a map
  * or a layer, while it is in the document.
@@ -33,6 +49,13 @@ export abstract class ObjectElement<T extends object, Events extends object = Re
     return [...optionsOf(this).values()].flatMap(({ attribute }) => (attribute ? [attribute] : []));
   }
 
+  /**
+   * The events, for {@link EventsOf}.
+   *
+   * @internal
+   */
+  declare readonly [EVENTS]?: Events;
+
   readonly #values = new Map<string, unknown>();
   readonly #listeners = new ListenerRegistry();
   #object: T | undefined;
@@ -51,14 +74,10 @@ export abstract class ObjectElement<T extends object, Events extends object = Re
    * @param listener - What to call with the event.
    * @param options - The options of `EventTarget.addEventListener`.
    */
-  override addEventListener<K extends keyof Events & string>(
+  override addEventListener<E extends HTMLElement, K extends keyof EventsOf<E> & string>(
+    this: E,
     type: K,
-    listener: (this: HTMLElement, event: Events[K]) => unknown,
-    options?: boolean | AddEventListenerOptions,
-  ): void;
-  override addEventListener<K extends Exclude<keyof HTMLElementEventMap, keyof Events>>(
-    type: K,
-    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    listener: (this: HTMLElement, event: EventsOf<E>[K]) => unknown,
     options?: boolean | AddEventListenerOptions,
   ): void;
   override addEventListener(
@@ -88,14 +107,10 @@ export abstract class ObjectElement<T extends object, Events extends object = Re
    * @param listener - The listener to remove.
    * @param options - The options of `EventTarget.removeEventListener`.
    */
-  override removeEventListener<K extends keyof Events & string>(
+  override removeEventListener<E extends HTMLElement, K extends keyof EventsOf<E> & string>(
+    this: E,
     type: K,
-    listener: (this: HTMLElement, event: Events[K]) => unknown,
-    options?: boolean | EventListenerOptions,
-  ): void;
-  override removeEventListener<K extends Exclude<keyof HTMLElementEventMap, keyof Events>>(
-    type: K,
-    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    listener: (this: HTMLElement, event: EventsOf<E>[K]) => unknown,
     options?: boolean | EventListenerOptions,
   ): void;
   override removeEventListener(

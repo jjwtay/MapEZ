@@ -281,6 +281,17 @@ describe("the listeners of an element", () => {
   }
   customElements.define("x-bell", BellElement);
 
+  interface GongEvent extends MouseEvent {
+    readonly tone: string;
+  }
+
+  class GongElement extends ObjectElement<Lamp, { readonly click: GongEvent }> {
+    protected override attach(): undefined {}
+    protected override detach(): void {}
+    protected override announce(): void {}
+  }
+  customElements.define("x-gong", GongElement);
+
   it("are known, as the page does not tell them", () => {
     const bell = new BellElement();
     const isHeard = () => bell.isHeard("ring");
@@ -333,5 +344,42 @@ describe("the listeners of an element", () => {
     const lamp = new LampElement();
     lamp.addEventListener("click", (event) => expectTypeOf(event).toExtend<MouseEvent>());
     expect(bell.isHeard("other")).toBe(true);
+  });
+
+  it("know those of each element in a mixed list", () => {
+    for (const one of [new BellElement(), new GongElement()]) {
+      one.addEventListener("click", (event) => {
+        expectTypeOf(event).toEqualTypeOf<RingEvent | GongEvent>();
+      });
+      one.addEventListener("keydown", (event) => {
+        expectTypeOf(event).toEqualTypeOf<KeyboardEvent>();
+      });
+      // Only one of them has it, so it can be any event.
+      one.addEventListener("ring", (event) => expectTypeOf(event).toEqualTypeOf<Event>());
+      const listener = vi.fn<(event: RingEvent | GongEvent) => void>();
+      one.addEventListener("click", listener);
+      one.removeEventListener("click", listener);
+      one.dispatchEvent(new Event("click"));
+      expect(listener).not.toHaveBeenCalled();
+    }
+    for (const one of [new LampElement(), new GongElement()]) {
+      one.addEventListener("click", (event) => expectTypeOf(event).toExtend<MouseEvent>());
+    }
+  });
+
+  it("know those of a class in its own methods", () => {
+    const heard: number[] = [];
+    class SchoolBellElement extends BellElement {
+      constructor() {
+        super();
+        this.addEventListener("ring", ({ rings }) => {
+          expectTypeOf(rings).toEqualTypeOf<number>();
+          heard.push(rings);
+        });
+      }
+    }
+    customElements.define("x-school-bell", SchoolBellElement);
+    new SchoolBellElement().dispatchEvent(Object.assign(new Event("ring"), { rings: 3 }));
+    expect(heard).toEqual([3]);
   });
 });
