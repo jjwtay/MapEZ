@@ -122,6 +122,9 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-video-overlay>`        | `VideoOverlayElement`       | `VideoOverlay`       | `ImageOverlayElement`       | `url` or `<video>`, `bounds`        |
 | `<leaflet-svg-overlay>`          | `SVGOverlayElement`         | `SVGOverlay`         | `ImageOverlayElement`       | a child `<svg>`, `bounds`           |
 | `<leaflet-marker>`               | `MarkerElement`             | `Marker`             | `LayerElement`              | `latlng`                            |
+| `<leaflet-icon>`                 | `IconElement`               | `Icon`               | `MarkerIconElement`         | a marker parent, `icon-url`         |
+| `<leaflet-default-icon>`         | `DefaultIconElement`        | `DefaultIcon`        | `IconElement`               | a marker parent                     |
+| `<leaflet-div-icon>`             | `DivIconElement`            | `DivIcon`            | `MarkerIconElement`         | a marker parent                     |
 | `<leaflet-polyline>`             | `PolylineElement`           | `Polyline`           | `PathElement`               | `latlngs`                           |
 | `<leaflet-polygon>`              | `PolygonElement`            | `Polygon`            | `PolylineElement`           | `latlngs`                           |
 | `<leaflet-rectangle>`            | `RectangleElement`          | `Rectangle`          | `PolygonElement`            | `bounds`                            |
@@ -139,7 +142,7 @@ Each element class follows Leaflet's class hierarchy:
 | `<leaflet-popup>`                | `PopupElement`              | `Popup`              | `DivOverlayElement`         | a layer element parent, or `latlng` |
 | `<leaflet-tooltip>`              | `TooltipElement`            | `Tooltip`            | `DivOverlayElement`         | a layer element parent, or `latlng` |
 
-`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement`, `GroupElement`, `DivOverlayElement` and `ControlElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path`, `LayerGroup`, `DivOverlay` and `Control`. `ContentElement` is the base of the last two, whose children can be shown elsewhere on the map. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of all three ArcGIS layers, with `ArcGISServiceLayerElement` for the two whose server makes the images, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
+`LeafletElement`, `LayerElement`, `GridLayerElement`, `PathElement`, `GroupElement`, `DivOverlayElement`, `ControlElement` and `MarkerIconElement` are abstract base classes, mirroring Leaflet's `Evented`, `Layer`, `GridLayer`, `Path`, `LayerGroup`, `DivOverlay`, `Control` and `Icon`. `ContentElement` is the base of the last three, whose children can be shown elsewhere on the map. `InteractiveLayerElement`, between `LayerElement` and the grid, canvas and ArcGIS layers, adds [`hitTest`](#clicks-on-tile-layers). `ArcGISLayerElement` is the base of all three ArcGIS layers, with `ArcGISServiceLayerElement` for the two whose server makes the images, and `WorkerLayerElement` that of both layers of a worker. An element without what it needs adds nothing until it gets it.
 
 ## Maps and panes
 
@@ -170,9 +173,9 @@ Attribute values are text:
 | point   | `auto-pan-padding="20, 30"`                                     |
 | CRS     | `crs="EPSG4326"` (`EPSG3857`, `EPSG4326`, `EPSG3395`, `Simple`) |
 
-Invalid values are ignored with a console warning. Options whose values are objects, such as a marker's `icon` or a path's `renderer`, are properties only.
+Invalid values are ignored with a console warning. Options whose values are objects, such as a path's `renderer`, are properties only.
 
-Seven Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` (marker and layers control), `leafletDraggable` (marker), `leafletClassName` (tile and image layers), `leafletPrefix` (attribution control), `leafletStyle` (GeoJSON), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name`, `leaflet-prefix`, `leaflet-style` and `leaflet-aria-key-shortcuts`. `onEachFeature` of GeoJSON is `leafletOnEachFeature`, because React takes a name that starts with `on` for that of an event.
+Seven Leaflet options share a name with an `HTMLElement` property, so they are prefixed with `leaflet`: `leafletTitle` (marker and layers control), `leafletDraggable` (marker), `leafletClassName` (tile and image layers, popups, tooltips and icons), `leafletPrefix` (attribution control), `leafletStyle` (GeoJSON), `leafletTranslate` (property only) and `leafletAriaKeyShortcuts` (map). Their attributes are `leaflet-title`, `leaflet-draggable`, `leaflet-class-name`, `leaflet-prefix`, `leaflet-style` and `leaflet-aria-key-shortcuts`. `onEachFeature` of GeoJSON is `leafletOnEachFeature`, because React takes a name that starts with `on` for that of an event.
 
 ## Reactivity
 
@@ -192,7 +195,7 @@ Changing an option updates the Leaflet object in place when Leaflet has a way to
 | canvas layer         | `draw`, `hitTest`                                                                                                                                                                                                                                   |
 | image overlay        | `url`, `bounds`, `opacity`, `z-index`                                                                                                                                                                                                               |
 | video overlay        | `bounds`, `opacity`, `z-index`, `autoplay`, `controls`, `loop`, `muted`, `plays-inline`, `keep-aspect-ratio`                                                                                                                                        |
-| marker               | `latlng`, `opacity`, `z-index-offset`, `rotation`, `icon`, `leaflet-draggable`                                                                                                                                                                      |
+| marker               | `latlng`, `opacity`, `z-index-offset`, `rotation`, `icon`, `leaflet-draggable`, and the element for an icon in it                                                                                                                                   |
 | GeoJSON              | `data`, `leaflet-style`, `pointToLayer`, `leafletOnEachFeature`, `filter`, `coordsToLatLng`, `markers-inherit-options`                                                                                                                              |
 | controls             | `position`                                                                                                                                                                                                                                          |
 | attribution control  | `position`, `leaflet-prefix`                                                                                                                                                                                                                        |
@@ -293,7 +296,7 @@ The elements work as tags in React 19, which passes props to custom elements as 
 
 - **Options:** use the property names, with values rather than text: `center={[51.505, -0.09]}`, `latLng={position}`, `maxZoom={19}`.
 - **Events:** use `on` and the event's exact name, in lowercase: `onclick`, `onpointerover`, `onleaflet-ready`. React's own `onClick` does nothing on layer elements, because their events don't bubble.
-- **Popups, tooltips and `<leaflet-control>`:** the element moves its children to where they are shown. React can still change, add and remove them, and its handlers on them work, such as `onClick`. Leaflet keeps some events from the page, though: use `onPointerDownCapture`, `onDoubleClickCapture`, `onContextMenuCapture` and `onWheelCapture`, because these do not run without `Capture`.
+- **Popups, tooltips, `<leaflet-control>` and `<leaflet-div-icon>`:** the element moves its children to where they are shown. React can still change, add and remove them, and its handlers on them work, such as `onClick`. Leaflet keeps some events of popups and controls from the page, though: use `onPointerDownCapture`, `onDoubleClickCapture`, `onContextMenuCapture` and `onWheelCapture`, because these do not run without `Capture`.
 - **Functions of `<leaflet-geojson>`:** keep `pointToLayer`, `filter`, `coordsToLatLng` and `leafletOnEachFeature` the same between renders, such as with `useCallback` or outside of the component. With a new one, all features are made again.
 - **Layers that users turn off:** [the layers control](#layers-control) sets `hidden` without React knowing, like Leaflet closes a popup. A layer stays off when your component renders again with the same `hidden`.
 - **Reopening a popup:** Leaflet can close a popup without React knowing. Give it a new `key` to open a new one, as the example at the top does.
@@ -313,6 +316,86 @@ import type { LeafletElementProps } from "@mapez/leaflet-wc/react";
 export function Pin(props: LeafletElementProps<MarkerElement>) {
   return <leaflet-marker riseOnHover {...props} />;
 }
+```
+
+## Icons for markers
+
+A marker is a blue pin, unless there is an element for an icon in it:
+
+```html preview
+<leaflet-map center="51.507, -0.1" zoom="14" style="height: 400px">
+  <leaflet-tile-layer
+    url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    attribution="&copy; OpenStreetMap contributors"
+  ></leaflet-tile-layer>
+
+  <leaflet-marker latlng="51.5138, -0.0984">
+    <leaflet-default-icon color="crimson"></leaflet-default-icon>
+  </leaflet-marker>
+
+  <leaflet-marker latlng="51.5033, -0.1196">
+    <leaflet-div-icon icon-size="30">
+      <b style="line-height: 28px; margin-left: 6px">12</b>
+    </leaflet-div-icon>
+  </leaflet-marker>
+
+  <leaflet-marker latlng="51.5055, -0.0754">
+    <leaflet-div-icon icon-size="40" leaflet-class-name="">
+      <span style="font-size: 36px; line-height: 1">🏰</span>
+    </leaflet-div-icon>
+    <leaflet-popup>The Tower of London</leaflet-popup>
+  </leaflet-marker>
+</leaflet-map>
+```
+
+- **`<leaflet-default-icon>`** is the pin of Leaflet, in the CSS `color` that you give.
+- **`<leaflet-div-icon>`** is HTML: its children are the icon. By default it is a small white square with a border. Give it an `icon-size`, and a `leaflet-class-name` for your own CSS instead of that look. An empty one leaves only your content.
+- **`<leaflet-icon>`** is an image, which can have a shadow:
+
+```html
+<leaflet-marker latlng="51.5, -0.09">
+  <leaflet-icon
+    icon-url="leaf.png"
+    icon-size="38, 95"
+    icon-anchor="22, 94"
+    popup-anchor="-3, -76"
+    shadow-url="leaf-shadow.png"
+    shadow-size="50, 64"
+    shadow-anchor="4, 62"
+  ></leaflet-icon>
+</leaflet-marker>
+```
+
+All of them have these options:
+
+| Option               | What it is                                                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `icon-size`          | The width and height in pixels, or one number for both. With `auto`, it is that of the image, the content or your CSS.           |
+| `icon-anchor`        | The point of the icon that is at the `latlng`, in pixels from the top left. It is the middle by default, if the icon has a size. |
+| `popup-anchor`       | Where popups open, in pixels from the `icon-anchor`.                                                                             |
+| `tooltip-anchor`     | Where tooltips at the side are, in pixels from the `icon-anchor`.                                                                |
+| `leaflet-class-name` | The class of the icon, for your CSS.                                                                                             |
+
+When an option changes, the marker gets a new icon, and stays the same itself. A popup or tooltip that is open moves with it. The children of a `<leaflet-div-icon>` are moved into the marker, and you can change them as those of a [popup](#popups-and-tooltips), without a new icon:
+
+```js
+document.querySelector("leaflet-div-icon").textContent = "13";
+```
+
+Without the element, the marker has the icon of its `icon` property again, which takes any Leaflet `Icon`, or else the blue pin. With several elements, the first one counts.
+
+For an icon of your own, such as of a plugin, extend `MarkerIconElement`:
+
+```ts
+import type { IconOptions } from "leaflet";
+import { MarkerIconElement } from "@mapez/leaflet-wc";
+
+class StarIconElement extends MarkerIconElement<StarIcon> {
+  protected override createIcon(): StarIcon {
+    return new StarIcon(this.leafletOptions<IconOptions>());
+  }
+}
+customElements.define("star-icon", StarIconElement);
 ```
 
 ## Popups and tooltips
@@ -1258,5 +1341,5 @@ A second page, `wms.html`, browses a Web Map Service. It lists the layers of a s
 
 ## Not yet covered
 
-- Icons for markers and the canvas and SVG renderers have no elements. Set them as the properties `icon` and `renderer`.
+- The canvas and SVG renderers have no elements. Set them as the property `renderer`.
 - Leaflet's own events, such as `moveend`, are not events of the elements. Listen to them on the `leaflet` property.

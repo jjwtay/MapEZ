@@ -111,3 +111,14 @@ leaflet-map {
   width: 0.75rem;
   height: 0.75rem;
 }
+
+.badge {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #5f3dc4;
+  color: #fff;
+  font-size: 0.875rem;
+}

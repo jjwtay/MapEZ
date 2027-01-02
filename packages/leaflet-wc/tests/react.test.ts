@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CanvasLayerElement,
   CircleElement,
+  DivIconElement,
   FeatureGroupElement,
   GeoJSONElement,
   type LayerGroupEvent,
@@ -132,6 +133,41 @@ describe("in React 19", () => {
     await render(layer());
     await click(element);
     expect(second).toHaveBeenCalledOnce();
+  });
+
+  it("changes the children of an icon, whose handlers work, and keeps the icon", async () => {
+    const onClick = vi.fn<() => void>();
+    const badge = (count: number, isNew: boolean): ReactNode =>
+      createElement(
+        "leaflet-marker",
+        { latLng: [51.5, -0.09] },
+        createElement(
+          "leaflet-div-icon",
+          { iconSize: [30, 30], leafletClassName: "badge" },
+          isNew && createElement("i", { key: "new" }, "new"),
+          createElement("b", { key: "count", onClick }, count),
+        ),
+      );
+    const shown = (): HTMLElement | null | undefined =>
+      query(host, "leaflet-marker", MarkerElement).leaflet?.getElement();
+
+    await render(badge(1, true));
+    const first = shown();
+    const icon = query(host, "leaflet-div-icon", DivIconElement).leaflet;
+    expect(first?.textContent).toBe("new1");
+    await render(badge(2, false));
+    expect(first?.textContent).toBe("2");
+    await render(badge(3, true));
+    expect(first?.textContent).toBe("new3");
+    expect(shown()).toBe(first);
+    expect(query(host, "leaflet-div-icon", DivIconElement).leaflet).toBe(icon);
+    await act(async () => first?.querySelector("b")?.click());
+    expect(onClick).toHaveBeenCalledOnce();
+
+    await render(createElement("leaflet-marker", { latLng: [51.5, -0.09] }));
+    expect(shown()).toBeInstanceOf(HTMLImageElement);
+    await render();
+    expect(host.querySelector("leaflet-marker")).toBeNull();
   });
 
   it("opens, replaces and removes a popup with a key", async () => {

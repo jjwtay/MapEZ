@@ -3,7 +3,9 @@ import type { JSX, Ref } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 import type {
   CanvasLayerElement,
+  DivIconElement,
   GeoJSONElement,
+  IconElement,
   LayerGroupEvent,
   LayerHitEvent,
   CanvasLayerView,
@@ -36,6 +38,9 @@ describe("the types of the tags in React", () => {
       | "leaflet-video-overlay"
       | "leaflet-svg-overlay"
       | "leaflet-marker"
+      | "leaflet-icon"
+      | "leaflet-default-icon"
+      | "leaflet-div-icon"
       | "leaflet-polyline"
       | "leaflet-polygon"
       | "leaflet-rectangle"
@@ -104,6 +109,18 @@ describe("the types of the tags in React", () => {
     expectTypeOf<Tags["leaflet-layers-control"]["leafletTitle"]>().toEqualTypeOf<
       string | undefined
     >();
+  });
+
+  it("takes the options of icons, and the children of an icon with HTML", () => {
+    expectTypeOf<Tags["leaflet-div-icon"]["iconSize"]>().toEqualTypeOf<
+      DivIconElement["iconSize"]
+    >();
+    expectTypeOf<Tags["leaflet-div-icon"]>().toHaveProperty("children");
+    expectTypeOf<Tags["leaflet-default-icon"]["color"]>().toEqualTypeOf<
+      string | null | undefined
+    >();
+    expectTypeOf<Tags["leaflet-icon"]["iconUrl"]>().toEqualTypeOf<IconElement["iconUrl"]>();
+    expectTypeOf<Tags["leaflet-icon"]>().toHaveProperty("onleaflet-ready");
   });
 
   it("leaves out what is not an option", () => {
