@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { type GridLayer, GridLayer as LeafletGridLayer } from "leaflet";
 import type { OutdatedArea } from "@map-worker/core";
-import type { GetFeatureInfoOptions, GetMapOptions } from "@map-worker/wms";
+import type { GetFeatureInfoOptions, GetMapOptions, WmsClient } from "@map-worker/wms";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   GridLayerElement,
@@ -9,6 +9,7 @@ import {
   type MapElement,
   type WMSWorkerLayerClient,
   WMSWorkerLayerElement,
+  type WMSWorkerPointMap,
 } from "../src/index.js";
 import { inPane, leafletOf, query, settle } from "./helpers.js";
 
@@ -127,6 +128,24 @@ describe("WMSWorkerLayerElement", () => {
     element.client = undefined;
     await settle();
     expect(element.leaflet).toBeUndefined();
+  });
+
+  it("has types of its own for the client, to which that of map-worker fits", () => {
+    expectTypeOf<WmsClient>().toExtend<WMSWorkerLayerClient>();
+    type Asked<K extends "getMap" | "getFeatureInfo"> = Parameters<
+      Required<WMSWorkerLayerClient>[K]
+    >[0];
+    expectTypeOf<Asked<"getMap">>().toExtend<GetMapOptions>();
+    expectTypeOf<Asked<"getFeatureInfo">>().toExtend<GetFeatureInfoOptions>();
+    type Question = WMSWorkerPointMap & { readonly infoFormat: string };
+    expectTypeOf<Question>().toExtend<GetFeatureInfoOptions>();
+    expectTypeOf<Question>().toExtend<Asked<"getFeatureInfo">>();
+    // A client of your own needs no more than what the layer uses.
+    expectTypeOf<{
+      getMap: () => Promise<{ image: ImageBitmap }>;
+      on: () => () => void;
+    }>().toExtend<WMSWorkerLayerClient>();
+    expectTypeOf<{ on: () => () => void }>().not.toExtend<WMSWorkerLayerClient>();
   });
 
   it("asks the client for each tile, by its box in the CRS of the map", () => {

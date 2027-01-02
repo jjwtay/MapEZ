@@ -1,4 +1,3 @@
-import type { OutdatedArea } from "@map-worker/core";
 import { type Box, featuresOfContent, type LayerFeature } from "@mapez/client-core";
 import {
   Bounds,
@@ -13,16 +12,21 @@ import { boxAt } from "./map-grid.js";
 
 /** The layers that are drawn, and their styles. */
 export interface WorkerLayerParams {
+  /** The names of the layers, the first at the bottom. */
   readonly layers: readonly string[];
+  /** The name of a style for each layer. An empty one is the default style. */
   readonly styles?: readonly string[];
 }
 
 /** What an image of an area of the page shows. */
 export interface View {
+  /** The reference system of the map, such as `EPSG:3857`. */
   readonly crs: string;
+  /** The box that the image shows, in `crs`. */
   readonly bbox: Box;
-  /** The size of the image, in its pixels. */
+  /** The width of the image, in its pixels. */
   readonly width: number;
+  /** The height of the image, in its pixels. */
   readonly height: number;
   /** How many pixels of the image there are for one of the page. */
   readonly pixelRatio: number;
@@ -31,20 +35,45 @@ export interface View {
 /** What to ask about a place. */
 export interface InfoQuestion {
   readonly infoFormat: string;
-  readonly featureCount: number;
+  readonly featureCount?: number;
   readonly queryLayers?: readonly string[];
   readonly signal?: AbortSignal;
 }
 
 /** What one layer has at a place. */
-interface InfoAnswer {
+export interface InfoAnswer {
   readonly layer: string;
   readonly content: unknown;
 }
 
-/** The events that clients of a worker have. */
-interface WorkerEvents {
+/** A box in one reference system. */
+interface AreaInCrs {
+  readonly crs: string;
+  readonly bbox: Box;
+}
+
+/** Where the images of a layer are not right any more. Without a box, it is the whole layer. */
+export interface OutdatedArea extends Partial<AreaInCrs> {
+  /** The area in several reference systems, in place of `crs` and `bbox`. */
+  readonly areas?: readonly AreaInCrs[];
+}
+
+/**
+ * The events that clients of a worker have. The types of the clients are here and not taken from
+ * `@map-worker/*`, since apps without these layers do not have those packages.
+ */
+export interface WorkerEvents {
+  /**
+   * Listens to images that are not right any more.
+   *
+   * @returns What ends it.
+   */
   on(type: "outdated", listener: (area: OutdatedArea) => void): () => void;
+  /**
+   * Listens to changes of the layers that there are.
+   *
+   * @returns What ends it.
+   */
   on(type: "capabilities", listener: () => void): () => void;
 }
 
@@ -65,7 +94,7 @@ interface Tile {
 /** Whether an area can be in a view. It is taken as such when it has no box in the CRS of the view. */
 function overlaps({ crs, bbox }: View, area: OutdatedArea): boolean {
   // Since 0.19, map-worker can give `areas`, in several CRSs, in place of one `crs` and `bbox`.
-  const areas: readonly Pick<OutdatedArea, "crs" | "bbox">[] = area.areas ?? [area];
+  const areas: readonly Partial<AreaInCrs>[] = area.areas ?? [area];
   const boxes = areas.flatMap((one) => (one.crs === crs && one.bbox ? [one.bbox] : []));
   return (
     boxes.length === 0 ||
