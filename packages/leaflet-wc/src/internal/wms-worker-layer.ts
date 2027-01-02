@@ -1,20 +1,42 @@
-import type { GetFeatureInfoOptions, WmsClient } from "@map-worker/wms";
 import { pixelAt } from "@mapez/client-core";
 import { Bounds, type Coords, type GridLayerOptions, type LatLngExpression, Point } from "leaflet";
 import type { TilePoint } from "./feature-info.js";
 import {
+  type InfoAnswer,
   type InfoQuestion,
   type View,
+  type WorkerEvents,
   WorkerLayer,
   type WorkerLayerParams,
 } from "./worker-layer.js";
 
-/** What the layer needs of a `WmsClient` of `@map-worker/wms`: for clicks also `getFeatureInfo`. */
-export type WMSWorkerLayerClient = Pick<WmsClient, "getMap" | "on"> &
-  Partial<Pick<WmsClient, "getFeatureInfo">>;
-
 /** A map around a point, to ask what is there: add an `infoFormat`. */
-export type WMSWorkerPointMap = Omit<GetFeatureInfoOptions, "infoFormat">;
+export interface WMSWorkerPointMap extends WorkerLayerParams, View {
+  /** The column of the pixel of the point, from 0 at the left. */
+  readonly i: number;
+  /** The row of the pixel of the point, from 0 at the top. */
+  readonly j: number;
+}
+
+/** The image of a map. */
+interface MapAnswer {
+  /** The image. The layer takes it over, so it cannot be used after that. */
+  readonly image: ImageBitmap;
+}
+
+/** What the layers have at a pixel. */
+interface InfoAnswers {
+  /** What each layer has there, the topmost first. */
+  readonly answers: readonly InfoAnswer[];
+}
+
+/** What the layer needs of a client. That of `@map-worker/wms` has it. */
+export interface WMSWorkerLayerClient extends WorkerEvents {
+  /** Draws a map. */
+  getMap(options: WorkerLayerParams & View & { readonly signal?: AbortSignal }): Promise<MapAnswer>;
+  /** Says what each layer has at a pixel of a map, the topmost first. Only clicks need it. */
+  getFeatureInfo?(options: WMSWorkerPointMap & InfoQuestion): Promise<InfoAnswers>;
+}
 
 /** How large the map around a point is, in pixels. It is odd, so the point is in the middle of one. */
 const POINT_MAP_SIZE = 101;

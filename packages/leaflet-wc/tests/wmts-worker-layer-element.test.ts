@@ -103,13 +103,27 @@ async function setup(attributes = "", { zoom = 3, crs = EPSG3857 as typeof CRS }
 }
 
 describe("<leaflet-wmts-worker-layer>", () => {
+  it("has types of its own for the client, to which that of map-worker fits", () => {
+    expectTypeOf<WmtsClient>().toExtend<WMTSWorkerLayerClient>();
+    type Asked<K extends "getTile" | "getFeatureInfo"> = Parameters<
+      Required<WMTSWorkerLayerClient>[K]
+    >[0];
+    expectTypeOf<Asked<"getTile">>().toExtend<GetTileOptions>();
+    expectTypeOf<Asked<"getFeatureInfo">>().toExtend<GetFeatureInfoOptions>();
+    // A client of your own needs no more than what the layer uses.
+    expectTypeOf<{
+      getTile: () => Promise<ImageBitmap>;
+      on: () => () => void;
+    }>().toExtend<WMTSWorkerLayerClient>();
+    expectTypeOf<{ on: () => () => void }>().not.toExtend<WMTSWorkerLayerClient>();
+  });
+
   it("is a layer of a worker, which needs a client and layers", async () => {
     const { element } = await setup();
     expect(WMTSWorkerLayerElement.elementName).toBe("leaflet-wmts-worker-layer");
     expect(element).toBeInstanceOf(WorkerLayerElement);
     expect(element).toBeInstanceOf(GridLayerElement);
     expectTypeOf(element.leaflet).toExtend<GridLayer | undefined>();
-    expectTypeOf<WmtsClient>().toExtend<WMTSWorkerLayerClient>();
     expectTypeOf<Grid>().toExtend<TileGrid>();
     type Props = LeafletElements["leaflet-wmts-worker-layer"];
     expectTypeOf<Props["grid"]>().toEqualTypeOf<string | TileGrid | undefined>();

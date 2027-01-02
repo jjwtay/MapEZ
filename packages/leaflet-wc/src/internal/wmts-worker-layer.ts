@@ -1,4 +1,3 @@
-import type { LayersTileOptions, WmtsClient } from "@map-worker/wmts";
 import {
   type FittingTiles,
   fittingGrid,
@@ -12,18 +11,37 @@ import type { TilePoint } from "./feature-info.js";
 import { gridOf } from "./map-grid.js";
 import { reportError } from "./report-error.js";
 import {
+  type InfoAnswer,
   type InfoQuestion,
   type View,
+  type WorkerEvents,
   WorkerLayer,
   type WorkerLayerParams,
 } from "./worker-layer.js";
 
-/** What the layer needs of a `WmtsClient` of `@map-worker/wmts`: for clicks also `getFeatureInfo`. */
-export type WMTSWorkerLayerClient = Pick<WmtsClient, "getTile" | "on"> &
-  Partial<Pick<WmtsClient, "getFeatureInfo">>;
+/** A tile of a grid: by the zoom of the map, or by the `id` of a level. */
+type Tile =
+  | { readonly z: number; readonly x: number; readonly y: number }
+  | { readonly level: string; readonly column: number; readonly row: number };
 
-/** What to ask for a tile. Without a format, the image is an `ImageBitmap`. */
-type TileOptions = LayersTileOptions & { readonly format?: never };
+/** Which tile to draw, and how. */
+type TileOptions = WorkerLayerParams &
+  Tile & {
+    /** The `id` of the grid. Without it, it is that of the layers. */
+    readonly grid?: string;
+    /** How many pixels of the image there are for one of the page. */
+    readonly pixelRatio: number;
+  };
+
+/** What the layer needs of a client. That of `@map-worker/wmts` has it. */
+export interface WMTSWorkerLayerClient extends WorkerEvents {
+  /** Draws a tile. */
+  getTile(options: TileOptions & { readonly signal?: AbortSignal }): Promise<ImageBitmap>;
+  /** Says what each layer has at a pixel of a tile, the topmost first. Only clicks need it. */
+  getFeatureInfo?(
+    options: TileOptions & InfoQuestion & { readonly i: number; readonly j: number },
+  ): Promise<readonly InfoAnswer[]>;
+}
 
 /** A grid of tiles that a WMTS server in a web worker draws. */
 export class WMTSWorkerLayer extends WorkerLayer {

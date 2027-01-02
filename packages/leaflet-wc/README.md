@@ -314,6 +314,7 @@ document.querySelector("leaflet-pane").append(layer);
 - **Updates:** when the worker says that images are outdated, the tiles in that area are drawn again. They show the old image until then.
 - **Errors:** a tile that cannot be drawn is the event `tileerror` of the element's Leaflet layer, as for other tiles.
 - **Sharing:** several elements can have the same client. Removing an element does not close the worker.
+- **Other clients:** the types of this package do not need `@map-worker/wms`, so an app without it compiles. Any object with the `getMap` and `on` of `WMSWorkerLayerClient` can be the client, and with `getFeatureInfo` it answers clicks too.
 - **Clicks:** with a listener, the element asks the worker what is there, see [Clicks on WMS layers](#clicks-on-wms-layers). To ask in another format, `layer.mapAt(latlng)` has the options of `client.getFeatureInfo` but for `infoFormat`.
 
 ### With WMTS
